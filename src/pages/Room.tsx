@@ -376,7 +376,7 @@ export default function RoomPage({ id }: { id: string }) {
                   selectedCard={myVote}
                   onVote={(val) => {
                     send({ type: "vote", value: val });
-                    trackVoteCast(roomState.deck);
+                    trackVoteCast(roomState.deck, players, myId);
                   }}
                   onChangeDeck={(deck) => send({ type: "changeDeck", deck })}
                   disabled={false}
