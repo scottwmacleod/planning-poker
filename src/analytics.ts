@@ -52,10 +52,19 @@ export function trackRoomJoined(roomId: string, socketMs: number) {
   });
 }
 
-export function trackVoteCast(deck: Deck) {
+interface Player {
+  id: string;
+  vote: string | null;
+}
+
+export function trackVoteCast(deck: Deck, players: Player[], voterId: string) {
   capture("vote_cast", { deck });
+  const completesRound =
+    players.some((p) => p.id === voterId) &&
+    players.every((p) => p.id === voterId || p.vote !== null);
+  if (completesRound) capture("votes_revealed", { voters: players.length, auto: true });
 }
 
 export function trackVotesRevealed(voters: number) {
-  capture("votes_revealed", { voters });
+  capture("votes_revealed", { voters, auto: false });
 }

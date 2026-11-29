@@ -239,9 +239,6 @@
     "vitest/prefer-import-in-mock": {
       "count": 1
     },
-    "vitest/prefer-strict-equal": {
-      "count": 4
-    },
     "vitest/require-mock-type-parameters": {
       "count": 2
     },
