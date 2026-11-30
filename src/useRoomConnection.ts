@@ -44,10 +44,7 @@ interface SocketEvents {
   onFull: () => void;
 }
 
-function openRoomSocket(
-  id: string,
-  events: SocketEvents,
-): { socket: PartySocket; close: () => void } {
+function openRoomSocket(id: string, events: SocketEvents): PartySocket {
   const socket = new PartySocket({ host: roomServerHost(), room: id });
 
   socket.addEventListener("open", () => {
@@ -66,12 +63,7 @@ function openRoomSocket(
     events.onState({ participants: data.participants, phase: data.phase, deck: data.deck });
   });
 
-  return {
-    socket,
-    close: () => {
-      socket.close();
-    },
-  };
+  return socket;
 }
 
 export function useRoomConnection(id: string, identity: Identity | null): RoomConnection {
@@ -80,8 +72,6 @@ export function useRoomConnection(id: string, identity: Identity | null): RoomCo
   const [full, setFull] = useState(false);
   const socketRef = useRef<PartySocket | null>(null);
   const lastSent = useRef<Identity | null>(null);
-  const roomRef = useRef<RoomState | null>(null);
-  const selfIdRef = useRef("");
 
   const name = identity?.name;
   const isSpectator = identity?.isSpectator ?? false;
@@ -91,9 +81,8 @@ export function useRoomConnection(id: string, identity: Identity | null): RoomCo
       lastSent.current = joining;
       let joined = false;
       const connectStart = performance.now();
-      const connection = openRoomSocket(id, {
+      const socket = openRoomSocket(id, {
         onOpen: (socketId) => {
-          selfIdRef.current = socketId;
           setSelfId(socketId);
           return { type: "join", ...(lastSent.current ?? joining) };
         },
@@ -102,26 +91,29 @@ export function useRoomConnection(id: string, identity: Identity | null): RoomCo
             joined = true;
             trackRoomJoined(id, performance.now() - connectStart);
           }
-          roomRef.current = next;
           setRoom(next);
         },
         onFull: () => {
           setFull(true);
         },
       });
-      socketRef.current = connection.socket;
-      return connection.close;
+      socketRef.current = socket;
+      return () => {
+        socket.close();
+      };
     }
     return name === undefined ? undefined : connect({ name, isSpectator });
   }, [id, name, isSpectator]);
 
   function send(message: ClientMessage) {
     const sent = lastSent.current;
-    if (sent && message.type === "rename") lastSent.current = { ...sent, name: message.name };
-    if (sent && message.type === "setSpectator") {
-      lastSent.current = { ...sent, isSpectator: message.isSpectator };
+    if (sent) {
+      if (message.type === "rename") lastSent.current = { ...sent, name: message.name };
+      if (message.type === "setSpectator") {
+        lastSent.current = { ...sent, isSpectator: message.isSpectator };
+      }
     }
-    if (roomRef.current) trackSent(roomRef.current, selfIdRef.current, message);
+    if (room) trackSent(room, selfId, message);
     socketRef.current?.send(JSON.stringify(message));
   }
 
