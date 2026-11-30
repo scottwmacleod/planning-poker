@@ -1,5 +1,6 @@
-import { DECKS, type Deck, type Participant } from "../../lib/types";
+import type { Deck, Participant } from "../../lib/types";
 import type { CssVars } from "../cssVars";
+import { summariseRound } from "../results";
 import { Button } from "./ui";
 
 interface VoteResultsProps {
@@ -9,34 +10,9 @@ interface VoteResultsProps {
 }
 
 export default function VoteResults({ participants, deck, onNewRound }: VoteResultsProps) {
-  const order = DECKS[deck].map(String);
-  const rank = (v: string) => {
-    const i = order.indexOf(v);
-    return i === -1 ? order.length : i;
-  };
-
-  const players = Object.values(participants)
-    .filter((p) => !p.isSpectator)
-    .sort((a, b) => {
-      if ((a.vote === null) !== (b.vote === null)) return a.vote === null ? 1 : -1;
-      return a.vote === null || b.vote === null ? 0 : rank(a.vote) - rank(b.vote);
-    });
-
-  const votes = players.flatMap((p) => (p.vote === null ? [] : [p.vote]));
-  const counts = votes.reduce<Record<string, number>>((acc, v) => {
-    acc[v] = (acc[v] ?? 0) + 1;
-    return acc;
-  }, {});
-  const distribution = Object.entries(counts).sort((a, b) => rank(a[0]) - rank(b[0]));
-  const top = Math.max(0, ...Object.values(counts));
-  const mostCommon = distribution.filter(([, c]) => c === top).map(([v]) => v);
-
+  const { cards, distribution, mostCommon, range, voted } = summariseRound(participants, deck);
   const winner = mostCommon.length === 1 ? mostCommon[0] : null;
-
-  const ranked = votes
-    .filter((v) => rank(v) < order.length && v !== "?")
-    .sort((a, b) => rank(a) - rank(b));
-  const range = ranked.length > 0 ? `${ranked[0]}–${ranked[ranked.length - 1]}` : null;
+  const top = Math.max(0, ...distribution.map((d) => d.count));
 
   const facts = [
     winner
@@ -44,8 +20,8 @@ export default function VoteResults({ participants, deck, onNewRound }: VoteResu
       : mostCommon.length > 1
         ? `tied ${mostCommon.join(" / ")}`
         : null,
-    range && `range ${range}`,
-    `${votes.length} of ${players.length} voted`,
+    range && `range ${range.low}–${range.high}`,
+    `${voted} of ${cards.length} voted`,
   ]
     .filter(Boolean)
     .join(" · ");
@@ -53,8 +29,7 @@ export default function VoteResults({ participants, deck, onNewRound }: VoteResu
   return (
     <div className="flex flex-col items-center gap-6 font-mono">
       <div className="flex flex-wrap justify-center gap-3">
-        {players.map((p, i) => {
-          const direction = p.vote === null ? null : outlierDirection(p.vote, votes);
+        {cards.map(({ participant: p, outlier: direction }, i) => {
           const label =
             p.vote === null
               ? `${p.name}: no vote`
@@ -91,9 +66,9 @@ export default function VoteResults({ participants, deck, onNewRound }: VoteResu
 
       {distribution.length > 0 && (
         <ul className="flex flex-col gap-1 w-full max-w-xs text-sm">
-          {distribution.map(([v, c], i) => {
+          {distribution.map(({ card: v, count: c }, i) => {
             const isWinner = v === winner;
-            const bar: CssVars = { "--bar": `${(c / top) * 100}%`, "--n": players.length + i };
+            const bar: CssVars = { "--bar": `${(c / top) * 100}%`, "--n": cards.length + i };
             return (
               <li key={v} className="flex items-center gap-3">
                 <span className="w-8 text-right text-ink">{v}</span>
@@ -119,15 +94,4 @@ export default function VoteResults({ participants, deck, onNewRound }: VoteResu
       </Button>
     </div>
   );
-}
-
-function outlierDirection(vote: string, allVotes: string[]): "high" | "low" | null {
-  const numeric = allVotes.map(Number).filter((n) => !Number.isNaN(n));
-  if (numeric.length < 2) return null;
-  const v = Number(vote);
-  if (Number.isNaN(v)) return null;
-  const min = Math.min(...numeric);
-  const max = Math.max(...numeric);
-  if (min === max) return null;
-  return v === max ? "high" : v === min ? "low" : null;
 }
