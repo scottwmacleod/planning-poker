@@ -10,9 +10,8 @@ interface VoteResultsProps {
 }
 
 export default function VoteResults({ participants, deck, onNewRound }: VoteResultsProps) {
-  const { cards, distribution, mostCommon, range, voted } = summariseRound(participants, deck);
+  const { cards, distribution, top, mostCommon, range, voted } = summariseRound(participants, deck);
   const winner = mostCommon.length === 1 ? mostCommon[0] : null;
-  const top = Math.max(0, ...distribution.map((d) => d.count));
 
   const facts = [
     winner

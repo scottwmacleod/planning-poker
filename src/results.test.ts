@@ -62,20 +62,13 @@ describe("outliers", () => {
     ).toBeNull();
   });
 
-  it.each([
-    ["fewer than two numeric votes", [player("a", "5"), player("b", "?")]],
-    ["every numeric vote the same", [player("a", "5"), player("b", "5")]],
-    ["no numeric votes", [player("a", "?"), player("b", "?")]],
-  ])("flags none with %s", (_label, people) => {
-    expect(summarise(people).cards.every((c) => c.outlier === null)).toBe(true);
-  });
-
-  it("flags none in a t-shirt round", () => {
-    expect(
-      summarise([player("a", "S"), player("b", "XL")], "tshirt").cards.every(
-        (c) => c.outlier === null,
-      ),
-    ).toBe(true);
+  it.each<[string, Participant[], Deck]>([
+    ["fewer than two numeric votes", [player("a", "5"), player("b", "?")], "fibonacci"],
+    ["every numeric vote the same", [player("a", "5"), player("b", "5")], "fibonacci"],
+    ["no numeric votes", [player("a", "?"), player("b", "?")], "fibonacci"],
+    ["a t-shirt round", [player("a", "S"), player("b", "XL")], "tshirt"],
+  ])("flags none with %s", (_label, people, deck) => {
+    expect(summarise(people, deck).cards.every((c) => c.outlier === null)).toBe(true);
   });
 });
 

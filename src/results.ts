@@ -7,6 +7,7 @@ export type Outlier = "high" | "low";
 export interface RoundResults {
   cards: { participant: Participant; outlier: Outlier | null }[];
   distribution: { card: string; count: number }[];
+  top: number;
   mostCommon: string[];
   range: { low: string; high: string } | null;
   voted: number;
@@ -14,12 +15,9 @@ export interface RoundResults {
 
 const CANT_ESTIMATE = "?";
 
-function outlierOf(vote: string | null, numericVotes: number[]): Outlier | null {
-  if (vote === null || numericVotes.length < 2) return null;
+function outlierOf(vote: string | null, low: number, high: number): Outlier | null {
+  if (vote === null || low === high) return null;
   const value = Number(vote);
-  const low = Math.min(...numericVotes);
-  const high = Math.max(...numericVotes);
-  if (Number.isNaN(value) || low === high) return null;
   if (value === high) return "high";
   if (value === low) return "low";
   return null;
@@ -38,29 +36,33 @@ export function summariseRound(
     return index === -1 ? notInDeck : index;
   };
 
-  const everyone = players({ participants });
-  const sorted: Participant[] = [];
-  for (let r = 0; r <= noVote; r += 1) sorted.push(...everyone.filter((p) => rank(p.vote) === r));
+  const buckets = Array.from({ length: noVote + 1 }, (): Participant[] => []);
+  for (const p of players({ participants })) buckets[rank(p.vote)]?.push(p);
+  const sorted = buckets.flat();
   const votes = sorted.flatMap((p) => (p.vote === null ? [] : [p.vote]));
+
   const numericVotes = votes.map(Number).filter((n) => !Number.isNaN(n));
+  const low = Math.min(...numericVotes);
+  const high = Math.max(...numericVotes);
 
   const counts = new Map<string, number>();
   for (const vote of votes) counts.set(vote, (counts.get(vote) ?? 0) + 1);
   const distribution = [...counts].map(([card, count]) => ({ card, count }));
   const top = Math.max(0, ...counts.values());
 
-  const ranged = votes.filter((v) => v !== CANT_ESTIMATE && rank(v) < notInDeck);
-  const low = ranged.at(0);
-  const high = ranged.at(-1);
+  const ranged = distribution.filter((d) => d.card !== CANT_ESTIMATE && rank(d.card) < notInDeck);
+  const first = ranged.at(0);
+  const last = ranged.at(-1);
 
   return {
     cards: sorted.map((participant) => ({
       participant,
-      outlier: outlierOf(participant.vote, numericVotes),
+      outlier: outlierOf(participant.vote, low, high),
     })),
     distribution,
+    top,
     mostCommon: distribution.filter((d) => d.count === top).map((d) => d.card),
-    range: low === undefined || high === undefined ? null : { low, high },
+    range: first === undefined || last === undefined ? null : { low: first.card, high: last.card },
     voted: votes.length,
   };
 }
