@@ -17,7 +17,7 @@ function NoticeLine({ notice, onExpire }: { notice: Notice; onExpire: (id: numbe
 
   return (
     <p
-      className="notice-out rounded-1 border border-line bg-ground px-3 py-1 font-mono text-sm text-ink-muted"
+      className="notice-out max-w-full truncate rounded-1 border border-line bg-ground px-3 py-1 font-mono text-sm text-ink-muted"
       style={noticeTiming}
     >
       <span className="text-ink">{notice.name}</span> {notice.kind}

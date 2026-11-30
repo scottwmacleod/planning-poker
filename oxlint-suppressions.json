@@ -845,9 +845,6 @@
     "jsx-a11y/no-autofocus": {
       "count": 2
     },
-    "jsx-a11y/prefer-tag-over-role": {
-      "count": 2
-    },
     "max-lines": {
       "count": 1
     },
