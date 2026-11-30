@@ -125,7 +125,7 @@ export default function RoomPage({ id }: { id: string }) {
     selfId: myId,
     full: roomFull,
     send,
-  } = useRoomConnection(id, name === null ? null : { name, isSpectator });
+  } = useRoomConnection(id, name === null || name === "" ? null : { name, isSpectator });
 
   useEffect(() => () => clearTimeout(copyResetRef.current), []);
 

@@ -178,6 +178,13 @@ describe("RoomPage", () => {
       expect(sockets).toHaveLength(0);
     });
 
+    it("treats a stored blank name as no name and opens no connection", () => {
+      localStorage.setItem("poker-name", "");
+      render(<RoomPage id="abc123" />);
+      expect(screen.getByRole("heading", { name: "join room" })).toBeInTheDocument();
+      expect(sockets).toHaveLength(0);
+    });
+
     it("connects straight away with a stored name and shows connecting… until the first state", async () => {
       localStorage.setItem("poker-name", "Alice");
       localStorage.setItem("poker-spectator", "true");

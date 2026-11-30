@@ -25,6 +25,15 @@ function roomServerHost(): string {
   );
 }
 
+function parseFrame(raw: string): unknown {
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
 function isStateMessage(data: unknown): data is ServerMessage {
   return typeof data === "object" && data !== null && "type" in data && data.type === "state";
 }
@@ -52,7 +61,7 @@ function openRoomSocket(
   });
 
   socket.addEventListener("message", (e: MessageEvent<string>) => {
-    const data: unknown = JSON.parse(e.data);
+    const data = parseFrame(e.data);
     if (!isStateMessage(data)) return;
     events.onState({ participants: data.participants, phase: data.phase, deck: data.deck });
   });
