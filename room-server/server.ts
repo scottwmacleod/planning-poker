@@ -1,18 +1,15 @@
 import { type Connection, routePartykitRequest, Server } from "partyserver";
 
+import { isDeck } from "../lib/cards";
+import { applyMessage, createRoom, leave } from "../lib/room";
 import {
   type ClientMessage,
-  DECKS,
-  type Deck,
   MAX_CONNECTIONS_PER_ROOM,
-  type Participant,
   ROOM_FULL_CODE,
   type RoomState,
   type ServerMessage,
 } from "../lib/types";
 import { reportError } from "./telemetry";
-
-const MAX_NAME_LENGTH = 24;
 
 const ALLOWED_ORIGINS = [
   /^https:\/\/planning-poker-eta-neon\.vercel\.app$/,
@@ -23,13 +20,6 @@ const ALLOWED_ORIGINS = [
 
 function isAllowedOrigin(origin: string | null): boolean {
   return origin !== null && ALLOWED_ORIGINS.some((re) => re.test(origin));
-}
-
-const isDeck = (v: unknown): v is Deck => typeof v === "string" && Object.hasOwn(DECKS, v);
-
-function cleanName(v: unknown): string | null {
-  if (typeof v !== "string") return null;
-  return v.trim().slice(0, MAX_NAME_LENGTH) || null;
 }
 
 function parseClientMessage(raw: string): ClientMessage | null {
@@ -44,9 +34,8 @@ function parseClientMessage(raw: string): ClientMessage | null {
 
   switch (msg.type) {
     case "join": {
-      const name = cleanName(msg.name);
-      if (!name || typeof msg.isSpectator !== "boolean") return null;
-      return { type: "join", name, isSpectator: msg.isSpectator };
+      if (typeof msg.name !== "string" || typeof msg.isSpectator !== "boolean") return null;
+      return { type: "join", name: msg.name, isSpectator: msg.isSpectator };
     }
     case "rename": {
       if (typeof msg.name !== "string") return null;
@@ -69,11 +58,7 @@ function parseClientMessage(raw: string): ClientMessage | null {
 }
 
 export class PokerRoom extends Server {
-  state: RoomState = {
-    participants: {},
-    phase: "voting",
-    deck: "fibonacci",
-  };
+  state: RoomState = createRoom();
 
   onConnect(conn: Connection) {
     const ok = this.report("onConnect", () => {
@@ -88,15 +73,14 @@ export class PokerRoom extends Server {
   }
 
   onClose(conn: Connection) {
-    this.report("onClose", () => {
-      delete this.state.participants[conn.id];
-      this.checkAutoReveal();
-      this.broadcastState();
-    });
+    this.report("onClose", () => this.update(leave(this.state, conn.id)));
   }
 
   onMessage(sender: Connection, message: string) {
-    this.report("onMessage", () => this.handleMessage(sender, message));
+    this.report("onMessage", () => {
+      const data = parseClientMessage(message);
+      if (data) this.update(applyMessage(this.state, sender.id, data));
+    });
   }
 
   private report(handler: string, run: () => void): boolean {
@@ -109,91 +93,15 @@ export class PokerRoom extends Server {
     }
   }
 
-  private handleMessage(sender: Connection, message: string) {
-    const data = parseClientMessage(message);
-    if (!data) return;
-
-    switch (data.type) {
-      case "join": {
-        this.state.participants[sender.id] = {
-          id: sender.id,
-          name: data.name,
-          isSpectator: data.isSpectator,
-          vote: null,
-        };
-        break;
-      }
-      case "rename": {
-        const p = this.getSelf(sender);
-        const name = cleanName(data.name);
-        if (p && name) {
-          p.name = name;
-        }
-        break;
-      }
-      case "setSpectator": {
-        const p = this.getSelf(sender);
-        if (p) {
-          p.isSpectator = data.isSpectator;
-          if (p.isSpectator) {
-            p.vote = null;
-            this.checkAutoReveal();
-          }
-        }
-        break;
-      }
-      case "vote": {
-        if (!DECKS[this.state.deck].map(String).includes(data.value)) return;
-        const p = this.getSelf(sender);
-        if (p && !p.isSpectator && this.state.phase === "voting") {
-          p.vote = data.value;
-          this.checkAutoReveal();
-        }
-        break;
-      }
-      case "reveal": {
-        this.state.phase = "revealed";
-        break;
-      }
-      case "newRound": {
-        this.state.phase = "voting";
-        for (const p of Object.values(this.state.participants)) {
-          p.vote = null;
-        }
-        break;
-      }
-      case "changeDeck": {
-        this.state.deck = data.deck;
-        this.state.phase = "voting";
-        for (const p of Object.values(this.state.participants)) {
-          p.vote = null;
-        }
-        break;
-      }
-    }
-
-    this.broadcastState();
-  }
-
-  private getSelf(conn: Connection): Participant | undefined {
-    return this.state.participants[conn.id];
-  }
-
-  private checkAutoReveal() {
-    if (this.state.phase === "revealed") return;
-    const players = Object.values(this.state.participants).filter((p) => !p.isSpectator);
-    if (players.length > 0 && players.every((p) => p.vote !== null)) {
-      this.state.phase = "revealed";
-    }
+  private update(next: RoomState) {
+    if (next === this.state) return;
+    this.state = next;
+    this.broadcast(this.stateMessage());
   }
 
   private stateMessage() {
     const msg: ServerMessage = { type: "state", ...this.state };
     return JSON.stringify(msg);
-  }
-
-  private broadcastState() {
-    this.broadcast(this.stateMessage());
   }
 }
 

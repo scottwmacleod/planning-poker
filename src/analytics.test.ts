@@ -1,13 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { Participant } from "../lib/types";
+import type { Participant, RoomState } from "../lib/types";
 import {
   beforeSend,
   scrubRoomIds,
   trackRoomCreated,
   trackRoomJoined,
-  trackVoteCast,
-  trackVotesRevealed,
+  trackSent,
 } from "./analytics";
 
 const { capture } = vi.hoisted(() => ({ capture: vi.fn() }));
@@ -20,6 +19,14 @@ beforeEach(() => capture.mockClear());
 
 function player(id: string, vote: string | null): Participant {
   return { id, name: id, isSpectator: false, vote };
+}
+
+function roomOf(...participants: Participant[]): RoomState {
+  return {
+    participants: Object.fromEntries(participants.map((p) => [p.id, p])),
+    phase: "voting",
+    deck: "fibonacci",
+  };
 }
 
 describe("goal events", () => {
@@ -54,16 +61,17 @@ describe("goal events", () => {
   });
 
   it("sends only the deck with a vote and only the count on a flip", () => {
-    trackVoteCast("tshirt", [player("me", null), player("them", null)], "me");
-    trackVotesRevealed(1);
+    const room = roomOf(player("me", null), player("them", null));
+    trackSent(room, "me", { type: "vote", value: "3" });
+    trackSent(room, "me", { type: "reveal" });
     expect(capture.mock.calls).toStrictEqual([
-      ["vote_cast", { deck: "tshirt" }],
-      ["votes_revealed", { voters: 1, auto: false }],
+      ["vote_cast", { deck: "fibonacci" }],
+      ["votes_revealed", { voters: 0, auto: false }],
     ]);
   });
 
   it("counts the automatic reveal when the last player votes", () => {
-    trackVoteCast("fibonacci", [player("me", null), player("them", "5")], "me");
+    trackSent(roomOf(player("me", null), player("them", "5")), "me", { type: "vote", value: "3" });
     expect(capture.mock.calls).toStrictEqual([
       ["vote_cast", { deck: "fibonacci" }],
       ["votes_revealed", { voters: 2, auto: true }],
@@ -71,18 +79,43 @@ describe("goal events", () => {
   });
 
   it("counts the automatic reveal for a player voting alone", () => {
-    trackVoteCast("fibonacci", [player("me", null)], "me");
+    trackSent(roomOf(player("me", null)), "me", { type: "vote", value: "3" });
     expect(capture).toHaveBeenCalledWith("votes_revealed", { voters: 1, auto: true });
   });
 
+  it("counts the automatic reveal when the last player still thinking starts observing", () => {
+    trackSent(roomOf(player("me", null), player("them", "5")), "me", {
+      type: "setSpectator",
+      isSpectator: true,
+    });
+    expect(capture).toHaveBeenCalledExactlyOnceWith("votes_revealed", { voters: 1, auto: true });
+  });
+
   it("sends no reveal while another player has still to vote", () => {
-    trackVoteCast("fibonacci", [player("me", "3"), player("them", null)], "me");
+    trackSent(roomOf(player("me", "3"), player("them", null)), "me", { type: "vote", value: "5" });
     expect(capture).toHaveBeenCalledExactlyOnceWith("vote_cast", { deck: "fibonacci" });
   });
 
-  it("sends no reveal from a spectator's tab", () => {
-    trackVoteCast("fibonacci", [player("them", "5")], "spectator");
-    expect(capture).toHaveBeenCalledExactlyOnceWith("vote_cast", { deck: "fibonacci" });
+  it("sends no vote the room would ignore", () => {
+    trackSent(roomOf({ ...player("me", null), isSpectator: true }), "me", {
+      type: "vote",
+      value: "3",
+    });
+    trackSent(roomOf(player("them", null)), "me", { type: "vote", value: "3" });
+    expect(capture).not.toHaveBeenCalled();
+  });
+
+  it("sends no reveal once the cards are already showing", () => {
+    trackSent({ ...roomOf(player("me", "3")), phase: "revealed" }, "me", { type: "reveal" });
+    expect(capture).not.toHaveBeenCalled();
+  });
+
+  it("sends nothing for messages that are not goals", () => {
+    const room = roomOf(player("me", null), player("them", null));
+    trackSent(room, "me", { type: "rename", name: "Bea" });
+    trackSent(room, "me", { type: "newRound" });
+    trackSent(room, "me", { type: "changeDeck", deck: "tshirt" });
+    expect(capture).not.toHaveBeenCalled();
   });
 });
 

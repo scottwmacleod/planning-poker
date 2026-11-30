@@ -1,4 +1,5 @@
-import { type Deck, POSTHOG_TOKEN } from "../lib/types";
+import { applyMessage, votedCount } from "../lib/room";
+import { POSTHOG_TOKEN } from "../lib/types";
 import { capture, startPostHog } from "../vendor/base/tooling/analytics/sm-posthog.js";
 import { landedOnRoom } from "./navigation";
 
@@ -52,19 +53,12 @@ export function trackRoomJoined(roomId: string, socketMs: number) {
   });
 }
 
-interface Player {
-  id: string;
-  vote: string | null;
-}
-
-export function trackVoteCast(deck: Deck, players: Player[], voterId: string) {
-  capture("vote_cast", { deck });
-  const completesRound =
-    players.some((p) => p.id === voterId) &&
-    players.every((p) => p.id === voterId || p.vote !== null);
-  if (completesRound) capture("votes_revealed", { voters: players.length, auto: true });
-}
-
-export function trackVotesRevealed(voters: number) {
-  capture("votes_revealed", { voters, auto: false });
+export function trackSent(...sent: Parameters<typeof applyMessage>) {
+  const [room, selfId, message] = sent;
+  const next = applyMessage(room, selfId, message);
+  if (next === room) return;
+  if (message.type === "vote") capture("vote_cast", { deck: room.deck });
+  if (room.phase === "voting" && next.phase === "revealed") {
+    capture("votes_revealed", { voters: votedCount(next), auto: message.type !== "reveal" });
+  }
 }

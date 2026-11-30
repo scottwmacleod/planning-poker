@@ -33,6 +33,10 @@ function join(room: PokerRoom, conn: Connection, name: string, isSpectator = fal
   send(room, conn, { type: "join", name, isSpectator });
 }
 
+function broadcasts(room: PokerRoom): unknown[][] {
+  return vi.mocked(room.broadcast).mock.calls;
+}
+
 describe("PokerRoom", () => {
   let room: PokerRoom;
 
@@ -40,215 +44,36 @@ describe("PokerRoom", () => {
     room = new PokerRoom({} as DurableObjectState, {} as Env);
   });
 
-  describe("join", () => {
-    it("adds participant to state", () => {
-      const conn = makeConn("conn-1");
-      join(room, conn, "Alice");
-      expect(room.state.participants["conn-1"]).toMatchObject({
-        name: "Alice",
-        isSpectator: false,
-        vote: null,
-      });
-    });
-
-    it("keeps the room deck when someone joins an emptied room", () => {
-      const alice = makeConn("conn-1");
-      join(room, alice, "Alice");
-      send(room, alice, { type: "changeDeck", deck: "tshirt" });
-      room.onClose(alice);
-
-      join(room, makeConn("conn-2"), "Bob");
-      expect(room.state.deck).toBe("tshirt");
-    });
+  it("applies each message to the room and broadcasts the new state", () => {
+    const alice = makeConn("conn-1");
+    join(room, alice, "Alice");
+    send(room, alice, { type: "vote", value: "5" });
+    expect(room.state.phase).toBe("revealed");
+    expect(broadcasts(room).at(-1)).toStrictEqual([
+      JSON.stringify({ type: "state", ...room.state }),
+    ]);
   });
 
-  describe("vote", () => {
-    it("records vote for player", () => {
-      const conn = makeConn("conn-1");
-      join(room, conn, "Alice");
-      send(room, conn, { type: "vote", value: "5" });
-      expect(room.state.participants["conn-1"]!.vote).toBe("5");
-    });
-
-    it("spectators cannot vote", () => {
-      const conn = makeConn("conn-1");
-      join(room, conn, "Alice", true);
-      send(room, conn, { type: "vote", value: "5" });
-      expect(room.state.participants["conn-1"]!.vote).toBeNull();
-    });
-
-    it("votes blocked after reveal", () => {
-      const conn = makeConn("conn-1");
-      join(room, conn, "Alice");
-      send(room, conn, { type: "reveal" });
-      send(room, conn, { type: "vote", value: "5" });
-      expect(room.state.participants["conn-1"]!.vote).toBeNull();
-    });
+  it("broadcasts nothing when a message changes nothing", () => {
+    const alice = makeConn("conn-1");
+    join(room, alice, "Alice", true);
+    const before = broadcasts(room).length;
+    send(room, alice, { type: "vote", value: "5" });
+    expect(broadcasts(room)).toHaveLength(before);
   });
 
-  describe("auto-reveal", () => {
-    it("reveals when all players vote", () => {
-      const conn1 = makeConn("conn-1");
-      const conn2 = makeConn("conn-2");
-      join(room, conn1, "Alice");
-      join(room, conn2, "Bob");
-      send(room, conn1, { type: "vote", value: "3" });
-      expect(room.state.phase).toBe("voting");
-      send(room, conn2, { type: "vote", value: "5" });
-      expect(room.state.phase).toBe("revealed");
-    });
-
-    it("spectators do not block auto-reveal", () => {
-      const conn1 = makeConn("conn-1");
-      const conn2 = makeConn("conn-2");
-      join(room, conn1, "Alice");
-      join(room, conn2, "Spectator", true);
-      send(room, conn1, { type: "vote", value: "3" });
-      expect(room.state.phase).toBe("revealed");
-    });
-  });
-
-  describe("reveal", () => {
-    it("sets phase to revealed", () => {
-      const conn = makeConn("conn-1");
-      join(room, conn, "Alice");
-      send(room, conn, { type: "reveal" });
-      expect(room.state.phase).toBe("revealed");
-    });
-  });
-
-  describe("newRound", () => {
-    it("resets phase and clears votes", () => {
-      const conn = makeConn("conn-1");
-      join(room, conn, "Alice");
-      send(room, conn, { type: "vote", value: "5" });
-      send(room, conn, { type: "reveal" });
-      send(room, conn, { type: "newRound" });
-      expect(room.state.phase).toBe("voting");
-      expect(room.state.participants["conn-1"]!.vote).toBeNull();
-    });
-  });
-
-  describe("changeDeck", () => {
-    it("changes deck and resets round", () => {
-      const conn = makeConn("conn-1");
-      join(room, conn, "Alice");
-      send(room, conn, { type: "vote", value: "5" });
-      send(room, conn, { type: "reveal" });
-      send(room, conn, { type: "changeDeck", deck: "tshirt" });
-      expect(room.state.deck).toBe("tshirt");
-      expect(room.state.phase).toBe("voting");
-      expect(room.state.participants["conn-1"]!.vote).toBeNull();
-    });
-  });
-
-  describe("rename", () => {
-    it("updates participant name", () => {
-      const conn = makeConn("conn-1");
-      join(room, conn, "Alice");
-      send(room, conn, { type: "rename", name: "Alicia" });
-      expect(room.state.participants["conn-1"]!.name).toBe("Alicia");
-    });
-
-    it("trims whitespace", () => {
-      const conn = makeConn("conn-1");
-      join(room, conn, "Alice");
-      send(room, conn, { type: "rename", name: "  Bob  " });
-      expect(room.state.participants["conn-1"]!.name).toBe("Bob");
-    });
-
-    it("ignores blank name", () => {
-      const conn = makeConn("conn-1");
-      join(room, conn, "Alice");
-      send(room, conn, { type: "rename", name: "   " });
-      expect(room.state.participants["conn-1"]!.name).toBe("Alice");
-    });
-
-    it("ignores rename from unknown connection", () => {
-      const conn = makeConn("conn-1");
-      send(room, conn, { type: "rename", name: "Ghost" });
-      expect(room.state.participants["conn-1"]).toBeUndefined();
-    });
-
-    it("preserves vote and spectator status", () => {
-      const conn = makeConn("conn-1");
-      join(room, conn, "Alice");
-      send(room, conn, { type: "vote", value: "5" });
-      send(room, conn, { type: "rename", name: "Alicia" });
-      expect(room.state.participants["conn-1"]).toMatchObject({
-        name: "Alicia",
-        vote: "5",
-        isSpectator: false,
-      });
-    });
-  });
-
-  describe("setSpectator", () => {
-    it("switches a player to a spectator", () => {
-      const conn = makeConn("conn-1");
-      join(room, conn, "Alice");
-      send(room, conn, { type: "setSpectator", isSpectator: true });
-      expect(room.state.participants["conn-1"]!.isSpectator).toBe(true);
-    });
-
-    it("switches a spectator to a player", () => {
-      const conn = makeConn("conn-1");
-      join(room, conn, "Alice", true);
-      send(room, conn, { type: "setSpectator", isSpectator: false });
-      expect(room.state.participants["conn-1"]!.isSpectator).toBe(false);
-    });
-
-    it("clears vote when switching to spectator", () => {
-      const conn = makeConn("conn-1");
-      const conn2 = makeConn("conn-2");
-      join(room, conn, "Alice");
-      join(room, conn2, "Bob");
-      send(room, conn, { type: "vote", value: "5" });
-      send(room, conn, { type: "setSpectator", isSpectator: true });
-      expect(room.state.participants["conn-1"]!.vote).toBeNull();
-    });
-
-    it("triggers auto-reveal if remaining players already voted", () => {
-      const conn = makeConn("conn-1");
-      const conn2 = makeConn("conn-2");
-      join(room, conn, "Alice");
-      join(room, conn2, "Bob");
-      send(room, conn2, { type: "vote", value: "5" });
-      send(room, conn, { type: "setSpectator", isSpectator: true });
-      expect(room.state.phase).toBe("revealed");
-    });
-
-    it("ignores setSpectator from unknown connection", () => {
-      const conn = makeConn("conn-1");
-      send(room, conn, { type: "setSpectator", isSpectator: true });
-      expect(room.state.participants["conn-1"]).toBeUndefined();
-    });
-  });
-
-  describe("onClose", () => {
-    it("removes participant on disconnect", () => {
-      const conn = makeConn("conn-1");
-      join(room, conn, "Alice");
-      room.onClose(conn);
-      expect(room.state.participants["conn-1"]).toBeUndefined();
-    });
-
-    it("triggers auto-reveal if remaining players all voted", () => {
-      const conn1 = makeConn("conn-1");
-      const conn2 = makeConn("conn-2");
-      join(room, conn1, "Alice");
-      join(room, conn2, "Bob");
-      send(room, conn1, { type: "vote", value: "3" });
-      room.onClose(conn2);
-      expect(room.state.phase).toBe("revealed");
-    });
-
-    it("does not reveal when last player disconnects without voting", () => {
-      const conn = makeConn("conn-1");
-      join(room, conn, "Alice");
-      room.onClose(conn);
-      expect(room.state.phase).toBe("voting");
-    });
+  it("removes a closed connection and broadcasts", () => {
+    const alice = makeConn("conn-1");
+    const bob = makeConn("conn-2");
+    join(room, alice, "Alice");
+    join(room, bob, "Bob");
+    send(room, alice, { type: "vote", value: "3" });
+    room.onClose(bob);
+    expect(room.state.participants["conn-2"]).toBeUndefined();
+    expect(room.state.phase).toBe("revealed");
+    expect(broadcasts(room).at(-1)).toStrictEqual([
+      JSON.stringify({ type: "state", ...room.state }),
+    ]);
   });
 
   describe("onConnect", () => {
@@ -276,48 +101,6 @@ describe("PokerRoom", () => {
       room.onConnect(conn);
       expect(conn.close).toHaveBeenCalledWith(4000, "Room is full");
       expect(conn.send).not.toHaveBeenCalled();
-    });
-  });
-
-  describe("broadcast", () => {
-    it("broadcasts state after each message", () => {
-      const conn = makeConn("conn-1");
-      join(room, conn, "Alice");
-      expect(room.broadcast).toHaveBeenCalled();
-    });
-  });
-
-  describe("edge cases", () => {
-    it("newRound is idempotent when already in voting phase", () => {
-      const conn = makeConn("conn-1");
-      join(room, conn, "Alice");
-      send(room, conn, { type: "newRound" });
-      expect(room.state.phase).toBe("voting");
-      expect(room.state.participants["conn-1"]!.vote).toBeNull();
-    });
-
-    it("unknown message type is silently ignored", () => {
-      const conn = makeConn("conn-1");
-      join(room, conn, "Alice");
-      const stateBefore = JSON.stringify(room.state);
-      send(room, conn, { type: "unknown_action" });
-      expect(JSON.stringify(room.state)).toBe(stateBefore);
-    });
-
-    it("changeDeck during active voting clears votes and stays in voting", () => {
-      const conn1 = makeConn("conn-1");
-      const conn2 = makeConn("conn-2");
-      join(room, conn1, "Alice");
-      join(room, conn2, "Bob");
-      send(room, conn1, { type: "vote", value: "5" });
-      send(room, conn1, { type: "changeDeck", deck: "tshirt" });
-      expect(room.state.deck).toBe("tshirt");
-      expect(room.state.phase).toBe("voting");
-      expect(room.state.participants["conn-1"]!.vote).toBeNull();
-    });
-
-    it("auto-reveal does not fire on empty room", () => {
-      expect(room.state.phase).toBe("voting");
     });
   });
 });
@@ -403,32 +186,6 @@ describe("bad messages", () => {
       const bob = makeConn("bob");
       joinRaw(bob, { name: "B".repeat(100) });
       expect(room.state.participants.bob!.name).toBe("B".repeat(24));
-    });
-  });
-
-  describe("rename", () => {
-    it("caps the name at 24 characters", () => {
-      send(room, alice, { type: "rename", name: `  ${"A".repeat(100)}` });
-      expect(room.state.participants.alice!.name).toBe("A".repeat(24));
-    });
-  });
-
-  describe("vote", () => {
-    it("accepts a card from the current deck after a deck change", () => {
-      send(room, alice, { type: "changeDeck", deck: "tshirt" });
-      send(room, alice, { type: "vote", value: "XL" });
-      expect(room.state.participants.alice!.vote).toBe("XL");
-    });
-
-    it("rejects a card from the other deck", () => {
-      send(room, alice, { type: "changeDeck", deck: "tshirt" });
-      vi.mocked(room.broadcast).mockClear();
-      expectIgnored(JSON.stringify({ type: "vote", value: "5" }));
-    });
-
-    it('accepts "?"', () => {
-      send(room, alice, { type: "vote", value: "?" });
-      expect(room.state.participants.alice!.vote).toBe("?");
     });
   });
 });
