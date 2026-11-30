@@ -1,10 +1,9 @@
 import { type Connection, routePartykitRequest, Server } from "partyserver";
 
-import { applyMessage, cleanName, createRoom, leave } from "../lib/room";
+import { isDeck } from "../lib/cards";
+import { applyMessage, createRoom, leave } from "../lib/room";
 import {
   type ClientMessage,
-  DECKS,
-  type Deck,
   MAX_CONNECTIONS_PER_ROOM,
   ROOM_FULL_CODE,
   type RoomState,
@@ -23,8 +22,6 @@ function isAllowedOrigin(origin: string | null): boolean {
   return origin !== null && ALLOWED_ORIGINS.some((re) => re.test(origin));
 }
 
-const isDeck = (v: unknown): v is Deck => typeof v === "string" && Object.hasOwn(DECKS, v);
-
 function parseClientMessage(raw: string): ClientMessage | null {
   let data: unknown;
   try {
@@ -37,9 +34,8 @@ function parseClientMessage(raw: string): ClientMessage | null {
 
   switch (msg.type) {
     case "join": {
-      const name = cleanName(msg.name);
-      if (!name || typeof msg.isSpectator !== "boolean") return null;
-      return { type: "join", name, isSpectator: msg.isSpectator };
+      if (typeof msg.name !== "string" || typeof msg.isSpectator !== "boolean") return null;
+      return { type: "join", name: msg.name, isSpectator: msg.isSpectator };
     }
     case "rename": {
       if (typeof msg.name !== "string") return null;

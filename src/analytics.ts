@@ -55,10 +55,10 @@ export function trackRoomJoined(roomId: string, socketMs: number) {
 
 export function trackSent(...sent: Parameters<typeof applyMessage>) {
   const [room, selfId, message] = sent;
-  if (message.type === "vote") capture("vote_cast", { deck: room.deck });
-  if (room.phase === "revealed") return;
   const next = applyMessage(room, selfId, message);
-  if (next.phase === "revealed") {
+  if (next === room) return;
+  if (message.type === "vote") capture("vote_cast", { deck: room.deck });
+  if (room.phase === "voting" && next.phase === "revealed") {
     capture("votes_revealed", { voters: votedCount(next), auto: message.type !== "reveal" });
   }
 }

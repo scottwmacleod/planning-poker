@@ -86,7 +86,7 @@
   },
   "room-server/server.ts": {
     "import/consistent-type-specifier-style": {
-      "count": 5
+      "count": 4
     },
     "import/no-default-export": {
       "count": 1
@@ -110,9 +110,6 @@
       "count": 3
     },
     "typescript/no-unsafe-type-assertion": {
-      "count": 1
-    },
-    "typescript/strict-boolean-expressions": {
       "count": 1
     },
     "unicorn/switch-case-braces": {

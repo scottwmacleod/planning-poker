@@ -1,9 +1,9 @@
 import { isCard } from "./cards";
 import type { ClientMessage, Participant, RoomState } from "./types";
 
-export const MAX_NAME_LENGTH = 24;
+const MAX_NAME_LENGTH = 24;
 
-export function cleanName(value: unknown): string | null {
+function cleanName(value: unknown): string | null {
   if (typeof value !== "string") return null;
   return value.trim().slice(0, MAX_NAME_LENGTH) || null;
 }
@@ -33,8 +33,8 @@ function startRound(room: RoomState, deck: RoomState["deck"]): RoomState {
 
 function autoReveal(room: RoomState): RoomState {
   if (room.phase === "revealed") return room;
-  const everyone = players(room);
-  const allVoted = everyone.length > 0 && everyone.every((p) => p.vote !== null);
+  const playerCount = players(room).length;
+  const allVoted = playerCount > 0 && votedCount(room) === playerCount;
   return allVoted ? { ...room, phase: "revealed" } : room;
 }
 
@@ -47,9 +47,11 @@ export function applyMessage(
 
   switch (message.type) {
     case "join": {
+      const name = cleanName(message.name);
+      if (name === null) return room;
       return withParticipant(room, {
         id: participantId,
-        name: message.name,
+        name,
         isSpectator: message.isSpectator,
         vote: null,
       });

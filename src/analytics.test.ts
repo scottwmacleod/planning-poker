@@ -96,6 +96,15 @@ describe("goal events", () => {
     expect(capture).toHaveBeenCalledExactlyOnceWith("vote_cast", { deck: "fibonacci" });
   });
 
+  it("sends no vote the room would ignore", () => {
+    trackSent(roomOf({ ...player("me", null), isSpectator: true }), "me", {
+      type: "vote",
+      value: "3",
+    });
+    trackSent(roomOf(player("them", null)), "me", { type: "vote", value: "3" });
+    expect(capture).not.toHaveBeenCalled();
+  });
+
   it("sends no reveal once the cards are already showing", () => {
     trackSent({ ...roomOf(player("me", "3")), phase: "revealed" }, "me", { type: "reveal" });
     expect(capture).not.toHaveBeenCalled();

@@ -33,6 +33,12 @@ describe("join", () => {
     });
   });
 
+  it("trims the name, caps it at 24 characters and ignores a blank one", () => {
+    expect(play(["a", join(`  ${"A".repeat(30)}  `)]).participants.a?.name).toBe("A".repeat(24));
+    const room = createRoom();
+    expect(applyMessage(room, "a", join("   "))).toBe(room);
+  });
+
   it("keeps the deck when someone joins an emptied room", () => {
     const emptied = leave(
       play(["a", join("Alice")], ["a", { type: "changeDeck", deck: "tshirt" }]),
