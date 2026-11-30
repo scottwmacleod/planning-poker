@@ -142,8 +142,14 @@ describe("RoomPage", () => {
   describe("joining", () => {
     it("shows the join form when no name is stored", () => {
       render(<RoomPage id="abc123" />);
-      expect(screen.getByRole("heading", { name: "join room" })).toBeInTheDocument();
+      expect(screen.getByRole("heading", { name: /^join room/u })).toBeInTheDocument();
       expect(sockets).toHaveLength(0);
+    });
+
+    it("says which room you are joining", () => {
+      expect.hasAssertions();
+      render(<RoomPage id="abc123" />);
+      expect(screen.getByRole("heading", { name: "join room abc123" })).toBeInTheDocument();
     });
 
     it("lets the browser fill the name as a nickname", () => {
@@ -181,7 +187,7 @@ describe("RoomPage", () => {
     it("treats a stored blank name as no name and opens no connection", () => {
       localStorage.setItem("poker-name", "");
       render(<RoomPage id="abc123" />);
-      expect(screen.getByRole("heading", { name: "join room" })).toBeInTheDocument();
+      expect(screen.getByRole("heading", { name: /^join room/u })).toBeInTheDocument();
       expect(sockets).toHaveLength(0);
     });
 
@@ -190,7 +196,7 @@ describe("RoomPage", () => {
       localStorage.setItem("poker-spectator", "true");
       render(<RoomPage id="abc123" />);
 
-      expect(screen.queryByRole("heading", { name: "join room" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("heading", { name: /^join room/u })).not.toBeInTheDocument();
       expect(screen.getByRole("status")).toHaveTextContent("connecting…");
 
       act(() => socket().open());
@@ -345,6 +351,19 @@ describe("RoomPage", () => {
       );
     });
 
+    it("offers a way out of a full room", async () => {
+      expect.hasAssertions();
+      const user = userEvent.setup();
+      localStorage.setItem("poker-name", "Alice");
+      render(<RoomPage id="abc123" />);
+      act(() => {
+        socket().serverClose(4000);
+      });
+
+      await user.click(screen.getByRole("button", { name: "start a new room" }));
+      expect(goHome).toHaveBeenCalledWith("/");
+    });
+
     it("keeps reconnecting after an ordinary disconnect", async () => {
       await renderInRoom();
       const s = socket();
@@ -376,6 +395,49 @@ describe("RoomPage", () => {
 
       await user.click(screen.getByRole("button", { name: "flip cards" }));
       expect(sentOf("reveal")).toEqual([{ type: "reveal" }]);
+    });
+
+    it("keeps flip cards quiet until someone votes, then makes it the main button", async () => {
+      expect.hasAssertions();
+      await renderInRoom(state({ participants: { me: me() } }));
+      expect(screen.getByRole("button", { name: "flip cards" })).not.toHaveClass("bg-signal");
+
+      act(() => {
+        socket().receive(state({ participants: { me: me({ vote: "5" }) } }));
+      });
+      expect(screen.getByRole("button", { name: "flip cards" })).toHaveClass("bg-signal");
+    });
+
+    it("changes the deck straight away when nobody has voted", async () => {
+      expect.hasAssertions();
+      const user = userEvent.setup();
+      await renderInRoom();
+      await user.click(screen.getByRole("button", { name: "t-shirt" }));
+      expect(sentOf("changeDeck")).toStrictEqual([{ type: "changeDeck", deck: "tshirt" }]);
+    });
+
+    it("asks before a deck change clears votes, and sends nothing if you keep the deck", async () => {
+      expect.hasAssertions();
+      const user = userEvent.setup();
+      await renderInRoom(
+        state({
+          participants: { me: me({ vote: "5" }), bob: me({ id: "bob", name: "Bob", vote: "3" }) },
+        }),
+      );
+
+      await user.click(screen.getByRole("button", { name: "t-shirt" }));
+      expect(sentOf("changeDeck")).toStrictEqual([]);
+      expect(screen.getByText(/Switch to t-shirt\?/u)).toHaveTextContent(
+        "Switch to t-shirt? This clears 2 votes.",
+      );
+
+      await user.click(screen.getByRole("button", { name: "keep fibonacci" }));
+      expect(screen.queryByText(/Switch to/u)).not.toBeInTheDocument();
+      expect(sentOf("changeDeck")).toStrictEqual([]);
+
+      await user.click(screen.getByRole("button", { name: "t-shirt" }));
+      await user.click(screen.getByRole("button", { name: "switch deck" }));
+      expect(sentOf("changeDeck")).toStrictEqual([{ type: "changeDeck", deck: "tshirt" }]);
     });
 
     it("voting phase hides the deck for an observer", async () => {

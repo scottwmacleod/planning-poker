@@ -1,7 +1,7 @@
 import { type MouseEvent, type RefObject, useEffect, useRef, useState } from "react";
 
 import { players, votedCount } from "../../lib/room";
-import type { Participant } from "../../lib/types";
+import type { Deck, Participant } from "../../lib/types";
 import CardDeck from "../components/CardDeck";
 import ParticipantList from "../components/ParticipantList";
 import PresenceNotices from "../components/PresenceNotices";
@@ -9,6 +9,8 @@ import { Button, Checkbox, Field, Input } from "../components/ui";
 import VoteResults from "../components/VoteResults";
 import { navigate } from "../navigation";
 import { useRoomConnection } from "../useRoomConnection";
+
+const DECK_LABELS: Record<Deck, string> = { fibonacci: "fibonacci", tshirt: "t-shirt" };
 
 const COPY_LABELS = { idle: "copy link", copied: "copied", failed: "copy failed" };
 const COPY_ANNOUNCEMENTS = {
@@ -84,8 +86,8 @@ function NameEditor({
   }
 
   return (
-    <Button ref={buttonRef} onClick={onStartEdit}>
-      {participant.name} <span aria-hidden="true">✎</span>
+    <Button ref={buttonRef} onClick={onStartEdit} className="max-w-40">
+      <span className="truncate">{participant.name}</span> <span aria-hidden="true">✎</span>
       <span className="sr-only">Edit your name</span>
     </Button>
   );
@@ -118,6 +120,7 @@ export default function RoomPage({ id }: { id: string }) {
   const [nameInput, setNameInput] = useState("");
   const [copyStatus, setCopyStatus] = useState<keyof typeof COPY_LABELS>("idle");
   const [isEditingName, setIsEditingName] = useState(false);
+  const [pendingDeck, setPendingDeck] = useState<Deck | null>(null);
   const copyResetRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const nameInputRef = useRef<HTMLInputElement>(null);
   const {
@@ -168,7 +171,9 @@ export default function RoomPage({ id }: { id: string }) {
   if (!name) {
     return (
       <main className="flex min-h-dvh flex-col items-center justify-center gap-8 bg-ground p-6 text-ink">
-        <h1 className="font-mono text-2xl font-semibold">join room</h1>
+        <h1 className="font-mono text-2xl font-semibold">
+          join room <span className="text-ink-muted">{id}</span>
+        </h1>
         <form onSubmit={handleJoin} className="flex flex-col gap-space-4 w-full max-w-sm">
           <Field
             id="player-name"
@@ -202,10 +207,19 @@ export default function RoomPage({ id }: { id: string }) {
 
   if (roomFull) {
     return (
-      <main className="flex min-h-dvh items-center justify-center bg-ground p-6 text-ink">
+      <main className="flex min-h-dvh flex-col items-center justify-center gap-space-4 bg-ground p-6 text-ink">
         <p role="status" className="text-center font-mono text-ink-muted">
           this room is full. try again later, or start a new room.
         </p>
+        <Button
+          variant="signal"
+          size="md"
+          onClick={() => {
+            navigate("/");
+          }}
+        >
+          start a new room
+        </Button>
       </main>
     );
   }
@@ -237,8 +251,8 @@ export default function RoomPage({ id }: { id: string }) {
         {roomState.phase === "voting" ? "Voting in progress" : "Cards revealed"}
       </p>
 
-      <header className="flex items-center justify-between px-4 sm:px-6 py-3 sm:py-4 border-b border-line shrink-0">
-        <div className="flex items-center gap-3">
+      <header className="flex items-center justify-between gap-2 px-4 sm:px-6 py-3 sm:py-4 border-b border-line shrink-0">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
           <h1 className="text-sm">
             <a
               href="/"
@@ -250,7 +264,7 @@ export default function RoomPage({ id }: { id: string }) {
               <span className="sm-cursor" aria-hidden="true" />
             </a>
           </h1>
-          <span className="font-mono text-sm text-ink-muted">{id}</span>
+          <span className="hidden font-mono text-sm text-ink-muted sm:inline">{id}</span>
           {myParticipant && (
             <>
               <NameEditor
@@ -265,8 +279,23 @@ export default function RoomPage({ id }: { id: string }) {
             </>
           )}
         </div>
-        <div>
-          <Button onClick={copyLink}>{COPY_LABELS[copyStatus]}</Button>
+        <div className="shrink-0">
+          <Button onClick={copyLink} className="max-sm:min-h-11 max-sm:min-w-11 max-sm:px-0">
+            <span className="max-sm:sr-only">{COPY_LABELS[copyStatus]}</span>
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              className="mx-auto size-5 sm:hidden"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1 1" />
+              <path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1-1" />
+            </svg>
+          </Button>
           <div aria-live="polite" aria-atomic="true" className="sr-only">
             {COPY_ANNOUNCEMENTS[copyStatus]}
           </div>
@@ -312,14 +341,45 @@ export default function RoomPage({ id }: { id: string }) {
                   onVote={(val) => {
                     send({ type: "vote", value: val });
                   }}
-                  onChangeDeck={(deck) => send({ type: "changeDeck", deck })}
+                  onChangeDeck={(deck) => {
+                    if (voted === 0) send({ type: "changeDeck", deck });
+                    else setPendingDeck(deck);
+                  }}
                   disabled={false}
                 />
               )}
 
+              {pendingDeck !== null && pendingDeck !== roomState.deck && (
+                <fieldset className="flex flex-col items-center gap-space-3 rounded-2 border border-wip bg-wip-tint p-space-4 text-center">
+                  <legend className="sr-only">Confirm deck change</legend>
+                  <p className="text-sm text-ink">
+                    Switch to {DECK_LABELS[pendingDeck]}? This clears {voted}{" "}
+                    {voted === 1 ? "vote" : "votes"}.
+                  </p>
+                  <div className="flex gap-space-2">
+                    <Button
+                      onClick={() => {
+                        send({ type: "changeDeck", deck: pendingDeck });
+                        setPendingDeck(null);
+                      }}
+                    >
+                      switch deck
+                    </Button>
+                    <Button
+                      onClick={() => {
+                        setPendingDeck(null);
+                      }}
+                    >
+                      keep {DECK_LABELS[roomState.deck]}
+                    </Button>
+                  </div>
+                </fieldset>
+              )}
+
               <Button
-                variant="signal"
+                variant={voted > 0 ? "signal" : "outline"}
                 size="md"
+                className="press min-h-11"
                 onClick={() => {
                   send({ type: "reveal" });
                 }}
