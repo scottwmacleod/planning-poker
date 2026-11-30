@@ -389,7 +389,7 @@
       "count": 1
     },
     "require-unicode-regexp": {
-      "count": 7
+      "count": 4
     },
     "typescript/no-unsafe-type-assertion": {
       "count": 2
@@ -410,16 +410,13 @@
       "count": 2
     },
     "vitest/prefer-strict-equal": {
-      "count": 3
+      "count": 2
     },
     "vitest/require-mock-type-parameters": {
       "count": 1
     }
   },
   "src/components/VoteResults.tsx": {
-    "import/consistent-type-specifier-style": {
-      "count": 2
-    },
     "import/no-default-export": {
       "count": 1
     },
@@ -427,10 +424,7 @@
       "count": 1
     },
     "no-nested-ternary": {
-      "count": 4
-    },
-    "no-use-before-define": {
-      "count": 1
+      "count": 3
     },
     "react/jsx-filename-extension": {
       "count": 1
@@ -439,19 +433,10 @@
       "count": 1
     },
     "typescript/strict-boolean-expressions": {
-      "count": 2
-    },
-    "unicorn/no-array-reduce": {
       "count": 1
-    },
-    "unicorn/no-array-sort": {
-      "count": 3
     },
     "unicorn/no-nested-ternary": {
-      "count": 4
-    },
-    "unicorn/prefer-at": {
-      "count": 1
+      "count": 3
     }
   },
   "src/components/ui/Button.test.tsx": {

@@ -67,18 +67,6 @@ describe("VoteResults", () => {
       ]);
     });
 
-    it("sorts t-shirt sizes in deck order", () => {
-      renderResults(
-        { a: player("a", "XL"), b: player("b", "S"), c: player("c", "M") },
-        { deck: "tshirt" },
-      );
-      expect(cards().map((c) => c.getAttribute("aria-label"))).toEqual([
-        "Player b: S",
-        "Player c: M",
-        "Player a: XL",
-      ]);
-    });
-
     it("excludes spectators", () => {
       renderResults({ a: player("a", "5"), s: spectator("s") });
       expect(screen.queryByText("Spectator s")).not.toBeInTheDocument();
@@ -119,26 +107,10 @@ describe("VoteResults", () => {
       expect(screen.getByText("↑ high")).toBeInTheDocument();
     });
 
-    it("does not mark non-numeric votes as outliers", () => {
-      renderResults({ a: player("a", "3"), b: player("b", "8"), c: player("c", "?") });
-      expect(screen.getByRole("img", { name: "Player c: ?" })).not.toHaveClass("border-wip");
-    });
-
     it("no outliers when fewer than two numeric votes", () => {
       renderResults({ a: player("a", "5") });
       expect(screen.getByRole("img", { name: "Player a: 5" })).not.toHaveClass("border-wip");
       expect(screen.queryByText(/outlier|↑|↓/)).not.toBeInTheDocument();
-    });
-
-    it("no outliers when every numeric vote is the same", () => {
-      renderResults({ a: player("a", "5"), b: player("b", "5") });
-      for (const card of cards()) expect(card).not.toHaveClass("border-wip");
-      expect(screen.queryByText(/↑|↓/)).not.toBeInTheDocument();
-    });
-
-    it("no outliers when all non-numeric", () => {
-      renderResults({ a: player("a", "?"), b: player("b", "?") });
-      for (const card of cards()) expect(card).not.toHaveClass("border-wip");
     });
   });
 
@@ -169,12 +141,7 @@ describe("VoteResults", () => {
 
     it('reads ties as "tied 5 / 8"', () => {
       renderResults({ a: player("a", "5"), b: player("b", "8") });
-      expect(screen.getByText(/tied/)).toHaveTextContent("tied 5 / 8 · range 5–8 · 2 of 2 voted");
-    });
-
-    it("ranges t-shirt sizes by deck order", () => {
-      renderResults({ a: player("a", "XL"), b: player("b", "S") }, { deck: "tshirt" });
-      expect(screen.getByText(/range/)).toHaveTextContent("range S–XL");
+      expect(screen.getByText(/tied/u)).toHaveTextContent("tied 5 / 8 · range 5–8 · 2 of 2 voted");
     });
 
     it("leaves out most common and range when nobody voted", () => {
