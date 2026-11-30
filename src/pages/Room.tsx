@@ -8,7 +8,7 @@ import {
   type RoomState,
   type ServerMessage,
 } from "../../lib/types";
-import { trackRoomJoined, trackVoteCast, trackVotesRevealed } from "../analytics";
+import { trackRoomJoined, trackSent } from "../analytics";
 import CardDeck from "../components/CardDeck";
 import ParticipantList from "../components/ParticipantList";
 import PresenceNotices from "../components/PresenceNotices";
@@ -189,6 +189,7 @@ export default function RoomPage({ id }: { id: string }) {
   useEffect(() => () => clearTimeout(copyResetRef.current), []);
 
   function send(msg: ClientMessage) {
+    if (roomState) trackSent(roomState, myId, msg);
     socketRef.current?.send(JSON.stringify(msg));
   }
 
@@ -376,7 +377,6 @@ export default function RoomPage({ id }: { id: string }) {
                   selectedCard={myVote}
                   onVote={(val) => {
                     send({ type: "vote", value: val });
-                    trackVoteCast(roomState.deck, players, myId);
                   }}
                   onChangeDeck={(deck) => send({ type: "changeDeck", deck })}
                   disabled={false}
@@ -388,7 +388,6 @@ export default function RoomPage({ id }: { id: string }) {
                 size="md"
                 onClick={() => {
                   send({ type: "reveal" });
-                  trackVotesRevealed(votedCount);
                 }}
               >
                 flip cards

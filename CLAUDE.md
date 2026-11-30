@@ -2,7 +2,7 @@
 
 # planning-poker
 
-Real-time planning poker for agile teams. A React and Vite frontend on Vercel (`src/`, two routes on the History API), plus a PartyServer room server on Cloudflare Workers (`room-server/`, configured in `wrangler.jsonc`). `lib/types.ts` holds the messages both sides share. Domain terms are in `GLOSSARY.md`.
+Real-time planning poker for agile teams. A React and Vite frontend on Vercel (`src/`, two routes on the History API), plus a PartyServer room server on Cloudflare Workers (`room-server/`, configured in `wrangler.jsonc`). `lib/types.ts` holds the messages both sides share, and `lib/room.ts` holds the Room rules (join, vote, reveal, auto-reveal, new round, deck change) that the room server runs and the browser reads. Domain terms are in `GLOSSARY.md`.
 
 The rules every sm_ repo shares are in [`docs/agents/sm-conventions.md`](docs/agents/sm-conventions.md): definition of done, workflow, what to ask Scott first, the base copy, CI, tests, writing and agent skills. This file adds what only applies to planning-poker, and wins where the two differ.
 

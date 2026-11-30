@@ -42,7 +42,7 @@
       "count": 1
     },
     "typescript/unbound-method": {
-      "count": 16
+      "count": 15
     },
     "unicorn/consistent-function-scoping": {
       "count": 2
@@ -51,13 +51,13 @@
       "count": 2
     },
     "vitest/expect-expect": {
-      "count": 2
+      "count": 1
     },
     "vitest/no-conditional-in-test": {
       "count": 2
     },
     "vitest/prefer-called-with": {
-      "count": 3
+      "count": 2
     },
     "vitest/prefer-describe-function-title": {
       "count": 1
@@ -86,7 +86,7 @@
   },
   "room-server/server.ts": {
     "import/consistent-type-specifier-style": {
-      "count": 6
+      "count": 5
     },
     "import/no-default-export": {
       "count": 1
@@ -109,14 +109,11 @@
     "typescript/no-confusing-void-expression": {
       "count": 3
     },
-    "typescript/no-dynamic-delete": {
-      "count": 1
-    },
     "typescript/no-unsafe-type-assertion": {
       "count": 1
     },
     "typescript/strict-boolean-expressions": {
-      "count": 2
+      "count": 1
     },
     "unicorn/switch-case-braces": {
       "count": 5
@@ -253,14 +250,11 @@
     "curly": {
       "count": 1
     },
-    "import/consistent-type-specifier-style": {
-      "count": 1
-    },
     "require-unicode-regexp": {
       "count": 1
     },
     "typescript/explicit-module-boundary-types": {
-      "count": 6
+      "count": 5
     },
     "typescript/no-unsafe-type-assertion": {
       "count": 1
