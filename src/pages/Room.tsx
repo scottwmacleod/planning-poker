@@ -86,8 +86,12 @@ function NameEditor({
   }
 
   return (
-    <Button ref={buttonRef} onClick={onStartEdit} className="max-w-40">
-      <span className="truncate">{participant.name}</span> <span aria-hidden="true">✎</span>
+    <Button
+      ref={buttonRef}
+      onClick={onStartEdit}
+      className="inline-flex max-w-40 items-center gap-1"
+    >
+      <span className="min-w-0 truncate">{participant.name}</span> <span aria-hidden="true">✎</span>
       <span className="sr-only">Edit your name</span>
     </Button>
   );
@@ -112,6 +116,52 @@ function SpectatorToggle({
   );
 }
 
+function waitingScreen({
+  roomFull,
+  unreachable,
+  retry,
+}: {
+  roomFull: boolean;
+  unreachable: boolean;
+  retry: () => void;
+}) {
+  if (roomFull) {
+    return (
+      <main className="flex min-h-dvh flex-col items-center justify-center gap-space-4 bg-ground p-6 text-ink">
+        <output className="text-center font-mono text-ink-muted">
+          this room is full. try again later, or start a new room.
+        </output>
+        <Button
+          variant="signal"
+          size="md"
+          onClick={() => {
+            navigate("/");
+          }}
+        >
+          start a new room
+        </Button>
+      </main>
+    );
+  }
+  if (unreachable) {
+    return (
+      <main className="flex min-h-dvh flex-col items-center justify-center gap-space-4 bg-ground p-6 text-ink">
+        <output className="max-w-sm text-center font-mono text-ink-muted">
+          can’t reach this room. check your connection or vpn, then try again.
+        </output>
+        <Button variant="signal" size="md" onClick={retry}>
+          try again
+        </Button>
+      </main>
+    );
+  }
+  return (
+    <main className="flex min-h-dvh items-center justify-center bg-ground text-ink">
+      <output className="font-mono text-ink-muted">connecting…</output>
+    </main>
+  );
+}
+
 export default function RoomPage({ id }: { id: string }) {
   const [name, setName] = useState<string | null>(() => localStorage.getItem("poker-name"));
   const [isSpectator, setIsSpectator] = useState(
@@ -127,6 +177,8 @@ export default function RoomPage({ id }: { id: string }) {
     room: roomState,
     selfId: myId,
     full: roomFull,
+    unreachable,
+    retry,
     send,
   } = useRoomConnection(id, name === null || name === "" ? null : { name, isSpectator });
 
@@ -205,33 +257,8 @@ export default function RoomPage({ id }: { id: string }) {
     );
   }
 
-  if (roomFull) {
-    return (
-      <main className="flex min-h-dvh flex-col items-center justify-center gap-space-4 bg-ground p-6 text-ink">
-        <p role="status" className="text-center font-mono text-ink-muted">
-          this room is full. try again later, or start a new room.
-        </p>
-        <Button
-          variant="signal"
-          size="md"
-          onClick={() => {
-            navigate("/");
-          }}
-        >
-          start a new room
-        </Button>
-      </main>
-    );
-  }
-
-  if (!roomState) {
-    return (
-      <main className="flex min-h-dvh items-center justify-center bg-ground text-ink">
-        <p role="status" className="font-mono text-ink-muted">
-          connecting…
-        </p>
-      </main>
-    );
+  if (roomFull || !roomState) {
+    return waitingScreen({ roomFull, unreachable, retry });
   }
 
   function goHome(e: MouseEvent<HTMLAnchorElement>) {

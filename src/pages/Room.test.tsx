@@ -39,6 +39,12 @@ const { FakeSocket, sockets } = vi.hoisted(() => {
       this.closed = true;
     }
 
+    public reconnects = 0;
+
+    public reconnect() {
+      this.reconnects += 1;
+    }
+
     open() {
       this.listeners.open?.forEach((fn) => {
         fn({});
@@ -335,6 +341,62 @@ describe("RoomPage", () => {
       const joins = sentOf("join");
       expect(joins).toHaveLength(2);
       expect(joins[1]).toEqual({ type: "join", name: "Carol", isSpectator: true });
+    });
+  });
+
+  describe("unreachable room server", () => {
+    afterEach(() => vi.useRealTimers());
+
+    it("says the room can't be reached when no state arrives within 8 seconds", () => {
+      expect.hasAssertions();
+      vi.useFakeTimers();
+      localStorage.setItem("poker-name", "Alice");
+      render(<RoomPage id="abc123" />);
+
+      act(() => {
+        vi.advanceTimersByTime(7900);
+      });
+      expect(screen.getByRole("status")).toHaveTextContent("connecting…");
+
+      act(() => {
+        vi.advanceTimersByTime(200);
+      });
+      expect(screen.getByRole("status")).toHaveTextContent(
+        "can’t reach this room. check your connection or vpn, then try again.",
+      );
+      expect(screen.getByRole("button", { name: "try again" })).toBeInTheDocument();
+    });
+
+    it("opens a fresh connection on try again and joins once state arrives", () => {
+      expect.hasAssertions();
+      vi.useFakeTimers();
+      localStorage.setItem("poker-name", "Alice");
+      render(<RoomPage id="abc123" />);
+      const first = socket();
+      act(() => {
+        vi.advanceTimersByTime(8000);
+      });
+
+      fireEvent.click(screen.getByRole("button", { name: "try again" }));
+      expect(first.reconnects).toBe(1);
+      expect(screen.getByRole("status")).toHaveTextContent("connecting…");
+
+      act(() => {
+        socket().open();
+        socket().receive(state());
+      });
+      expect(screen.queryByRole("button", { name: "try again" })).not.toBeInTheDocument();
+      expect(screen.getByText("abc123")).toBeInTheDocument();
+    });
+
+    it("never shows the unreachable message once the room has loaded", async () => {
+      expect.hasAssertions();
+      vi.useFakeTimers();
+      await renderInRoom();
+      act(() => {
+        vi.advanceTimersByTime(20_000);
+      });
+      expect(screen.queryByText(/can’t reach this room/u)).not.toBeInTheDocument();
     });
   });
 
