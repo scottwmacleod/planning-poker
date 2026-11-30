@@ -45,6 +45,10 @@ Single-context: `GLOSSARY.md` plus `docs/adr/` at the root. See `docs/agents/dom
 
 The UI skills, agent-browser and prune-tests live in `.claude/skills/`, with versions in `skills-lock.json`. When to use each is in `sm-conventions.md`; the browser-check setup is in `docs/agents/ui-browser-checks.md`. Update them with `npx skills update -p -y`, in every product in the same sitting.
 
+### shadcn MCP
+
+`.mcp.json` runs the shadcn MCP (pinned in its args), so Claude can search the shadcn registry and read its components and examples as a reference. The UI is built on UI SDK, and there is no `components.json`: never run the MCP's init or add commands. Searches need the registry named, as in `registries: ["@shadcn"]`. Bump the pin by hand when a newer shadcn is wanted.
+
 ### Implement loop
 
 Repo rules for `/implement`: queue, branch, PR and merge mechanics, limits, and human-stop triggers. See `docs/agents/implement.md`.
