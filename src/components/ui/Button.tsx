@@ -2,7 +2,7 @@ import { Button as UiButton } from "@ui-sdk/react/button";
 import type { ComponentProps } from "react";
 
 const BASE =
-  "focus-ring rounded-1 border font-mono touch-manipulation transition-colors disabled:cursor-not-allowed";
+  "focus-ring rounded-pill border font-sans touch-manipulation transition-colors disabled:cursor-not-allowed";
 
 const VARIANTS = {
   signal:
