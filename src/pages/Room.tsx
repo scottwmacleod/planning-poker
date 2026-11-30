@@ -1,28 +1,14 @@
-import PartySocket from "partysocket";
 import { type MouseEvent, type RefObject, useEffect, useRef, useState } from "react";
 
-import {
-  type ClientMessage,
-  type Participant,
-  ROOM_FULL_CODE,
-  type RoomState,
-  type ServerMessage,
-} from "../../lib/types";
-import { trackRoomJoined, trackSent } from "../analytics";
+import { players, votedCount } from "../../lib/room";
+import type { Participant } from "../../lib/types";
 import CardDeck from "../components/CardDeck";
 import ParticipantList from "../components/ParticipantList";
 import PresenceNotices from "../components/PresenceNotices";
 import { Button, Checkbox, Field, Input } from "../components/ui";
 import VoteResults from "../components/VoteResults";
 import { navigate } from "../navigation";
-
-function roomServerHost() {
-  return (
-    import.meta.env.NEXT_PUBLIC_ROOM_SERVER_HOST ??
-    import.meta.env.NEXT_PUBLIC_PARTYKIT_HOST ??
-    "localhost:1999"
-  );
-}
+import { useRoomConnection } from "../useRoomConnection";
 
 const COPY_LABELS = { idle: "copy link", copied: "copied", failed: "copy failed" };
 const COPY_ANNOUNCEMENTS = {
@@ -130,68 +116,18 @@ export default function RoomPage({ id }: { id: string }) {
     () => localStorage.getItem("poker-spectator") === "true",
   );
   const [nameInput, setNameInput] = useState("");
-  const [roomState, setRoomState] = useState<RoomState | null>(null);
-  const [myId, setMyId] = useState<string>("");
   const [copyStatus, setCopyStatus] = useState<keyof typeof COPY_LABELS>("idle");
   const [isEditingName, setIsEditingName] = useState(false);
-  const [roomFull, setRoomFull] = useState(false);
-  const socketRef = useRef<PartySocket | null>(null);
   const copyResetRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const nameInputRef = useRef<HTMLInputElement>(null);
-  const liveNameRef = useRef<string | null>(null);
-  const liveSpectatorRef = useRef(false);
-  const joinedRef = useRef(false);
-
-  useEffect(() => {
-    if (!name) return;
-    liveNameRef.current = name;
-    liveSpectatorRef.current = isSpectator;
-
-    const connectStart = performance.now();
-    const socket = new PartySocket({
-      host: roomServerHost(),
-      room: id,
-    });
-
-    socketRef.current = socket;
-
-    socket.addEventListener("open", () => {
-      setMyId(socket.id);
-      const msg: ClientMessage = {
-        type: "join",
-        name: liveNameRef.current ?? name,
-        isSpectator: liveSpectatorRef.current,
-      };
-      socket.send(JSON.stringify(msg));
-    });
-
-    socket.addEventListener("close", (e: CloseEvent) => {
-      if (e.code === ROOM_FULL_CODE) {
-        socket.close();
-        setRoomFull(true);
-      }
-    });
-
-    socket.addEventListener("message", (e: MessageEvent) => {
-      const data: ServerMessage = JSON.parse(e.data);
-      if (data.type === "state") {
-        if (!joinedRef.current) {
-          joinedRef.current = true;
-          trackRoomJoined(id, performance.now() - connectStart);
-        }
-        setRoomState({ participants: data.participants, phase: data.phase, deck: data.deck });
-      }
-    });
-
-    return () => socket.close();
-  }, [name, id, isSpectator]);
+  const {
+    room: roomState,
+    selfId: myId,
+    full: roomFull,
+    send,
+  } = useRoomConnection(id, name === null || name === "" ? null : { name, isSpectator });
 
   useEffect(() => () => clearTimeout(copyResetRef.current), []);
-
-  function send(msg: ClientMessage) {
-    if (roomState) trackSent(roomState, myId, msg);
-    socketRef.current?.send(JSON.stringify(msg));
-  }
 
   function handleJoin(e: React.FormEvent) {
     e.preventDefault();
@@ -219,14 +155,12 @@ export default function RoomPage({ id }: { id: string }) {
     const n = nameInputRef.current?.value.trim() ?? "";
     if (!n || n === myParticipant?.name) return;
     persistName(n);
-    liveNameRef.current = n;
     send({ type: "rename", name: n });
   }
 
   function toggleSpectator() {
     if (!myParticipant) return;
     const next = !myParticipant.isSpectator;
-    liveSpectatorRef.current = next;
     persistSpectator(next);
     send({ type: "setSpectator", isSpectator: next });
   }
@@ -294,8 +228,8 @@ export default function RoomPage({ id }: { id: string }) {
 
   const myParticipant = roomState.participants[myId];
   const myVote = myParticipant?.vote ?? null;
-  const players = Object.values(roomState.participants).filter((p) => !p.isSpectator);
-  const votedCount = players.filter((p) => p.vote !== null).length;
+  const playerCount = players(roomState).length;
+  const voted = votedCount(roomState);
 
   return (
     <main className="flex min-h-dvh flex-col bg-ground text-ink">
@@ -364,7 +298,7 @@ export default function RoomPage({ id }: { id: string }) {
             <>
               <div className="text-center">
                 <p aria-live="polite" className="font-mono text-ink-muted text-sm">
-                  <span className="text-ink">{votedCount}</span> of {players.length} voted
+                  <span className="text-ink">{voted}</span> of {playerCount} voted
                 </p>
                 {myParticipant?.isSpectator && (
                   <p className="font-mono text-ink-muted text-sm mt-1">observing</p>

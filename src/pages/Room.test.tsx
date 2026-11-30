@@ -61,7 +61,7 @@ const { FakeSocket, sockets } = vi.hoisted(() => {
   return { FakeSocket, sockets };
 });
 
-vi.mock("partysocket", () => ({ default: FakeSocket }));
+vi.mock("partysocket", () => ({ PartySocket: FakeSocket }));
 
 function me(overrides: Partial<Participant> = {}): Participant {
   return { id: "me", name: "Alice", isSpectator: false, vote: null, ...overrides };
@@ -175,6 +175,13 @@ describe("RoomPage", () => {
       await user.type(screen.getByLabelText("your name"), "   ");
 
       expect(screen.getByRole("button", { name: "enter room" })).toBeDisabled();
+      expect(sockets).toHaveLength(0);
+    });
+
+    it("treats a stored blank name as no name and opens no connection", () => {
+      localStorage.setItem("poker-name", "");
+      render(<RoomPage id="abc123" />);
+      expect(screen.getByRole("heading", { name: "join room" })).toBeInTheDocument();
       expect(sockets).toHaveLength(0);
     });
 
