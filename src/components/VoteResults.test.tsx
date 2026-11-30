@@ -34,11 +34,12 @@ describe("VoteResults motion", () => {
       a: player("a", "5"),
       b: player("b", "8"),
       c: player("c", "5"),
+      d: player("d", "5"),
     });
     const bars = container.querySelectorAll("li .bar-grow");
     expect(bars).toHaveLength(2);
-    expect((bars[0] as HTMLElement).style.getPropertyValue("--n")).toBe("3");
-    expect((bars[1] as HTMLElement).style.getPropertyValue("--n")).toBe("4");
+    expect((bars[0] as HTMLElement).style.getPropertyValue("--n")).toBe("4");
+    expect((bars[1] as HTMLElement).style.getPropertyValue("--n")).toBe("5");
     expect(screen.getByRole("button", { name: "new round" })).toHaveClass("press");
   });
 });
@@ -60,9 +61,9 @@ describe("VoteResults", () => {
         d: player("d", "5"),
       });
       expect(cards().map((c) => c.getAttribute("aria-label"))).toEqual([
-        "Player b: 3, outlier low",
+        "Player b: 3",
         "Player d: 5",
-        "Player a: 13, outlier high",
+        "Player a: 13",
         "Player c: ?",
       ]);
     });
@@ -88,45 +89,42 @@ describe("VoteResults", () => {
   });
 
   describe("outliers", () => {
-    it("marks min and max with amber styling, a label and an accessible name", () => {
+    it("marks a vote far from the most common one with amber styling, a label and an accessible name", () => {
       renderResults({
         a: player("a", "3", "Dev"),
-        b: player("b", "5", "QA"),
+        b: player("b", "3", "QA"),
         c: player("c", "13", "Ops"),
       });
 
-      const low = screen.getByRole("img", { name: "Dev: 3, outlier low" });
-      const mid = screen.getByRole("img", { name: "QA: 5" });
       const high = screen.getByRole("img", { name: "Ops: 13, outlier high" });
-
-      expect(low).toHaveClass("border-wip", "bg-wip-tint", "text-wip");
       expect(high).toHaveClass("border-wip", "bg-wip-tint", "text-wip");
-      expect(mid).not.toHaveClass("border-wip");
-
-      expect(screen.getByText("↓ low")).toBeInTheDocument();
+      expect(screen.getByRole("img", { name: "Dev: 3" })).not.toHaveClass("border-wip");
       expect(screen.getByText("↑ high")).toBeInTheDocument();
     });
 
-    it("no outliers when fewer than two numeric votes", () => {
-      renderResults({ a: player("a", "5") });
-      expect(screen.getByRole("img", { name: "Player a: 5" })).not.toHaveClass("border-wip");
-      expect(screen.queryByText(/outlier|↑|↓/)).not.toBeInTheDocument();
+    it("marks nobody in a room of two", () => {
+      renderResults({ a: player("a", "1"), b: player("b", "21") });
+      expect(screen.queryByText(/outlier|↑|↓/u)).not.toBeInTheDocument();
     });
   });
 
   describe("summary", () => {
-    it("draws one bar row per value with ×n counts and highlights the single most common", () => {
+    it("leads with the single most common card", () => {
       renderResults({ a: player("a", "5"), b: player("b", "5"), c: player("c", "8") });
-      const five = screen.getByText("×2").closest("li")!;
-      const eight = screen.getByText("×1").closest("li")!;
-      expect(five).toHaveTextContent("5");
-      expect(eight).toHaveTextContent("8");
-      expect(five.querySelector(".bg-signal-ink")).toBeInTheDocument();
-      expect(eight.querySelector(".bg-signal-ink")).not.toBeInTheDocument();
-      expect(eight.querySelector(".bg-ink-muted")).toBeInTheDocument();
+      expect(screen.getByRole("heading", { name: "Result: 5" })).toBeInTheDocument();
     });
 
-    it("reports most common, range and turnout", () => {
+    it("leads with the split when votes tie", () => {
+      renderResults({ a: player("a", "5"), b: player("b", "8") });
+      expect(screen.getByRole("heading", { name: "Split: 5 vs 8" })).toBeInTheDocument();
+    });
+
+    it("says nobody voted when nobody did", () => {
+      renderResults({ a: player("a", null) });
+      expect(screen.getByRole("heading", { name: "No votes" })).toBeInTheDocument();
+    });
+
+    it("reports range and turnout under the result", () => {
       renderResults({
         a: player("a", "3"),
         b: player("b", "5"),
@@ -134,23 +132,29 @@ describe("VoteResults", () => {
         d: player("d", "13"),
         e: player("e", null),
       });
-      expect(screen.getByText(/most common/)).toHaveTextContent(
-        "most common 5 · range 3–13 · 4 of 5 voted",
-      );
+      expect(screen.getByText(/voted/u)).toHaveTextContent("range 3–13 · 4 of 5 voted");
     });
 
-    it('reads ties as "tied 5 / 8"', () => {
-      renderResults({ a: player("a", "5"), b: player("b", "8") });
-      expect(screen.getByText(/tied/u)).toHaveTextContent("tied 5 / 8 · range 5–8 · 2 of 2 voted");
+    it("draws bars from four votes up and highlights the single most common", () => {
+      renderResults({
+        a: player("a", "5"),
+        b: player("b", "5"),
+        c: player("c", "8"),
+        d: player("d", "3"),
+      });
+      const five = screen.getByText("×2").closest("li")!;
+      expect(five).toHaveTextContent("5");
+      expect(five.querySelector(".bg-signal-ink")).toBeInTheDocument();
+      expect(screen.getAllByText("×1")).toHaveLength(2);
     });
 
-    it("leaves out most common and range when nobody voted", () => {
-      renderResults({ a: player("a", null) });
-      expect(screen.getByText(/0 of 1 voted/)).not.toHaveTextContent(/most common|range|tied/);
+    it("leaves out the bars below four votes", () => {
+      renderResults({ a: player("a", "5"), b: player("b", "5"), c: player("c", "8") });
+      expect(screen.queryByText(/×/u)).not.toBeInTheDocument();
     });
   });
 
-  it("calls onNewRound from the lime new round button", async () => {
+  it("calls onNewRound from the new round button", async () => {
     const onNewRound = vi.fn();
     renderResults({ a: player("a", "5") }, { onNewRound });
     const button = screen.getByRole("button", { name: "new round" });

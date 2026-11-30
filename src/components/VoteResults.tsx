@@ -9,24 +9,28 @@ interface VoteResultsProps {
   onNewRound: () => void;
 }
 
+const MIN_VOTES_FOR_BARS = 4;
+
 export default function VoteResults({ participants, deck, onNewRound }: VoteResultsProps) {
   const { cards, distribution, top, mostCommon, range, voted } = summariseRound(participants, deck);
   const winner = mostCommon.length === 1 ? mostCommon[0] : null;
-
-  const facts = [
-    winner
-      ? `most common ${winner}`
+  const headline =
+    winner !== undefined && winner !== null
+      ? `Result: ${winner}`
       : mostCommon.length > 1
-        ? `tied ${mostCommon.join(" / ")}`
-        : null,
-    range && `range ${range.low}–${range.high}`,
-    `${voted} of ${cards.length} voted`,
-  ]
+        ? `Split: ${mostCommon.join(" vs ")}`
+        : "No votes";
+  const facts = [range && `range ${range.low}–${range.high}`, `${voted} of ${cards.length} voted`]
     .filter(Boolean)
     .join(" · ");
+  const showBars = voted >= MIN_VOTES_FOR_BARS;
 
   return (
     <div className="flex flex-col items-center gap-6 font-mono">
+      <div className="flex flex-col items-center gap-1">
+        <h2 className="font-sans text-3xl font-semibold text-ink">{headline}</h2>
+        <p className="text-sm text-ink-muted">{facts}</p>
+      </div>
       <div className="flex flex-wrap justify-center gap-3">
         {cards.map(({ participant: p, outlier: direction }, i) => {
           const label =
@@ -63,7 +67,7 @@ export default function VoteResults({ participants, deck, onNewRound }: VoteResu
         })}
       </div>
 
-      {distribution.length > 0 && (
+      {showBars && (
         <ul className="flex flex-col gap-1 w-full max-w-xs text-sm">
           {distribution.map(({ card: v, count: c }, i) => {
             const isWinner = v === winner;
@@ -85,8 +89,6 @@ export default function VoteResults({ participants, deck, onNewRound }: VoteResu
           })}
         </ul>
       )}
-
-      <p className="text-sm text-ink-muted">{facts}</p>
 
       <Button variant="signal" size="md" onClick={onNewRound}>
         new round

@@ -46,29 +46,39 @@ describe("cards", () => {
 });
 
 describe("outliers", () => {
-  it("flags the highest and lowest numeric votes", () => {
+  it("flags a vote two or more cards above the most common one as high", () => {
     expect(
-      outliers(summarise([player("a", "3"), player("b", "5"), player("c", "13")])),
-    ).toStrictEqual({
-      a: "low",
-      b: null,
-      c: "high",
-    });
+      outliers(summarise([player("a", "3"), player("b", "3"), player("c", "8")])),
+    ).toStrictEqual({ a: null, b: null, c: "high" });
+  });
+
+  it("flags a vote two or more cards below the most common one as low", () => {
+    expect(
+      outliers(summarise([player("a", "1"), player("b", "8"), player("c", "8")])),
+    ).toStrictEqual({ a: "low", b: null, c: null });
+  });
+
+  it("follows deck order for t-shirt sizes", () => {
+    expect(
+      outliers(summarise([player("a", "S"), player("b", "S"), player("c", "XL")], "tshirt")),
+    ).toStrictEqual({ a: null, b: null, c: "high" });
   });
 
   it("never flags ?", () => {
     expect(
-      outliers(summarise([player("a", "3"), player("b", "8"), player("c", "?")])).c,
+      outliers(summarise([player("a", "3"), player("b", "3"), player("c", "13"), player("d", "?")]))
+        .d,
     ).toBeNull();
   });
 
-  it.each<[string, Participant[], Deck]>([
-    ["fewer than two numeric votes", [player("a", "5"), player("b", "?")], "fibonacci"],
-    ["every numeric vote the same", [player("a", "5"), player("b", "5")], "fibonacci"],
-    ["no numeric votes", [player("a", "?"), player("b", "?")], "fibonacci"],
-    ["a t-shirt round", [player("a", "S"), player("b", "XL")], "tshirt"],
-  ])("flags none with %s", (_label, people, deck) => {
-    expect(summarise(people, deck).cards.every((c) => c.outlier === null)).toBe(true);
+  it.each<[string, Participant[]]>([
+    ["only two voters", [player("a", "1"), player("b", "21")]],
+    ["no single most common vote", [player("a", "3"), player("b", "5"), player("c", "13")]],
+    ["votes one card apart", [player("a", "5"), player("b", "5"), player("c", "8")]],
+    ["fewer than three real cards", [player("a", "3"), player("b", "13"), player("c", "?")]],
+    ["every vote the same", [player("a", "5"), player("b", "5"), player("c", "5")]],
+  ])("flags none with %s", (_label, people) => {
+    expect(summarise(people).cards.every((c) => c.outlier === null)).toBe(true);
   });
 });
 

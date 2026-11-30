@@ -23,8 +23,11 @@ describe("motion styles in index.css", () => {
     expect(css).toMatch(/\.bar-grow\s*{[^}]*transform-origin:\s*left/);
   });
 
-  it("leaves the cursor blink to the base copy's .sm-cursor", () => {
+  it("keeps the underscore still: no blink here or in the base copy", async () => {
+    expect.hasAssertions();
+    const core = await Bun.file(new URL("../vendor/base/sm-core.css", import.meta.url)).text();
     expect(css).not.toMatch(/cursor-blink|@keyframes blink/);
+    expect(core).not.toMatch(/sm-blink/u);
   });
 
   const optIn = css.slice(css.indexOf("@media (prefers-reduced-motion: no-preference)"));
