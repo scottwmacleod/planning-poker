@@ -177,7 +177,7 @@ describe("RoomPage", () => {
       expect(localStorage.getItem("poker-spectator")).toBe("true");
 
       act(() => socket().open());
-      expect(socket().sent).toEqual([{ type: "join", name: "Bob", isSpectator: true }]);
+      expect(socket().sent).toStrictEqual([{ type: "join", name: "Bob", isSpectator: true }]);
     });
 
     it("does not let you join with a blank name", async () => {
@@ -206,7 +206,7 @@ describe("RoomPage", () => {
       expect(screen.getByRole("status")).toHaveTextContent("connecting…");
 
       act(() => socket().open());
-      expect(socket().sent).toEqual([{ type: "join", name: "Alice", isSpectator: true }]);
+      expect(socket().sent).toStrictEqual([{ type: "join", name: "Alice", isSpectator: true }]);
       expect(screen.getByRole("status")).toHaveTextContent("connecting…");
 
       act(() => socket().receive(observerState()));
@@ -226,7 +226,7 @@ describe("RoomPage", () => {
     it("sends rename on Enter and saves the new name", async () => {
       await renameInRoom("Carol{Enter}");
 
-      expect(sentOf("rename")).toEqual([{ type: "rename", name: "Carol" }]);
+      expect(sentOf("rename")).toStrictEqual([{ type: "rename", name: "Carol" }]);
       expect(localStorage.getItem("poker-name")).toBe("Carol");
       expect(screen.queryByRole("textbox", { name: "Your name" })).not.toBeInTheDocument();
     });
@@ -244,28 +244,28 @@ describe("RoomPage", () => {
       const user = await renameInRoom("Carol");
       await user.click(document.body);
 
-      expect(sentOf("rename")).toEqual([{ type: "rename", name: "Carol" }]);
+      expect(sentOf("rename")).toStrictEqual([{ type: "rename", name: "Carol" }]);
     });
 
     it("Escape cancels without sending anything", async () => {
       await renameInRoom("Carol{Escape}");
 
       expect(screen.queryByRole("textbox", { name: "Your name" })).not.toBeInTheDocument();
-      expect(sentOf("rename")).toEqual([]);
+      expect(sentOf("rename")).toStrictEqual([]);
       expect(localStorage.getItem("poker-name")).toBe("Alice");
     });
 
     it("sends nothing for an empty name", async () => {
       await renameInRoom("   {Enter}");
 
-      expect(sentOf("rename")).toEqual([]);
+      expect(sentOf("rename")).toStrictEqual([]);
       expect(localStorage.getItem("poker-name")).toBe("Alice");
     });
 
     it("sends nothing when the name is unchanged", async () => {
       await renameInRoom("Alice{Enter}");
 
-      expect(sentOf("rename")).toEqual([]);
+      expect(sentOf("rename")).toStrictEqual([]);
     });
   });
 
@@ -311,7 +311,7 @@ describe("RoomPage", () => {
 
       await user.click(screen.getByRole("button", { name: /switch to observing/i }));
 
-      expect(sentOf("setSpectator")).toEqual([{ type: "setSpectator", isSpectator: true }]);
+      expect(sentOf("setSpectator")).toStrictEqual([{ type: "setSpectator", isSpectator: true }]);
       expect(localStorage.getItem("poker-spectator")).toBe("true");
     });
 
@@ -321,7 +321,7 @@ describe("RoomPage", () => {
 
       await user.click(screen.getByRole("button", { name: /join voting/i }));
 
-      expect(sentOf("setSpectator")).toEqual([{ type: "setSpectator", isSpectator: false }]);
+      expect(sentOf("setSpectator")).toStrictEqual([{ type: "setSpectator", isSpectator: false }]);
       expect(localStorage.getItem("poker-spectator")).toBe("false");
     });
   });
@@ -340,7 +340,7 @@ describe("RoomPage", () => {
 
       const joins = sentOf("join");
       expect(joins).toHaveLength(2);
-      expect(joins[1]).toEqual({ type: "join", name: "Carol", isSpectator: true });
+      expect(joins[1]).toStrictEqual({ type: "join", name: "Carol", isSpectator: true });
     });
   });
 
@@ -434,6 +434,76 @@ describe("RoomPage", () => {
     });
   });
 
+  describe("taking a vote back and the countdown", () => {
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it("takes your vote back when you tap your chosen card again", async () => {
+      expect.hasAssertions();
+      const user = userEvent.setup();
+      await renderInRoom(
+        state({ participants: { me: me({ vote: "5" }), bob: me({ id: "bob", name: "Bob" }) } }),
+      );
+      await user.click(screen.getByRole("button", { name: "5" }));
+      expect(sentOf("unvote")).toStrictEqual([{ type: "unvote" }]);
+      expect(sentOf("vote")).toStrictEqual([]);
+    });
+
+    it("says everyone has voted during the countdown and keeps the cards open", async () => {
+      expect.hasAssertions();
+      await renderInRoom(state({ phase: "countdown", participants: { me: me({ vote: "5" }) } }));
+      expect(screen.getByText(/everyone’s voted, flipping now/u)).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "8" })).toBeEnabled();
+    });
+
+    it("explains the vote marks", async () => {
+      expect.hasAssertions();
+      await renderInRoom();
+      expect(screen.getByText("thinking")).toBeInTheDocument();
+      expect(screen.getByText("voted")).toBeInTheDocument();
+    });
+
+    it("votes with a number key", async () => {
+      expect.hasAssertions();
+      await renderInRoom(
+        state({ participants: { me: me(), bob: me({ id: "bob", name: "Bob" }) } }),
+      );
+      fireEvent.keyDown(document.body, { key: "8" });
+      expect(sentOf("vote")).toStrictEqual([{ type: "vote", value: "8" }]);
+    });
+
+    it("votes 13 when 1 and 3 are typed together, and 1 when 1 is typed alone", async () => {
+      expect.hasAssertions();
+      await renderInRoom(
+        state({ participants: { me: me(), bob: me({ id: "bob", name: "Bob" }) } }),
+      );
+      vi.useFakeTimers();
+      fireEvent.keyDown(document.body, { key: "1" });
+      fireEvent.keyDown(document.body, { key: "3" });
+      expect(sentOf("vote")).toStrictEqual([{ type: "vote", value: "13" }]);
+      fireEvent.keyDown(document.body, { key: "1" });
+      expect(sentOf("vote")).toHaveLength(1);
+      act(() => {
+        vi.advanceTimersByTime(700);
+      });
+      expect(sentOf("vote")).toStrictEqual([
+        { type: "vote", value: "13" },
+        { type: "vote", value: "1" },
+      ]);
+    });
+
+    it("doesn't vote while you type your name", async () => {
+      expect.hasAssertions();
+      const user = userEvent.setup();
+      await renderInRoom(
+        state({ participants: { me: me(), bob: me({ id: "bob", name: "Bob" }) } }),
+      );
+      await renameTo(user, "Ann8");
+      expect(sentOf("vote")).toStrictEqual([]);
+    });
+  });
+
   describe("phases", () => {
     it("gives flip cards press feedback", async () => {
       await renderInRoom(state({ participants: { me: me() } }));
@@ -456,7 +526,7 @@ describe("RoomPage", () => {
       expect(screen.queryByRole("button", { name: "new round" })).not.toBeInTheDocument();
 
       await user.click(screen.getByRole("button", { name: "flip cards" }));
-      expect(sentOf("reveal")).toEqual([{ type: "reveal" }]);
+      expect(sentOf("reveal")).toStrictEqual([{ type: "reveal" }]);
     });
 
     it("keeps flip cards quiet until someone votes, then makes it the main button", async () => {
@@ -518,7 +588,7 @@ describe("RoomPage", () => {
       expect(screen.queryByRole("button", { name: "flip cards" })).not.toBeInTheDocument();
 
       await user.click(screen.getByRole("button", { name: "new round" }));
-      expect(sentOf("newRound")).toEqual([{ type: "newRound" }]);
+      expect(sentOf("newRound")).toStrictEqual([{ type: "newRound" }]);
     });
   });
 

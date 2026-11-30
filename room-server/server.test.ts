@@ -1,5 +1,5 @@
 import type { Connection } from "partyserver";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { routePartykitRequest, reportError } = vi.hoisted(() => ({
   routePartykitRequest: vi.fn(),
@@ -18,7 +18,7 @@ vi.mock("./telemetry", async (importOriginal) => ({
   reportError,
 }));
 
-import { MAX_CONNECTIONS_PER_ROOM } from "../lib/types";
+import { AUTO_REVEAL_DELAY_MS, MAX_CONNECTIONS_PER_ROOM } from "../lib/types";
 import worker, { PokerRoom } from "./server";
 
 function makeConn(id: string): Connection {
@@ -48,7 +48,7 @@ describe("PokerRoom", () => {
     const alice = makeConn("conn-1");
     join(room, alice, "Alice");
     send(room, alice, { type: "vote", value: "5" });
-    expect(room.state.phase).toBe("revealed");
+    expect(room.state.phase).toBe("countdown");
     expect(broadcasts(room).at(-1)).toStrictEqual([
       JSON.stringify({ type: "state", ...room.state }),
     ]);
@@ -70,10 +70,57 @@ describe("PokerRoom", () => {
     send(room, alice, { type: "vote", value: "3" });
     room.onClose(bob);
     expect(room.state.participants["conn-2"]).toBeUndefined();
-    expect(room.state.phase).toBe("revealed");
+    expect(room.state.phase).toBe("countdown");
     expect(broadcasts(room).at(-1)).toStrictEqual([
       JSON.stringify({ type: "state", ...room.state }),
     ]);
+  });
+
+  describe("auto-reveal countdown", () => {
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it("reveals the cards once the countdown runs out", () => {
+      expect.hasAssertions();
+      vi.useFakeTimers();
+      const alice = makeConn("conn-1");
+      join(room, alice, "Alice");
+      send(room, alice, { type: "vote", value: "5" });
+      vi.advanceTimersByTime(AUTO_REVEAL_DELAY_MS - 1);
+      expect(room.state.phase).toBe("countdown");
+      vi.advanceTimersByTime(1);
+      expect(room.state.phase).toBe("revealed");
+      expect(broadcasts(room).at(-1)).toStrictEqual([
+        JSON.stringify({ type: "state", ...room.state }),
+      ]);
+    });
+
+    it("doesn't reveal when a vote is taken back before the countdown runs out", () => {
+      expect.hasAssertions();
+      vi.useFakeTimers();
+      const alice = makeConn("conn-1");
+      join(room, alice, "Alice");
+      send(room, alice, { type: "vote", value: "5" });
+      send(room, alice, { type: "unvote" });
+      vi.advanceTimersByTime(AUTO_REVEAL_DELAY_MS);
+      expect(room.state.phase).toBe("voting");
+    });
+
+    it("starts the countdown again from the top after a vote is taken back and given again", () => {
+      expect.hasAssertions();
+      vi.useFakeTimers();
+      const alice = makeConn("conn-1");
+      join(room, alice, "Alice");
+      send(room, alice, { type: "vote", value: "5" });
+      vi.advanceTimersByTime(AUTO_REVEAL_DELAY_MS - 100);
+      send(room, alice, { type: "unvote" });
+      send(room, alice, { type: "vote", value: "8" });
+      vi.advanceTimersByTime(200);
+      expect(room.state.phase).toBe("countdown");
+      vi.advanceTimersByTime(AUTO_REVEAL_DELAY_MS);
+      expect(room.state.phase).toBe("revealed");
+    });
   });
 
   describe("onConnect", () => {
@@ -152,7 +199,7 @@ describe("bad messages", () => {
     join(room, bob, "Bob");
     send(room, alice, { type: "vote", value: "3" });
     send(room, bob, { type: "vote", value: "5" });
-    expect(room.state.phase).toBe("revealed");
+    expect(room.state.phase).toBe("countdown");
     expect(room.broadcast).toHaveBeenCalled();
   });
 

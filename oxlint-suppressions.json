@@ -287,9 +287,6 @@
     },
     "vitest/prefer-lowercase-title": {
       "count": 1
-    },
-    "vitest/require-mock-type-parameters": {
-      "count": 2
     }
   },
   "src/components/CardDeck.tsx": {
@@ -306,12 +303,6 @@
       "count": 1
     },
     "typescript/no-confusing-void-expression": {
-      "count": 2
-    },
-    "typescript/strict-boolean-expressions": {
-      "count": 1
-    },
-    "typescript/strict-void-return": {
       "count": 1
     }
   },
@@ -824,9 +815,6 @@
     },
     "vitest/prefer-lowercase-title": {
       "count": 2
-    },
-    "vitest/prefer-strict-equal": {
-      "count": 12
     },
     "vitest/require-mock-type-parameters": {
       "count": 2

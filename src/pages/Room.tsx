@@ -275,7 +275,7 @@ export default function RoomPage({ id }: { id: string }) {
   return (
     <main className="flex min-h-dvh flex-col bg-ground text-ink">
       <p className="sr-only" aria-live="polite" aria-atomic="true">
-        {roomState.phase === "voting" ? "Voting in progress" : "Cards revealed"}
+        {roomState.phase === "revealed" ? "Cards revealed" : "Voting in progress"}
       </p>
 
       <header className="flex items-center justify-between gap-2 px-4 sm:px-6 py-3 sm:py-4 border-b border-line shrink-0">
@@ -350,11 +350,37 @@ export default function RoomPage({ id }: { id: string }) {
         </aside>
 
         <section className="flex-1 flex flex-col items-center justify-center gap-6 sm:gap-8 p-4 sm:p-6 overflow-y-auto">
-          {roomState.phase === "voting" ? (
+          {roomState.phase === "revealed" ? (
+            <VoteResults
+              participants={roomState.participants}
+              deck={roomState.deck}
+              onNewRound={() => send({ type: "newRound" })}
+            />
+          ) : (
             <>
               <div className="text-center">
                 <p aria-live="polite" className="font-mono text-ink-muted text-sm">
-                  <span className="text-ink">{voted}</span> of {playerCount} voted
+                  {roomState.phase === "countdown" ? (
+                    "everyone’s voted, flipping now…"
+                  ) : (
+                    <>
+                      <span className="text-ink">{voted}</span> of {playerCount} voted
+                    </>
+                  )}
+                </p>
+                <p
+                  aria-hidden="true"
+                  className="mt-1 flex justify-center gap-3 font-mono text-xs text-ink-muted"
+                >
+                  <span>
+                    <span className="text-wip">~</span> <span>thinking</span>
+                  </span>
+                  <span>
+                    <span className="text-signal-ink">+</span> <span>voted</span>
+                  </span>
+                  <span>
+                    · <span>observing</span>
+                  </span>
                 </p>
                 {myParticipant?.isSpectator && (
                   <p className="font-mono text-ink-muted text-sm mt-1">observing</p>
@@ -367,6 +393,9 @@ export default function RoomPage({ id }: { id: string }) {
                   selectedCard={myVote}
                   onVote={(val) => {
                     send({ type: "vote", value: val });
+                  }}
+                  onUnvote={() => {
+                    send({ type: "unvote" });
                   }}
                   onChangeDeck={(deck) => {
                     if (voted === 0) send({ type: "changeDeck", deck });
@@ -414,12 +443,6 @@ export default function RoomPage({ id }: { id: string }) {
                 flip cards
               </Button>
             </>
-          ) : (
-            <VoteResults
-              participants={roomState.participants}
-              deck={roomState.deck}
-              onNewRound={() => send({ type: "newRound" })}
-            />
           )}
         </section>
       </div>

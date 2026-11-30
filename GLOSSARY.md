@@ -34,7 +34,11 @@ The domain terms of planning-poker, as the code and UI use them. Where the two d
 
 **Reveal**: the move from voting to revealed, so everyone sees every vote. The UI button says _flip cards_; the message is `reveal`. Anyone in the room can do it.
 
-**Auto-reveal**: a reveal the room triggers itself when there is at least one player and every player has voted. It can also fire when a non-voting player leaves or becomes an observer.
+**Auto-reveal**: a reveal the room triggers itself when there is at least one player and every player has voted. It can also fire when a non-voting player leaves or becomes an observer. It starts a 2-second **Countdown** first.
+
+**Countdown**: the 2-second phase between every player voting and the auto-reveal. Players can still change their vote. Taking a vote back, or a new player joining, returns the room to voting; a manual reveal ends it early.
+
+**Unvote**: taking your vote back before the reveal, by tapping your selected card again.
 
 **Round**: one cycle of voting, then revealing, for a single item being estimated. There is deliberately no round object or counter in the code: the phase cycle implies it, and a round is understood as defined here. A round starts when the room is created, when someone starts a **new round** (clears all votes, back to voting), or when the deck changes.
 

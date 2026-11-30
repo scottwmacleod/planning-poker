@@ -1,10 +1,14 @@
+import { useMemo } from "react";
+
 import { DECKS, type Deck } from "../../lib/types";
+import { useCardKeys } from "../cardKeys";
 import { Toggle, ToggleGroup } from "./ui";
 
 interface CardDeckProps {
   deck: Deck;
   selectedCard: string | null;
   onVote: (value: string) => void;
+  onUnvote: () => void;
   onChangeDeck: (deck: Deck) => void;
   disabled: boolean;
 }
@@ -18,10 +22,13 @@ export default function CardDeck({
   deck,
   selectedCard,
   onVote,
+  onUnvote,
   onChangeDeck,
   disabled,
 }: CardDeckProps) {
   const cards = DECKS[deck];
+  const values = useMemo(() => DECKS[deck].map(String), [deck]);
+  useCardKeys(values, onVote, !disabled);
 
   return (
     <div className="flex flex-col items-center gap-4 sm:gap-6 w-full">
@@ -48,8 +55,10 @@ export default function CardDeck({
       <ToggleGroup
         aria-label="Cards"
         value={selectedCard === null ? [] : [selectedCard]}
-        onValueChange={([val]) => val && onVote(val)}
-        deselectable={false}
+        onValueChange={([val]) => {
+          if (val === undefined) onUnvote();
+          else onVote(val);
+        }}
         disabled={disabled}
         className="flex flex-wrap justify-center gap-2 sm:gap-3 px-2"
       >
@@ -81,7 +90,7 @@ export default function CardDeck({
           <span aria-hidden="true" className="text-signal-ink">
             +{" "}
           </span>
-          you voted {selectedCard}
+          you voted {selectedCard}. tap it again to take it back.
         </p>
       )}
     </div>

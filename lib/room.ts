@@ -35,7 +35,20 @@ function autoReveal(room: RoomState): RoomState {
   if (room.phase === "revealed") return room;
   const playerCount = players(room).length;
   const allVoted = playerCount > 0 && votedCount(room) === playerCount;
-  return allVoted ? { ...room, phase: "revealed" } : room;
+  const phase = allVoted ? "countdown" : "voting";
+  return phase === room.phase ? room : { ...room, phase };
+}
+
+function castVote(room: RoomState, self: Participant | undefined, value: string): RoomState {
+  const canVote = self !== undefined && !self.isSpectator && room.phase !== "revealed";
+  if (!canVote || !isCard(room.deck, value)) return room;
+  return autoReveal(withParticipant(room, { ...self, vote: value }));
+}
+
+function takeVoteBack(room: RoomState, self: Participant | undefined): RoomState {
+  const canTakeBack = self !== undefined && self.vote !== null && room.phase !== "revealed";
+  if (!canTakeBack) return room;
+  return autoReveal(withParticipant(room, { ...self, vote: null }));
 }
 
 export function applyMessage(
@@ -49,12 +62,14 @@ export function applyMessage(
     case "join": {
       const name = cleanName(message.name);
       if (name === null) return room;
-      return withParticipant(room, {
-        id: participantId,
-        name,
-        isSpectator: message.isSpectator,
-        vote: null,
-      });
+      return autoReveal(
+        withParticipant(room, {
+          id: participantId,
+          name,
+          isSpectator: message.isSpectator,
+          vote: null,
+        }),
+      );
     }
     case "rename": {
       const name = cleanName(message.name);
@@ -72,9 +87,10 @@ export function applyMessage(
       );
     }
     case "vote": {
-      const canVote = self !== undefined && !self.isSpectator && room.phase === "voting";
-      if (!canVote || !isCard(room.deck, message.value)) return room;
-      return autoReveal(withParticipant(room, { ...self, vote: message.value }));
+      return castVote(room, self, message.value);
+    }
+    case "unvote": {
+      return takeVoteBack(room, self);
     }
     case "reveal": {
       return room.phase === "revealed" ? room : { ...room, phase: "revealed" };

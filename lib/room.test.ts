@@ -84,35 +84,79 @@ describe("vote", () => {
 });
 
 describe("auto-reveal", () => {
-  it("reveals once every player has voted", () => {
+  it("starts the countdown once every player has voted", () => {
     const halfway = play(["a", join("Alice")], ["b", join("Bob")], ["a", vote("3")]);
     expect(halfway.phase).toBe("voting");
-    expect(applyMessage(halfway, "b", vote("5")).phase).toBe("revealed");
+    expect(applyMessage(halfway, "b", vote("5")).phase).toBe("countdown");
   });
 
   it("does not wait for observers", () => {
     expect(play(["a", join("Alice")], ["o", join("Olive", true)], ["a", vote("3")]).phase).toBe(
-      "revealed",
+      "countdown",
     );
   });
 
-  it("reveals when the last player still thinking becomes an observer", () => {
+  it("starts the countdown when the last player still thinking becomes an observer", () => {
     const room = play(
       ["a", join("Alice")],
       ["b", join("Bob")],
       ["b", vote("5")],
       ["a", { type: "setSpectator", isSpectator: true }],
     );
+    expect(room.phase).toBe("countdown");
+  });
+
+  it("starts the countdown when the last player still thinking leaves", () => {
+    const room = play(["a", join("Alice")], ["b", join("Bob")], ["a", vote("3")]);
+    expect(leave(room, "b").phase).toBe("countdown");
+  });
+
+  it("does not count down in an empty room", () => {
+    expect(leave(play(["a", join("Alice")]), "a").phase).toBe("voting");
+  });
+
+  it("lets a player change their vote during the countdown", () => {
+    const room = play(["a", join("Alice")], ["a", vote("3")], ["a", vote("8")]);
+    expect(room.phase).toBe("countdown");
+    expect(room.participants.a?.vote).toBe("8");
+  });
+
+  it("goes back to voting when a vote is taken back during the countdown", () => {
+    const room = play(["a", join("Alice")], ["a", vote("3")], ["a", { type: "unvote" }]);
+    expect(room.phase).toBe("voting");
+    expect(room.participants.a?.vote).toBeNull();
+  });
+
+  it("goes back to voting when a new player joins during the countdown", () => {
+    const room = play(["a", join("Alice")], ["a", vote("3")], ["b", join("Bob")]);
+    expect(room.phase).toBe("voting");
+  });
+
+  it("finishes the countdown with a reveal", () => {
+    const room = play(["a", join("Alice")], ["a", vote("3")], ["a", { type: "reveal" }]);
     expect(room.phase).toBe("revealed");
   });
+});
 
-  it("reveals when the last player still thinking leaves", () => {
-    const room = play(["a", join("Alice")], ["b", join("Bob")], ["a", vote("3")]);
-    expect(leave(room, "b").phase).toBe("revealed");
+describe("unvote", () => {
+  it("clears your vote while voting", () => {
+    const room = play(
+      ["a", join("Alice")],
+      ["b", join("Bob")],
+      ["a", vote("3")],
+      ["a", { type: "unvote" }],
+    );
+    expect(room.participants.a?.vote).toBeNull();
   });
 
-  it("does not reveal an empty room", () => {
-    expect(leave(play(["a", join("Alice")]), "a").phase).toBe("voting");
+  it("can't take a vote back once the cards are revealed", () => {
+    const revealed = play(["a", join("Alice")], ["a", vote("3")], ["a", { type: "reveal" }]);
+    expect(applyMessage(revealed, "a", { type: "unvote" })).toBe(revealed);
+  });
+
+  it("changes nothing when you haven't voted", () => {
+    const room = play(["a", join("Alice")], ["b", join("Bob")]);
+    expect(applyMessage(room, "a", { type: "unvote" })).toBe(room);
   });
 });
 

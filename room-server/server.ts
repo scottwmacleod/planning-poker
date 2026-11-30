@@ -3,6 +3,7 @@ import { type Connection, routePartykitRequest, Server } from "partyserver";
 import { isDeck } from "../lib/cards";
 import { applyMessage, createRoom, leave } from "../lib/room";
 import {
+  AUTO_REVEAL_DELAY_MS,
   type ClientMessage,
   MAX_CONNECTIONS_PER_ROOM,
   ROOM_FULL_CODE,
@@ -49,6 +50,7 @@ function parseClientMessage(raw: string): ClientMessage | null {
         : null;
     case "changeDeck":
       return isDeck(msg.deck) ? { type: "changeDeck", deck: msg.deck } : null;
+    case "unvote":
     case "reveal":
     case "newRound":
       return { type: msg.type };
@@ -59,6 +61,7 @@ function parseClientMessage(raw: string): ClientMessage | null {
 
 export class PokerRoom extends Server {
   state: RoomState = createRoom();
+  private countdown: ReturnType<typeof setTimeout> | null = null;
 
   onConnect(conn: Connection) {
     const ok = this.report("onConnect", () => {
@@ -95,8 +98,27 @@ export class PokerRoom extends Server {
 
   private update(next: RoomState) {
     if (next === this.state) return;
+    const countdownStarted = next.phase === "countdown" && this.state.phase !== "countdown";
     this.state = next;
     this.broadcast(this.stateMessage());
+    if (countdownStarted) this.startCountdown();
+    if (next.phase !== "countdown") this.stopCountdown();
+  }
+
+  private startCountdown() {
+    this.stopCountdown();
+    this.countdown = setTimeout(() => {
+      this.countdown = null;
+      this.report("countdown", () => {
+        if (this.state.phase === "countdown") this.update({ ...this.state, phase: "revealed" });
+      });
+    }, AUTO_REVEAL_DELAY_MS);
+  }
+
+  private stopCountdown() {
+    if (this.countdown === null) return;
+    clearTimeout(this.countdown);
+    this.countdown = null;
   }
 
   private stateMessage() {
