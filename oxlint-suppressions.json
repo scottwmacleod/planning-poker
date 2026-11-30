@@ -1134,15 +1134,6 @@
     "require-unicode-regexp": {
       "count": 1
     },
-    "typescript/no-unsafe-assignment": {
-      "count": 2
-    },
-    "typescript/no-unsafe-call": {
-      "count": 1
-    },
-    "typescript/no-unsafe-member-access": {
-      "count": 3
-    },
     "unicorn/prefer-module": {
       "count": 1
     },
