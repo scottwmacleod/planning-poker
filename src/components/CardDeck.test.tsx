@@ -8,8 +8,9 @@ import CardDeck from "./CardDeck";
 const defaultProps = {
   deck: "fibonacci" as const,
   selectedCard: null,
-  onVote: vi.fn(),
-  onChangeDeck: vi.fn(),
+  onVote: vi.fn<(value: string) => void>(),
+  onUnvote: vi.fn<() => void>(),
+  onChangeDeck: vi.fn<(deck: string) => void>(),
   disabled: false,
 };
 
@@ -71,11 +72,11 @@ describe("CardDeck", () => {
       expect(defaultProps.onVote).not.toHaveBeenCalled();
     });
 
-    it("does not unvote when the selected card is pressed again", async () => {
+    it("takes the vote back when the selected card is pressed again", async () => {
       render(<CardDeck {...defaultProps} selectedCard="5" />);
       await userEvent.click(screen.getByRole("button", { name: "5" }));
-      expect(screen.getByRole("button", { name: "5" })).toHaveAttribute("aria-pressed", "true");
-      expect(defaultProps.onVote).not.toHaveBeenCalledWith("");
+      expect(defaultProps.onUnvote.mock.calls).toStrictEqual([[]]);
+      expect(defaultProps.onVote).not.toHaveBeenCalled();
     });
 
     it("selected card uses the signal tint and a signal-ink border", () => {

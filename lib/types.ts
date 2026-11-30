@@ -12,7 +12,9 @@ export type Participant = {
   vote: string | null;
 };
 
-export type Phase = "voting" | "revealed";
+export type Phase = "voting" | "countdown" | "revealed";
+
+export const AUTO_REVEAL_DELAY_MS = 2000;
 
 export type RoomState = {
   participants: Record<string, Participant>;
@@ -23,6 +25,7 @@ export type RoomState = {
 export type ClientMessage =
   | { type: "join"; name: string; isSpectator: boolean }
   | { type: "vote"; value: string }
+  | { type: "unvote" }
   | { type: "rename"; name: string }
   | { type: "setSpectator"; isSpectator: boolean }
   | { type: "reveal" }

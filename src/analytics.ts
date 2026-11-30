@@ -58,7 +58,9 @@ export function trackSent(...sent: Parameters<typeof applyMessage>) {
   const next = applyMessage(room, selfId, message);
   if (next === room) return;
   if (message.type === "vote") capture("vote_cast", { deck: room.deck });
-  if (room.phase === "voting" && next.phase === "revealed") {
-    capture("votes_revealed", { voters: votedCount(next), auto: message.type !== "reveal" });
+  const countdownStarted = room.phase === "voting" && next.phase === "countdown";
+  const revealedByHand = room.phase === "voting" && next.phase === "revealed";
+  if (countdownStarted || revealedByHand) {
+    capture("votes_revealed", { voters: votedCount(next), auto: countdownStarted });
   }
 }
