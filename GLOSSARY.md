@@ -24,7 +24,7 @@ The domain terms of planning-poker, as the code and UI use them. Where the two d
 
 ## Cards and voting
 
-**Deck**: the set of card values available in a room. There are two: _fibonacci_ (1, 3, 5, 8, 13, 21, ?) and _t-shirt_ (XS, S, M, L, XL, XXL, ?). Changing the deck discards all votes and returns the room to the voting phase.
+**Deck**: the set of card values available in a room. There are two: _fibonacci_ (1, 2, 3, 5, 8, 13, 21, ?) and _t-shirt_ (XS, S, M, L, XL, XXL, ?). Changing the deck discards all votes and returns the room to the voting phase.
 
 **Card**: one value in a deck. Card order within the deck defines "low" and "high". The `?` card means "can't estimate": it is a real vote, but is ignored for range and outliers.
 

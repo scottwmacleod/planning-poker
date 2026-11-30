@@ -760,7 +760,7 @@
       "count": 5
     },
     "require-unicode-regexp": {
-      "count": 13
+      "count": 9
     },
     "typescript/consistent-type-imports": {
       "count": 1

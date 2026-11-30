@@ -65,6 +65,11 @@ describe("vote", () => {
     expect(applyMessage(room, "a", vote("5"))).toBe(room);
   });
 
+  it("accepts a 2 on the fibonacci deck", () => {
+    const room = play(["a", join("Alice")]);
+    expect(applyMessage(room, "a", vote("2")).participants.a?.vote).toBe("2");
+  });
+
   it("ignores a card from another deck", () => {
     const room = play(["a", join("Alice")], ["a", { type: "changeDeck", deck: "tshirt" }]);
     expect(applyMessage(room, "a", vote("5"))).toBe(room);

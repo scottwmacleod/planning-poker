@@ -143,8 +143,8 @@ describe("CardDeck", () => {
       render(<CardDeck {...defaultProps} />);
       card("1").focus();
       await userEvent.keyboard("{ArrowRight}");
-      expect(card("3")).toHaveFocus();
-      expect(card("3")).toHaveAttribute("tabindex", "0");
+      expect(card("2")).toHaveFocus();
+      expect(card("2")).toHaveAttribute("tabindex", "0");
       expect(card("1")).toHaveAttribute("tabindex", "-1");
     });
 
@@ -184,9 +184,9 @@ describe("CardDeck", () => {
       render(<CardDeck {...defaultProps} />);
       card("1").focus();
       await userEvent.keyboard("{ArrowRight}{Enter}");
-      expect(defaultProps.onVote).toHaveBeenLastCalledWith("3");
+      expect(defaultProps.onVote).toHaveBeenLastCalledWith("2");
       await userEvent.keyboard("{ArrowRight} ");
-      expect(defaultProps.onVote).toHaveBeenLastCalledWith("5");
+      expect(defaultProps.onVote).toHaveBeenLastCalledWith("3");
     });
   });
 
