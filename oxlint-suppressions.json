@@ -843,12 +843,9 @@
   },
   "src/pages/Room.tsx": {
     "import/consistent-type-specifier-style": {
-      "count": 6
+      "count": 2
     },
     "import/no-default-export": {
-      "count": 1
-    },
-    "import/no-named-as-default": {
       "count": 1
     },
     "jsx-a11y/no-autofocus": {
@@ -869,29 +866,17 @@
     "react/no-multi-comp": {
       "count": 2
     },
-    "typescript/consistent-return": {
-      "count": 1
-    },
     "typescript/explicit-module-boundary-types": {
       "count": 1
     },
     "typescript/no-confusing-void-expression": {
-      "count": 9
+      "count": 8
     },
     "typescript/no-deprecated": {
       "count": 1
     },
-    "typescript/no-unnecessary-condition": {
-      "count": 1
-    },
-    "typescript/no-unsafe-argument": {
-      "count": 1
-    },
-    "typescript/no-unsafe-assignment": {
-      "count": 1
-    },
     "typescript/strict-boolean-expressions": {
-      "count": 4
+      "count": 3
     },
     "unicorn/consistent-function-scoping": {
       "count": 1

@@ -61,7 +61,7 @@ const { FakeSocket, sockets } = vi.hoisted(() => {
   return { FakeSocket, sockets };
 });
 
-vi.mock("partysocket", () => ({ default: FakeSocket }));
+vi.mock("partysocket", () => ({ PartySocket: FakeSocket }));
 
 function me(overrides: Partial<Participant> = {}): Participant {
   return { id: "me", name: "Alice", isSpectator: false, vote: null, ...overrides };

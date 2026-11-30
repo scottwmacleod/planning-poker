@@ -9,7 +9,7 @@ How browsers reach a room and stay in it. Moved here from code comments on 21 No
 - **The entry module exports only the fetch handler and Durable Object classes.** workerd refuses to start otherwise, so `wrangler dev` and deploys fail. Shared constants go in `lib/types.ts`. A test in `server.test.ts` guards this.
 - **Local dev runs on port 1999**, which is what the client falls back to when no host is set.
 
-## Client (`src/pages/Room.tsx`)
+## Client (`src/useRoomConnection.ts` for the socket, `src/pages/Room.tsx` for the page)
 
 - **A full room stops the retries.** The server closes with `ROOM_FULL_CODE` (4000) once a room has 50 connections. A full room would turn every reconnect away too, so the client closes the socket for good and shows the room-full state.
 - **A reconnect rejoins with the latest values.** PartySocket reconnects on the same instance and re-runs the `open` handler. The handler reads the name and observer setting from refs that track what was last sent to the server, so a reconnect doesn't rejoin with the values the page started with.
