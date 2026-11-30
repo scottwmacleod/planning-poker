@@ -4,6 +4,8 @@ import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
+import vercel from "../vercel.json" with { type: "json" };
+
 const root = path.resolve(__dirname, "..");
 const read = (file: string) => readFileSync(path.join(root, file), "utf8");
 
@@ -41,16 +43,29 @@ describe("index.html", () => {
   });
 });
 
-describe("Vercel config", () => {
-  const vercel = JSON.parse(read("vercel.json"));
+const headersFor = (source: string) =>
+  vercel.headers.find((rule) => rule.source === source)?.headers ?? [];
 
+describe("Vercel config", () => {
   it("serves index.html for every path, so a hard refresh on /room/:id loads the room", () => {
     expect(vercel.rewrites).toContainEqual({ source: "/(.*)", destination: "/index.html" });
   });
 
+  it.each([
+    { key: "X-Content-Type-Options", value: "nosniff" },
+    { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+    { key: "X-Frame-Options", value: "DENY" },
+    { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
+    {
+      key: "Permissions-Policy",
+      value: "browsing-topics=(), camera=(), geolocation=(), microphone=(), payment=(), usb=()",
+    },
+  ])("sends $key on every path", (header) => {
+    expect(headersFor("/(.*)")).toContainEqual(header);
+  });
+
   it("caches Vite's hashed assets for a year", () => {
-    const assets = vercel.headers.find((h: { source: string }) => h.source === "/assets/(.*)");
-    expect(assets.headers).toContainEqual({
+    expect(headersFor("/assets/(.*)")).toContainEqual({
       key: "Cache-Control",
       value: "public, max-age=31536000, immutable",
     });
