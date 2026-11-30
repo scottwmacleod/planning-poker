@@ -32,6 +32,12 @@ describe("cards", () => {
     expect(order(results)).toStrictEqual(["d", "a", "c", "b"]);
   });
 
+  it("puts a card from another deck after the deck's cards and before no-votes", () => {
+    expect(
+      order(summarise([player("a", null), player("b", "XL"), player("c", "3")])),
+    ).toStrictEqual(["c", "b", "a"]);
+  });
+
   it("orders t-shirt sizes by the deck, not the alphabet", () => {
     expect(
       order(summarise([player("a", "XL"), player("b", "S"), player("c", "M")], "tshirt")),

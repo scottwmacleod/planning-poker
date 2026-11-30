@@ -29,13 +29,18 @@ export function summariseRound(
   participants: Record<string, Participant>,
   deck: Deck,
 ): RoundResults {
-  const cards = cardsOf(deck);
+  const deckCards = cardsOf(deck);
+  const notInDeck = deckCards.length;
+  const noVote = notInDeck + 1;
   const rank = (card: string | null) => {
-    const index = card === null ? -1 : cards.indexOf(card);
-    return index === -1 ? cards.length : index;
+    if (card === null) return noVote;
+    const index = deckCards.indexOf(card);
+    return index === -1 ? notInDeck : index;
   };
 
-  const sorted = players({ participants }).toSorted((a, b) => rank(a.vote) - rank(b.vote));
+  const everyone = players({ participants });
+  const sorted: Participant[] = [];
+  for (let r = 0; r <= noVote; r += 1) sorted.push(...everyone.filter((p) => rank(p.vote) === r));
   const votes = sorted.flatMap((p) => (p.vote === null ? [] : [p.vote]));
   const numericVotes = votes.map(Number).filter((n) => !Number.isNaN(n));
 
@@ -44,7 +49,7 @@ export function summariseRound(
   const distribution = [...counts].map(([card, count]) => ({ card, count }));
   const top = Math.max(0, ...counts.values());
 
-  const ranged = votes.filter((v) => v !== CANT_ESTIMATE && rank(v) < cards.length);
+  const ranged = votes.filter((v) => v !== CANT_ESTIMATE && rank(v) < notInDeck);
   const low = ranged.at(0);
   const high = ranged.at(-1);
 

@@ -139,6 +139,11 @@ describe("VoteResults", () => {
       );
     });
 
+    it('reads ties as "tied 5 / 8"', () => {
+      renderResults({ a: player("a", "5"), b: player("b", "8") });
+      expect(screen.getByText(/tied/u)).toHaveTextContent("tied 5 / 8 · range 5–8 · 2 of 2 voted");
+    });
+
     it("leaves out most common and range when nobody voted", () => {
       renderResults({ a: player("a", null) });
       expect(screen.getByText(/0 of 1 voted/)).not.toHaveTextContent(/most common|range|tied/);
