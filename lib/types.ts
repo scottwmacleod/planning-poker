@@ -1,7 +1,7 @@
 export type Deck = "fibonacci" | "tshirt";
 
 export const DECKS: Record<Deck, (string | number)[]> = {
-  fibonacci: [1, 3, 5, 8, 13, 21, "?"],
+  fibonacci: [1, 2, 3, 5, 8, 13, 21, "?"],
   tshirt: ["XS", "S", "M", "L", "XL", "XXL", "?"],
 };
 

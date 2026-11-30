@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -295,12 +295,18 @@ describe("RoomPage", () => {
       expect(goHome).not.toHaveBeenCalled();
     });
 
-    it("labels the observer toggle in plain words without emoji", async () => {
+    it("shows voting and observing as two choices, with the current one pressed", async () => {
       await renderInRoom();
 
-      const toggle = screen.getByRole("button", { name: /switch to observing/i });
-      expect(toggle).toHaveTextContent("playing");
-      expect(toggle.textContent).not.toMatch(/[\u{1F300}-\u{1FAFF}]/u);
+      const role = screen.getByRole("group", { name: "Your role" });
+      expect(within(role).getByRole("button", { name: "vote" })).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      );
+      expect(within(role).getByRole("button", { name: "observe" })).toHaveAttribute(
+        "aria-pressed",
+        "false",
+      );
     });
   });
 
@@ -309,7 +315,7 @@ describe("RoomPage", () => {
       const user = userEvent.setup();
       await renderInRoom();
 
-      await user.click(screen.getByRole("button", { name: /switch to observing/i }));
+      await user.click(screen.getByRole("button", { name: "observe" }));
 
       expect(sentOf("setSpectator")).toStrictEqual([{ type: "setSpectator", isSpectator: true }]);
       expect(localStorage.getItem("poker-spectator")).toBe("true");
@@ -319,7 +325,7 @@ describe("RoomPage", () => {
       const user = userEvent.setup();
       await renderInRoom(observerState());
 
-      await user.click(screen.getByRole("button", { name: /join voting/i }));
+      await user.click(screen.getByRole("button", { name: "vote" }));
 
       expect(sentOf("setSpectator")).toStrictEqual([{ type: "setSpectator", isSpectator: false }]);
       expect(localStorage.getItem("poker-spectator")).toBe("false");
@@ -334,7 +340,7 @@ describe("RoomPage", () => {
       await renameTo(user, "Carol{Enter}");
       act(() => socket().receive(state({ participants: { me: me({ name: "Carol" }) } })));
 
-      await user.click(screen.getByRole("button", { name: /switch to observing/i }));
+      await user.click(screen.getByRole("button", { name: "observe" }));
 
       act(() => socket().open());
 

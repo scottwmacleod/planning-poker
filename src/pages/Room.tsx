@@ -5,7 +5,7 @@ import type { Deck, Participant } from "../../lib/types";
 import CardDeck from "../components/CardDeck";
 import ParticipantList from "../components/ParticipantList";
 import PresenceNotices from "../components/PresenceNotices";
-import { Button, Checkbox, Field, Input } from "../components/ui";
+import { Button, Checkbox, Field, Input, Toggle, ToggleGroup } from "../components/ui";
 import VoteResults from "../components/VoteResults";
 import { navigate } from "../navigation";
 import { useRoomConnection } from "../useRoomConnection";
@@ -97,6 +97,11 @@ function NameEditor({
   );
 }
 
+const ROLES = [
+  { value: "vote", label: "vote" },
+  { value: "observe", label: "observe" },
+] as const;
+
 function SpectatorToggle({
   participant,
   onToggle,
@@ -104,15 +109,30 @@ function SpectatorToggle({
   participant: Participant;
   onToggle: () => void;
 }) {
-  const label = participant.isSpectator
-    ? { text: "observing", action: "join voting" }
-    : { text: "playing", action: "switch to observing" };
+  const current = participant.isSpectator ? "observe" : "vote";
 
   return (
-    <Button onClick={onToggle} aria-pressed={participant.isSpectator}>
-      {label.text}
-      <span className="sr-only"> — click to {label.action}</span>
-    </Button>
+    <ToggleGroup
+      aria-label="Your role"
+      value={[current]}
+      onValueChange={([picked]) => {
+        if (picked !== undefined && picked !== current) onToggle();
+      }}
+      deselectable={false}
+      className="flex font-mono text-sm"
+    >
+      {ROLES.map(({ value, label }, i) => (
+        <Toggle
+          key={value}
+          value={value}
+          className={`focus-ring min-h-11 px-3 border border-line touch-manipulation ${i > 0 ? "-ml-px rounded-r-full" : "rounded-l-full"} ${
+            current === value ? "bg-surface text-ink" : "text-ink-muted hover:text-ink"
+          }`}
+        >
+          {label}
+        </Toggle>
+      ))}
+    </ToggleGroup>
   );
 }
 
