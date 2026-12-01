@@ -74,6 +74,28 @@ describe("Home page", () => {
     await vi.waitFor(() => expect(push).toHaveBeenCalledWith("/room/abc123"));
   });
 
+  it("joins the room a pasted share link points to", async () => {
+    expect.hasAssertions();
+    render(<Home />);
+    await userEvent.click(screen.getByLabelText("room id"));
+    await userEvent.paste("https://planning-poker.scottmacleod.co/room/abc12345?x=1#top");
+    await userEvent.click(screen.getByRole("button", { name: "join room" }));
+    await vi.waitFor(() => {
+      expect(push).toHaveBeenCalledWith("/room/abc12345");
+    });
+  });
+
+  it("joins the room in a link pasted without the https part", async () => {
+    expect.hasAssertions();
+    render(<Home />);
+    await userEvent.click(screen.getByLabelText("room id"));
+    await userEvent.paste("planning-poker.scottmacleod.co/room/abc12345/");
+    await userEvent.click(screen.getByRole("button", { name: "join room" }));
+    await vi.waitFor(() => {
+      expect(push).toHaveBeenCalledWith("/room/abc12345");
+    });
+  });
+
   it("treats a whitespace-only ID as empty", async () => {
     render(<Home />);
     await userEvent.type(screen.getByLabelText("room id"), "   ");
