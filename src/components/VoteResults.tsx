@@ -26,7 +26,7 @@ export default function VoteResults({ participants, deck, onNewRound }: VoteResu
   const showBars = voted >= MIN_VOTES_FOR_BARS;
 
   return (
-    <div className="flex flex-col items-center gap-6 font-mono">
+    <div className="flex flex-col items-center gap-6">
       <div className="flex flex-col items-center gap-1">
         <h2 className="font-sans text-3xl font-semibold text-ink">{headline}</h2>
         <p className="text-sm text-ink-muted">{facts}</p>
@@ -44,7 +44,7 @@ export default function VoteResults({ participants, deck, onNewRound }: VoteResu
               ? "border border-dashed border-control-line text-ink-muted"
               : direction
                 ? "border-2 border-wip bg-wip-tint text-wip"
-                : "border border-control-line bg-surface text-ink";
+                : "text-ink";
           const deal: CssVars = { "--i": i };
           return (
             <div key={p.id} className="flex flex-col items-center gap-1">
@@ -52,7 +52,7 @@ export default function VoteResults({ participants, deck, onNewRound }: VoteResu
                 role="img"
                 aria-label={label}
                 style={deal}
-                className={`deal-in w-16 h-24 rounded-1 flex items-center justify-center text-(length:--poker-text-card) font-semibold tabular-nums ${face}`}
+                className={`deal-in sm-piece w-16 h-24 flex items-center justify-center font-mono text-(length:--poker-text-card) font-semibold tabular-nums ${face}`}
               >
                 <span aria-hidden="true">{p.vote ?? "−"}</span>
               </div>
@@ -74,14 +74,16 @@ export default function VoteResults({ participants, deck, onNewRound }: VoteResu
             const bar: CssVars = { "--bar": `${(c / top) * 100}%`, "--n": cards.length + i };
             return (
               <li key={v} className="flex items-center gap-3">
-                <span className="w-8 text-right text-ink">{v}</span>
+                <span className="w-8 text-right font-mono text-ink">{v}</span>
                 <span aria-hidden="true" className="flex-1 h-2 bg-line">
                   <span
                     className={`bar-grow block h-full w-(--bar) ${isWinner ? "bg-signal-ink" : "bg-ink-muted"}`}
                     style={bar}
                   />
                 </span>
-                <span className={`w-8 ${isWinner ? "text-signal-ink" : "text-ink-muted"}`}>
+                <span
+                  className={`w-8 font-mono ${isWinner ? "text-signal-ink" : "text-ink-muted"}`}
+                >
                   ×{c}
                 </span>
               </li>

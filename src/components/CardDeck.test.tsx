@@ -219,13 +219,14 @@ describe("CardDeck", () => {
       expect(screen.getByRole("button", { name: "t-shirt" })).not.toHaveFocus();
     });
 
-    it("active deck button has active styles", () => {
+    it("marks the active deck with the accent tint, like the role switch", () => {
       render(<CardDeck {...defaultProps} deck="fibonacci" />);
       expect(screen.getByRole("button", { name: "fibonacci" })).toHaveClass(
-        "bg-surface",
-        "text-ink",
+        "bg-signal-tint",
+        "text-signal-ink",
+        "min-h-11",
       );
-      expect(screen.getByRole("button", { name: "t-shirt" })).not.toHaveClass("bg-surface");
+      expect(screen.getByRole("button", { name: "t-shirt" })).not.toHaveClass("bg-signal-tint");
     });
   });
 });

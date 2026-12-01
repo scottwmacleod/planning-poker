@@ -2,7 +2,7 @@ import { useMemo } from "react";
 
 import { DECKS, type Deck } from "../../lib/types";
 import { useCardKeys } from "../cardKeys";
-import { Toggle, ToggleGroup } from "./ui";
+import { segmentClass, Toggle, ToggleGroup } from "./ui";
 
 interface CardDeckProps {
   deck: Deck;
@@ -37,16 +37,10 @@ export default function CardDeck({
         value={[deck]}
         onValueChange={([d]) => d && onChangeDeck(d)}
         deselectable={false}
-        className="flex font-mono text-sm"
+        className="flex"
       >
-        {DECK_BUTTONS.map(({ deck: d, label }, i) => (
-          <Toggle
-            key={d}
-            value={d}
-            className={`focus-ring px-4 py-1.5 border border-line touch-manipulation ${i > 0 ? "-ml-px" : ""} ${
-              deck === d ? "bg-surface text-ink" : "text-ink-muted hover:text-ink"
-            }`}
-          >
+        {DECK_BUTTONS.map(({ deck: d, label }) => (
+          <Toggle key={d} value={d} className={segmentClass(deck === d)}>
             {label}
           </Toggle>
         ))}
