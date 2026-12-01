@@ -30,7 +30,7 @@ bun run dev
 
 The [README](README.md#local-setup) explains how to check it works with two browser windows.
 
-Read [GLOSSARY.md](GLOSSARY.md) before naming anything, and use its terms in code, tests and the UI. Decisions about how the project is built are in [docs/adr/](docs/adr/).
+Read [CONTEXT.md](CONTEXT.md) before naming anything, and use its terms in code, tests and the UI. Decisions about how the project is built are in [docs/adr/](docs/adr/).
 
 ## Making the change
 
