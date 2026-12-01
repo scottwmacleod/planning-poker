@@ -48,7 +48,7 @@ export default function Home() {
               <span className="sm-cursor" aria-hidden="true" />
             </span>
           </h1>
-          <p className="font-mono text-ink-muted">estimate together, in real time</p>
+          <p className="text-ink-muted">estimate together, in real time</p>
         </div>
 
         <div className="flex w-full max-w-sm flex-col gap-space-5">
@@ -65,7 +65,7 @@ export default function Home() {
 
           <div className="flex items-center gap-space-4">
             <div className="h-px flex-1 bg-line" />
-            <span className="font-mono text-sm text-ink-muted">or join one that exists</span>
+            <span className="text-sm text-ink-muted">or join one that exists</span>
             <div className="h-px flex-1 bg-line" />
           </div>
 

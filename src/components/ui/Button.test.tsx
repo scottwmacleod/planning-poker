@@ -15,7 +15,7 @@ describe("Button", () => {
     expect(screen.getByRole("button", { name: "enter room" })).toHaveAttribute("type", "submit");
   });
 
-  it("is a pill with the focus ring and sans type in every variant", () => {
+  it("is a 6px rounded rectangle with the focus ring and sans type in every variant", () => {
     render(
       <>
         <Button variant="signal">a</Button>
@@ -24,7 +24,7 @@ describe("Button", () => {
     );
     for (const name of ["a", "b"]) {
       expect(screen.getByRole("button", { name })).toHaveClass(
-        "rounded-pill",
+        "rounded-1",
         "focus-ring",
         "font-sans",
       );
@@ -128,7 +128,7 @@ describe("Button", () => {
       </Button>,
     );
     const btn = screen.getByRole("button", { name: "join room" });
-    expect(btn).toHaveClass("rounded-pill", "bg-signal", "px-3", "opacity-50");
+    expect(btn).toHaveClass("rounded-1", "bg-signal", "px-3", "opacity-50");
     expect(btn).not.toHaveClass("w-full");
     expect(btn.className).not.toMatch(/=>|state/);
     expect(className).toHaveBeenCalledWith(expect.objectContaining({ disabled: true }));

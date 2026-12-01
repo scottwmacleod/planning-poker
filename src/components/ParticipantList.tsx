@@ -47,7 +47,7 @@ export default function ParticipantList({
 
   if (compact) {
     return (
-      <ul className="flex items-center gap-2 overflow-x-auto py-2 px-1 font-mono">
+      <ul className="flex items-center gap-2 overflow-x-auto py-2 px-1">
         {list.map((p) => {
           const status = statusOf(p, phase);
           return (
@@ -71,7 +71,7 @@ export default function ParticipantList({
   }
 
   return (
-    <div className="flex flex-col gap-2 w-full max-w-xs font-mono">
+    <div className="flex flex-col gap-2 w-full max-w-xs">
       <h2 className="text-xs text-ink-muted">participants ({list.length})</h2>
       <ul className="border border-line divide-y divide-line">
         {list.map((p) => {
