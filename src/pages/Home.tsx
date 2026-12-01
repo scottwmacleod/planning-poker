@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 
 import { trackRoomCreated } from "../analytics";
 import { Button, Field } from "../components/ui";
-import { navigate, roomPath } from "../navigation";
+import { navigate, roomIdFromInput, roomPath } from "../navigation";
 import { prefetchRoom } from "../roomChunk";
 
 function usePrefetchRoomWhenIdle() {
@@ -34,7 +34,7 @@ export default function Home() {
 
   function joinRoom(e: React.FormEvent) {
     e.preventDefault();
-    const id = joinId.trim();
+    const id = roomIdFromInput(joinId);
     if (id) goToRoom(id);
   }
 

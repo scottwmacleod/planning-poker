@@ -39,3 +39,11 @@ export function roomIdFrom(pathname: string) {
   const id = ROOM_PATH.exec(pathname)?.[1];
   return id === undefined ? null : decodeURIComponent(id);
 }
+
+const PASTED_ROOM_LINK = /\/room\/(?<id>[^/?#]+)/u;
+
+export function roomIdFromInput(text: string): string {
+  const trimmed = text.trim();
+  const fromLink = PASTED_ROOM_LINK.exec(trimmed)?.groups?.id;
+  return fromLink === undefined ? trimmed : decodeURIComponent(fromLink);
+}
