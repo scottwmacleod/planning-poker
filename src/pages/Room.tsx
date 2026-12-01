@@ -5,7 +5,15 @@ import type { Deck, Participant } from "../../lib/types";
 import CardDeck from "../components/CardDeck";
 import ParticipantList from "../components/ParticipantList";
 import PresenceNotices from "../components/PresenceNotices";
-import { Button, Checkbox, Field, Input, Toggle, ToggleGroup } from "../components/ui";
+import {
+  Button,
+  Checkbox,
+  Field,
+  Input,
+  segmentClass,
+  Toggle,
+  ToggleGroup,
+} from "../components/ui";
 import VoteResults from "../components/VoteResults";
 import { navigate } from "../navigation";
 import { useRoomConnection } from "../useRoomConnection";
@@ -91,7 +99,23 @@ function NameEditor({
       onClick={onStartEdit}
       className="inline-flex max-w-40 items-center gap-1"
     >
-      <span className="min-w-0 truncate">{participant.name}</span> <span aria-hidden="true">✎</span>
+      <span className="min-w-0 truncate">{participant.name}</span>
+      <svg
+        viewBox="0 0 16 16"
+        width="14"
+        height="14"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={1.5}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+        focusable="false"
+        className="shrink-0"
+      >
+        <path d="M10.5 2.5 13.5 5.5 5.5 13.5H2.5V10.5Z" />
+        <path d="M9 4 12 7" />
+      </svg>
       <span className="sr-only">Edit your name</span>
     </Button>
   );
@@ -119,16 +143,10 @@ function SpectatorToggle({
         if (picked !== undefined && picked !== current) onToggle();
       }}
       deselectable={false}
-      className="flex font-mono text-sm"
+      className="flex"
     >
-      {ROLES.map(({ value, label }, i) => (
-        <Toggle
-          key={value}
-          value={value}
-          className={`focus-ring min-h-11 px-3 border border-line touch-manipulation ${i > 0 ? "-ml-px rounded-r-full" : "rounded-l-full"} ${
-            current === value ? "bg-surface text-ink" : "text-ink-muted hover:text-ink"
-          }`}
-        >
+      {ROLES.map(({ value, label }) => (
+        <Toggle key={value} value={value} className={segmentClass(current === value)}>
           {label}
         </Toggle>
       ))}
@@ -390,7 +408,7 @@ export default function RoomPage({ id }: { id: string }) {
                 </p>
                 <p
                   aria-hidden="true"
-                  className="mt-1 flex justify-center gap-3 font-mono text-xs text-ink-muted"
+                  className="mt-1 flex justify-center gap-3 text-xs text-ink-muted"
                 >
                   <span>
                     <span className="text-wip">~</span> <span>thinking</span>
