@@ -9,7 +9,7 @@ const docs = [
   "README.md",
   "CONTRIBUTING.md",
   "SECURITY.md",
-  "GLOSSARY.md",
+  "CONTEXT.md",
   "docs/accessibility-audit.md",
   "docs/adr/0001-partyserver-on-cloudflare.md",
   "docs/adr/0003-bun.md",
