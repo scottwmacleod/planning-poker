@@ -86,11 +86,11 @@ describe("CardDeck", () => {
       expect(card).toHaveClass("bg-signal-tint", "border-signal-ink");
     });
 
-    it("unselected cards use the surface fill and control-line border", () => {
+    it("unselected cards are outlined game pieces", () => {
       render(<CardDeck {...defaultProps} selectedCard="5" />);
       const card = screen.getByRole("button", { name: "3" });
       expect(card).toHaveAttribute("aria-pressed", "false");
-      expect(card).toHaveClass("bg-surface", "border-control-line");
+      expect(card).toHaveClass("sm-piece");
       expect(card).not.toHaveClass("bg-signal-tint");
     });
 

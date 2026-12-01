@@ -30,10 +30,10 @@ describe("index.html", () => {
 
   it("sets both theme-color metas to the ground colours", () => {
     expect(html).toContain(
-      '<meta name="theme-color" content="#0B0C0B" media="(prefers-color-scheme: dark)"',
+      '<meta name="theme-color" content="#141A16" media="(prefers-color-scheme: dark)"',
     );
     expect(html).toContain(
-      '<meta name="theme-color" content="#F6F7F3" media="(prefers-color-scheme: light)"',
+      '<meta name="theme-color" content="#EEF1EC" media="(prefers-color-scheme: light)"',
     );
   });
 
@@ -73,10 +73,11 @@ describe("Vercel config", () => {
 });
 
 describe("self-hosted fonts", () => {
-  it("loads Geist and Geist Mono from @fontsource, not Google", () => {
+  it("loads Bricolage Grotesque, Figtree and Spline Sans Mono from @fontsource, not Google", () => {
     const css = read("src/index.css");
-    expect(css).toContain('@import "@fontsource/geist/');
-    expect(css).toContain('@import "@fontsource/geist-mono/');
+    expect(css).toContain('url("@fontsource-variable/bricolage-grotesque/');
+    expect(css).toContain('url("@fontsource-variable/figtree/');
+    expect(css).toContain('url("@fontsource-variable/spline-sans-mono/');
     expect(read("index.html")).not.toContain("fonts.googleapis.com");
   });
 });

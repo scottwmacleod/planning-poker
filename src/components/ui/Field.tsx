@@ -11,7 +11,7 @@ interface FieldProps extends ComponentProps<typeof Input> {
 export default function Field({ id, label, ...props }: FieldProps) {
   return (
     <UiField className="flex flex-col gap-space-2">
-      <FieldLabel htmlFor={id} className="font-mono text-sm text-ink-muted">
+      <FieldLabel htmlFor={id} className="text-sm text-ink-muted">
         {label}
       </FieldLabel>
       <Input id={id} {...props} />

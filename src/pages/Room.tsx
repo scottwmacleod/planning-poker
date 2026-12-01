@@ -148,7 +148,7 @@ function waitingScreen({
   if (roomFull) {
     return (
       <main className="flex min-h-dvh flex-col items-center justify-center gap-space-4 bg-ground p-6 text-ink">
-        <output className="text-center font-mono text-ink-muted">
+        <output className="text-center text-ink-muted">
           this room is full. try again later, or start a new room.
         </output>
         <Button
@@ -166,7 +166,7 @@ function waitingScreen({
   if (unreachable) {
     return (
       <main className="flex min-h-dvh flex-col items-center justify-center gap-space-4 bg-ground p-6 text-ink">
-        <output className="max-w-sm text-center font-mono text-ink-muted">
+        <output className="max-w-sm text-center text-ink-muted">
           can’t reach this room. check your connection or vpn, then try again.
         </output>
         <Button variant="signal" size="md" onClick={retry}>
@@ -177,7 +177,7 @@ function waitingScreen({
   }
   return (
     <main className="flex min-h-dvh items-center justify-center bg-ground text-ink">
-      <output className="font-mono text-ink-muted">connecting…</output>
+      <output className="text-ink-muted">connecting…</output>
     </main>
   );
 }
@@ -243,7 +243,7 @@ export default function RoomPage({ id }: { id: string }) {
   if (!name) {
     return (
       <main className="flex min-h-dvh flex-col items-center justify-center gap-8 bg-ground p-6 text-ink">
-        <h1 className="font-mono text-2xl font-semibold">
+        <h1 className="text-2xl font-bold">
           join room <span className="text-ink-muted">{id}</span>
         </h1>
         <form onSubmit={handleJoin} className="flex flex-col gap-space-4 w-full max-w-sm">
@@ -379,7 +379,7 @@ export default function RoomPage({ id }: { id: string }) {
           ) : (
             <>
               <div className="text-center">
-                <p aria-live="polite" className="font-mono text-ink-muted text-sm">
+                <p aria-live="polite" className="text-ink-muted text-sm">
                   {roomState.phase === "countdown" ? (
                     "everyone’s voted, flipping now…"
                   ) : (
@@ -403,7 +403,7 @@ export default function RoomPage({ id }: { id: string }) {
                   </span>
                 </p>
                 {myParticipant?.isSpectator && (
-                  <p className="font-mono text-ink-muted text-sm mt-1">observing</p>
+                  <p className="text-ink-muted text-sm mt-1">observing</p>
                 )}
               </div>
 

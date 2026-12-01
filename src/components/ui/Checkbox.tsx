@@ -27,7 +27,7 @@ export default function Checkbox({ label, className = "", ...props }: CheckboxPr
           />
         </svg>
       </span>
-      <span className="font-mono text-sm text-ink-body">{label}</span>
+      <span className="text-sm text-ink-body">{label}</span>
     </label>
   );
 }

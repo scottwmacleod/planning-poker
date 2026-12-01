@@ -10,7 +10,7 @@ describe("Field", () => {
     const input = screen.getByLabelText("room id");
     expect(input).toHaveAttribute("id", "room-id");
     expect(input).toHaveAttribute("placeholder", "e.g. abc12345");
-    expect(screen.getByText("room id")).toHaveClass("font-mono", "text-ink-muted");
+    expect(screen.getByText("room id")).toHaveClass("text-sm", "text-ink-muted");
   });
 
   it("is ui-sdk's field, so clicking the label focuses the input", async () => {
