@@ -13,7 +13,7 @@ interface VotingPanelProps {
   send: (message: ClientMessage) => void;
 }
 
-const DECK_LABELS: Record<Deck, string> = { fibonacci: "fibonacci", tshirt: "t-shirt" };
+const DECK_LABELS: Record<Deck, string> = { fibonacci: "Fibonacci", tshirt: "T-shirt" };
 
 const MAX_NAMED_THINKERS = 3;
 
@@ -50,7 +50,7 @@ export function VotingPanel({ room, self, send }: VotingPanelProps): ReactElemen
       <div className="text-center">
         <p aria-live="polite" className="text-ink-muted text-sm">
           {room.phase === "countdown" ? (
-            "everyone’s voted, flipping now…"
+            "Everyone’s voted, flipping now…"
           ) : (
             <>
               <span className="text-ink">{voted}</span> of {playerCount} voted
@@ -59,16 +59,16 @@ export function VotingPanel({ room, self, send }: VotingPanelProps): ReactElemen
         </p>
         <p aria-hidden="true" className="mt-1 flex justify-center gap-3 text-xs text-ink-muted">
           <span>
-            <span className="text-wip">~</span> <span>thinking</span>
+            <span className="text-wip">~</span> <span>Thinking</span>
           </span>
           <span>
-            <span className="text-signal-ink">+</span> <span>voted</span>
+            <span className="text-signal-ink">+</span> <span>Voted</span>
           </span>
           <span>
-            · <span>observing</span>
+            · <span>Observing</span>
           </span>
         </p>
-        {self?.isSpectator === true && <p className="text-ink-muted text-sm mt-1">observing</p>}
+        {self?.isSpectator === true && <p className="text-ink-muted text-sm mt-1">Observing</p>}
       </div>
 
       {self?.isSpectator === false && (
@@ -103,14 +103,14 @@ export function VotingPanel({ room, self, send }: VotingPanelProps): ReactElemen
                 setPendingDeck(null);
               }}
             >
-              switch deck
+              Switch deck
             </Button>
             <Button
               onClick={() => {
                 setPendingDeck(null);
               }}
             >
-              keep {DECK_LABELS[room.deck]}
+              Keep {DECK_LABELS[room.deck]}
             </Button>
           </div>
         </fieldset>
@@ -127,14 +127,14 @@ export function VotingPanel({ room, self, send }: VotingPanelProps): ReactElemen
                 send({ type: "reveal" });
               }}
             >
-              flip anyway
+              Flip anyway
             </Button>
             <Button
               onClick={() => {
                 setConfirmingFlip(false);
               }}
             >
-              keep waiting
+              Keep waiting
             </Button>
           </div>
         </fieldset>
@@ -147,7 +147,7 @@ export function VotingPanel({ room, self, send }: VotingPanelProps): ReactElemen
         aria-keyshortcuts="F"
         onClick={flip}
       >
-        flip cards
+        Flip cards
         <kbd aria-hidden="true" className="ml-2 font-mono text-xs max-sm:hidden">
           F
         </kbd>
@@ -159,7 +159,7 @@ export function VotingPanel({ room, self, send }: VotingPanelProps): ReactElemen
             send({ type: "restoreRound" });
           }}
         >
-          undo new round
+          Undo new round
         </Button>
       )}
     </>

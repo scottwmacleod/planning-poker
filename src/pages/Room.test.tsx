@@ -149,19 +149,19 @@ describe("RoomPage", () => {
   describe("joining", () => {
     it("shows the join form when no name is stored", () => {
       render(<RoomPage id="abc123" />);
-      expect(screen.getByRole("heading", { name: /^join room/u })).toBeInTheDocument();
+      expect(screen.getByRole("heading", { name: /^Join room/u })).toBeInTheDocument();
       expect(sockets).toHaveLength(0);
     });
 
     it("says which room you are joining", () => {
       expect.hasAssertions();
       render(<RoomPage id="abc123" />);
-      expect(screen.getByRole("heading", { name: "join room abc123" })).toBeInTheDocument();
+      expect(screen.getByRole("heading", { name: "Join room abc123" })).toBeInTheDocument();
     });
 
     it("lets the browser fill the name as a nickname", () => {
       render(<RoomPage id="abc123" />);
-      const field = screen.getByLabelText("your name");
+      const field = screen.getByLabelText("Your name");
       expect(field).toHaveAttribute("autocomplete", "nickname");
       expect(field).toHaveAttribute("enterkeyhint", "go");
     });
@@ -170,9 +170,9 @@ describe("RoomPage", () => {
       const user = userEvent.setup();
       render(<RoomPage id="abc123" />);
 
-      await user.type(screen.getByLabelText("your name"), "  Bob  ");
+      await user.type(screen.getByLabelText("Your name"), "  Bob  ");
       await user.click(screen.getByRole("checkbox", { name: /just observing/i }));
-      await user.click(screen.getByRole("button", { name: "enter room" }));
+      await user.click(screen.getByRole("button", { name: "Enter room" }));
 
       expect(localStorage.getItem("poker-name")).toBe("Bob");
       expect(localStorage.getItem("poker-spectator")).toBe("true");
@@ -185,16 +185,16 @@ describe("RoomPage", () => {
       const user = userEvent.setup();
       render(<RoomPage id="abc123" />);
 
-      await user.type(screen.getByLabelText("your name"), "   ");
+      await user.type(screen.getByLabelText("Your name"), "   ");
 
-      expect(screen.getByRole("button", { name: "enter room" })).toBeDisabled();
+      expect(screen.getByRole("button", { name: "Enter room" })).toBeDisabled();
       expect(sockets).toHaveLength(0);
     });
 
     it("treats a stored blank name as no name and opens no connection", () => {
       localStorage.setItem("poker-name", "");
       render(<RoomPage id="abc123" />);
-      expect(screen.getByRole("heading", { name: /^join room/u })).toBeInTheDocument();
+      expect(screen.getByRole("heading", { name: /^Join room/u })).toBeInTheDocument();
       expect(sockets).toHaveLength(0);
     });
 
@@ -203,15 +203,15 @@ describe("RoomPage", () => {
       localStorage.setItem("poker-spectator", "true");
       render(<RoomPage id="abc123" />);
 
-      expect(screen.queryByRole("heading", { name: /^join room/u })).not.toBeInTheDocument();
-      expect(screen.getByRole("status")).toHaveTextContent("connecting…");
+      expect(screen.queryByRole("heading", { name: /^Join room/u })).not.toBeInTheDocument();
+      expect(screen.getByRole("status")).toHaveTextContent("Connecting…");
 
       act(() => socket().open());
       expect(socket().sent).toStrictEqual([{ type: "join", name: "Alice", isSpectator: true }]);
-      expect(screen.getByRole("status")).toHaveTextContent("connecting…");
+      expect(screen.getByRole("status")).toHaveTextContent("Connecting…");
 
       act(() => socket().receive(observerState()));
-      expect(screen.queryByText("connecting…")).not.toBeInTheDocument();
+      expect(screen.queryByText("Connecting…")).not.toBeInTheDocument();
       expect(screen.getByText("abc123")).toBeInTheDocument();
     });
   });
@@ -300,11 +300,11 @@ describe("RoomPage", () => {
       await renderInRoom();
 
       const role = screen.getByRole("group", { name: "Your role" });
-      expect(within(role).getByRole("button", { name: "vote" })).toHaveAttribute(
+      expect(within(role).getByRole("button", { name: "Vote" })).toHaveAttribute(
         "aria-pressed",
         "true",
       );
-      expect(within(role).getByRole("button", { name: "observe" })).toHaveAttribute(
+      expect(within(role).getByRole("button", { name: "Observe" })).toHaveAttribute(
         "aria-pressed",
         "false",
       );
@@ -316,7 +316,7 @@ describe("RoomPage", () => {
       const user = userEvent.setup();
       await renderInRoom();
 
-      await user.click(screen.getByRole("button", { name: "observe" }));
+      await user.click(screen.getByRole("button", { name: "Observe" }));
 
       expect(sentOf("setSpectator")).toStrictEqual([{ type: "setSpectator", isSpectator: true }]);
       expect(localStorage.getItem("poker-spectator")).toBe("true");
@@ -326,7 +326,7 @@ describe("RoomPage", () => {
       const user = userEvent.setup();
       await renderInRoom(observerState());
 
-      await user.click(screen.getByRole("button", { name: "vote" }));
+      await user.click(screen.getByRole("button", { name: "Vote" }));
 
       expect(sentOf("setSpectator")).toStrictEqual([{ type: "setSpectator", isSpectator: false }]);
       expect(localStorage.getItem("poker-spectator")).toBe("false");
@@ -341,7 +341,7 @@ describe("RoomPage", () => {
       await renameTo(user, "Carol{Enter}");
       act(() => socket().receive(state({ participants: { me: me({ name: "Carol" }) } })));
 
-      await user.click(screen.getByRole("button", { name: "observe" }));
+      await user.click(screen.getByRole("button", { name: "Observe" }));
 
       act(() => socket().open());
 
@@ -363,15 +363,15 @@ describe("RoomPage", () => {
       act(() => {
         vi.advanceTimersByTime(7900);
       });
-      expect(screen.getByRole("status")).toHaveTextContent("connecting…");
+      expect(screen.getByRole("status")).toHaveTextContent("Connecting…");
 
       act(() => {
         vi.advanceTimersByTime(200);
       });
       expect(screen.getByRole("status")).toHaveTextContent(
-        "can’t reach this room. check your connection or vpn, then try again.",
+        "Can’t reach this room. Check your connection or VPN, then try again.",
       );
-      expect(screen.getByRole("button", { name: "try again" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument();
     });
 
     it("opens a fresh connection on try again and joins once state arrives", () => {
@@ -384,15 +384,15 @@ describe("RoomPage", () => {
         vi.advanceTimersByTime(8000);
       });
 
-      fireEvent.click(screen.getByRole("button", { name: "try again" }));
+      fireEvent.click(screen.getByRole("button", { name: "Try again" }));
       expect(first.reconnects).toBe(1);
-      expect(screen.getByRole("status")).toHaveTextContent("connecting…");
+      expect(screen.getByRole("status")).toHaveTextContent("Connecting…");
 
       act(() => {
         socket().open();
         socket().receive(state());
       });
-      expect(screen.queryByRole("button", { name: "try again" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Try again" })).not.toBeInTheDocument();
       expect(screen.getByText("abc123")).toBeInTheDocument();
     });
 
@@ -416,7 +416,7 @@ describe("RoomPage", () => {
 
       expect(s.closed).toBe(true);
       expect(screen.getByRole("status")).toHaveTextContent(
-        "this room is full. try again later, or start a new room.",
+        "This room is full. Try again later, or start a new room.",
       );
     });
 
@@ -429,7 +429,7 @@ describe("RoomPage", () => {
         socket().serverClose(4000);
       });
 
-      await user.click(screen.getByRole("button", { name: "start a new room" }));
+      await user.click(screen.getByRole("button", { name: "Start a new room" }));
       expect(goHome).toHaveBeenCalledWith("/");
     });
 
@@ -460,15 +460,15 @@ describe("RoomPage", () => {
     it("says everyone has voted during the countdown and keeps the cards open", async () => {
       expect.hasAssertions();
       await renderInRoom(state({ phase: "countdown", participants: { me: me({ vote: "5" }) } }));
-      expect(screen.getByText(/everyone’s voted, flipping now/u)).toBeInTheDocument();
+      expect(screen.getByText(/Everyone’s voted, flipping now/u)).toBeInTheDocument();
       expect(screen.getByRole("button", { name: "8" })).toBeEnabled();
     });
 
     it("explains the vote marks", async () => {
       expect.hasAssertions();
       await renderInRoom();
-      expect(screen.getByText("thinking")).toBeInTheDocument();
-      expect(screen.getByText("voted")).toBeInTheDocument();
+      expect(screen.getByText("Thinking")).toBeInTheDocument();
+      expect(screen.getByText("Voted")).toBeInTheDocument();
     });
 
     it("votes with a number key", async () => {
@@ -514,7 +514,7 @@ describe("RoomPage", () => {
   describe("phases", () => {
     it("gives flip cards press feedback", async () => {
       await renderInRoom(state({ participants: { me: me() } }));
-      expect(screen.getByRole("button", { name: "flip cards" })).toHaveClass("press");
+      expect(screen.getByRole("button", { name: "Flip cards" })).toHaveClass("press");
     });
 
     it("voting phase shows the deck, vote count and flip cards, which sends reveal", async () => {
@@ -530,10 +530,10 @@ describe("RoomPage", () => {
 
       expect(screen.getByRole("group", { name: "Card deck" })).toBeInTheDocument();
       expect(screen.getByText(/of 2 voted/)).toHaveTextContent("1 of 2 voted");
-      expect(screen.queryByRole("button", { name: "new round" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "New round" })).not.toBeInTheDocument();
 
-      await user.click(screen.getByRole("button", { name: "flip cards" }));
-      await user.click(screen.getByRole("button", { name: "flip anyway" }));
+      await user.click(screen.getByRole("button", { name: "Flip cards" }));
+      await user.click(screen.getByRole("button", { name: "Flip anyway" }));
       expect(sentOf("reveal")).toStrictEqual([{ type: "reveal" }]);
     });
 
@@ -546,7 +546,7 @@ describe("RoomPage", () => {
           participants: { me: me({ vote: "5" }), bob: me({ id: "bob", name: "Bob", vote: "3" }) },
         }),
       );
-      await user.click(screen.getByRole("button", { name: "flip cards" }));
+      await user.click(screen.getByRole("button", { name: "Flip cards" }));
       expect(sentOf("reveal")).toStrictEqual([{ type: "reveal" }]);
     });
 
@@ -564,13 +564,13 @@ describe("RoomPage", () => {
         }),
       );
 
-      await user.click(screen.getByRole("button", { name: "flip cards" }));
+      await user.click(screen.getByRole("button", { name: "Flip cards" }));
       expect(sentOf("reveal")).toStrictEqual([]);
       const guard = screen.getByRole("group", { name: "Confirm flip" });
       expect(guard).toHaveTextContent("Flip now? Bob and Cat haven't voted yet.");
       await expectNoAxeViolations(document.body);
 
-      await user.click(within(guard).getByRole("button", { name: "keep waiting" }));
+      await user.click(within(guard).getByRole("button", { name: "Keep waiting" }));
       expect(screen.queryByRole("group", { name: "Confirm flip" })).not.toBeInTheDocument();
       expect(sentOf("reveal")).toStrictEqual([]);
     });
@@ -582,7 +582,7 @@ describe("RoomPage", () => {
         ["b", "c", "d", "e"].map((id) => [id, me({ id, name: id.toUpperCase() })]),
       );
       await renderInRoom(state({ participants: { me: me({ vote: "5" }), ...others } }));
-      await user.click(screen.getByRole("button", { name: "flip cards" }));
+      await user.click(screen.getByRole("button", { name: "Flip cards" }));
       expect(screen.getByRole("group", { name: "Confirm flip" })).toHaveTextContent(
         "Flip now? 4 people haven't voted yet.",
       );
@@ -594,7 +594,7 @@ describe("RoomPage", () => {
       await renderInRoom(
         state({ participants: { me: me({ vote: "5" }), bob: me({ id: "bob", name: "Bob" }) } }),
       );
-      await user.click(screen.getByRole("button", { name: "flip cards" }));
+      await user.click(screen.getByRole("button", { name: "Flip cards" }));
       act(() => {
         socket().receive(
           state({
@@ -614,7 +614,7 @@ describe("RoomPage", () => {
       const user = userEvent.setup();
       const waiting = { me: me({ vote: "5" }), bob: me({ id: "bob", name: "Bob" }) };
       await renderInRoom(state({ participants: waiting }));
-      await user.click(screen.getByRole("button", { name: "flip cards" }));
+      await user.click(screen.getByRole("button", { name: "Flip cards" }));
       act(() => {
         socket().receive(state({ phase: "revealed", participants: waiting }));
       });
@@ -630,13 +630,13 @@ describe("RoomPage", () => {
       expect.hasAssertions();
       const user = userEvent.setup();
       await renderInRoom(state({ lastRound: { me: "5" } }));
-      await user.click(screen.getByRole("button", { name: "undo new round" }));
+      await user.click(screen.getByRole("button", { name: "Undo new round" }));
       expect(sentOf("restoreRound")).toStrictEqual([{ type: "restoreRound" }]);
 
       act(() => {
         socket().receive(state({ participants: { me: me({ vote: "3" }) }, lastRound: null }));
       });
-      expect(screen.queryByRole("button", { name: "undo new round" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Undo new round" })).not.toBeInTheDocument();
     });
 
     it("flips on the f key, asking first while someone is thinking, and starts a new round on n", async () => {
@@ -644,7 +644,7 @@ describe("RoomPage", () => {
       const user = userEvent.setup();
       const waiting = { me: me({ vote: "5" }), bob: me({ id: "bob", name: "Bob" }) };
       await renderInRoom(state({ participants: waiting }));
-      expect(screen.getByRole("button", { name: "flip cards" })).toHaveAttribute(
+      expect(screen.getByRole("button", { name: "Flip cards" })).toHaveAttribute(
         "aria-keyshortcuts",
         "F",
       );
@@ -656,7 +656,7 @@ describe("RoomPage", () => {
       act(() => {
         socket().receive(state({ phase: "revealed", participants: waiting }));
       });
-      expect(screen.getByRole("button", { name: "new round" })).toHaveAttribute(
+      expect(screen.getByRole("button", { name: "New round" })).toHaveAttribute(
         "aria-keyshortcuts",
         "N",
       );
@@ -680,29 +680,29 @@ describe("RoomPage", () => {
     it("explains how it works below the table in both phases", async () => {
       expect.hasAssertions();
       await renderInRoom();
-      expect(screen.getByText("how it works")).toBeInTheDocument();
+      expect(screen.getByText("How it works")).toBeInTheDocument();
       act(() => {
         socket().receive(state({ phase: "revealed" }));
       });
-      expect(screen.getByText("how it works")).toBeInTheDocument();
+      expect(screen.getByText("How it works")).toBeInTheDocument();
     });
 
     it("keeps flip cards quiet until someone votes, then makes it the main button", async () => {
       expect.hasAssertions();
       await renderInRoom(state({ participants: { me: me() } }));
-      expect(screen.getByRole("button", { name: "flip cards" })).not.toHaveClass("bg-signal");
+      expect(screen.getByRole("button", { name: "Flip cards" })).not.toHaveClass("bg-signal");
 
       act(() => {
         socket().receive(state({ participants: { me: me({ vote: "5" }) } }));
       });
-      expect(screen.getByRole("button", { name: "flip cards" })).toHaveClass("bg-signal");
+      expect(screen.getByRole("button", { name: "Flip cards" })).toHaveClass("bg-signal");
     });
 
     it("changes the deck straight away when nobody has voted", async () => {
       expect.hasAssertions();
       const user = userEvent.setup();
       await renderInRoom();
-      await user.click(screen.getByRole("button", { name: "t-shirt" }));
+      await user.click(screen.getByRole("button", { name: "T-shirt" }));
       expect(sentOf("changeDeck")).toStrictEqual([{ type: "changeDeck", deck: "tshirt" }]);
     });
 
@@ -715,18 +715,18 @@ describe("RoomPage", () => {
         }),
       );
 
-      await user.click(screen.getByRole("button", { name: "t-shirt" }));
+      await user.click(screen.getByRole("button", { name: "T-shirt" }));
       expect(sentOf("changeDeck")).toStrictEqual([]);
-      expect(screen.getByText(/Switch to t-shirt\?/u)).toHaveTextContent(
-        "Switch to t-shirt? This clears 2 votes.",
+      expect(screen.getByText(/Switch to T-shirt\?/u)).toHaveTextContent(
+        "Switch to T-shirt? This clears 2 votes.",
       );
 
-      await user.click(screen.getByRole("button", { name: "keep fibonacci" }));
+      await user.click(screen.getByRole("button", { name: "Keep Fibonacci" }));
       expect(screen.queryByText(/Switch to/u)).not.toBeInTheDocument();
       expect(sentOf("changeDeck")).toStrictEqual([]);
 
-      await user.click(screen.getByRole("button", { name: "t-shirt" }));
-      await user.click(screen.getByRole("button", { name: "switch deck" }));
+      await user.click(screen.getByRole("button", { name: "T-shirt" }));
+      await user.click(screen.getByRole("button", { name: "Switch deck" }));
       expect(sentOf("changeDeck")).toStrictEqual([{ type: "changeDeck", deck: "tshirt" }]);
     });
 
@@ -734,8 +734,8 @@ describe("RoomPage", () => {
       await renderInRoom(observerState());
 
       expect(screen.queryByRole("group", { name: "Card deck" })).not.toBeInTheDocument();
-      expect(screen.getByRole("button", { name: "flip cards" })).toBeInTheDocument();
-      expect(screen.getByText("observing", { selector: "section p" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Flip cards" })).toBeInTheDocument();
+      expect(screen.getByText("Observing", { selector: "section p" })).toBeInTheDocument();
     });
 
     it("revealed phase shows results and new round instead of the deck", async () => {
@@ -743,9 +743,9 @@ describe("RoomPage", () => {
       await renderInRoom(state({ phase: "revealed", participants: { me: me({ vote: "5" }) } }));
 
       expect(screen.queryByRole("group", { name: "Card deck" })).not.toBeInTheDocument();
-      expect(screen.queryByRole("button", { name: "flip cards" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Flip cards" })).not.toBeInTheDocument();
 
-      await user.click(screen.getByRole("button", { name: "new round" }));
+      await user.click(screen.getByRole("button", { name: "New round" }));
       expect(sentOf("newRound")).toStrictEqual([{ type: "newRound" }]);
     });
   });
@@ -789,10 +789,10 @@ describe("RoomPage", () => {
       mockClipboard(writeText);
       await renderInRoom();
 
-      await user.click(screen.getByRole("button", { name: "copy link" }));
+      await user.click(screen.getByRole("button", { name: "Copy link" }));
 
       expect(writeText).toHaveBeenCalledWith(window.location.href);
-      expect(screen.getByRole("button", { name: "copied" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Copied" })).toBeInTheDocument();
       expect(screen.getByText("Room link copied to clipboard")).toBeInTheDocument();
     });
 
@@ -804,14 +804,14 @@ describe("RoomPage", () => {
         const click = (name: string) =>
           act(async () => fireEvent.click(screen.getByRole("button", { name })));
 
-        await click("copy link");
+        await click("Copy link");
         act(() => vi.advanceTimersByTime(1500));
-        await click("copied");
+        await click("Copied");
         act(() => vi.advanceTimersByTime(1000));
-        expect(screen.getByRole("button", { name: "copied" })).toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "Copied" })).toBeInTheDocument();
 
         act(() => vi.advanceTimersByTime(1000));
-        expect(screen.getByRole("button", { name: "copy link" })).toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "Copy link" })).toBeInTheDocument();
       } finally {
         vi.useRealTimers();
       }
@@ -822,10 +822,10 @@ describe("RoomPage", () => {
       mockClipboard(() => Promise.reject(new Error("NotAllowedError")));
       await renderInRoom();
 
-      await user.click(screen.getByRole("button", { name: "copy link" }));
+      await user.click(screen.getByRole("button", { name: "Copy link" }));
 
-      expect(screen.queryByText("copied")).not.toBeInTheDocument();
-      expect(screen.getByRole("button", { name: "copy failed" })).toBeInTheDocument();
+      expect(screen.queryByText("Copied")).not.toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Copy failed" })).toBeInTheDocument();
       expect(screen.getByText(/couldn't copy the link/i)).toBeInTheDocument();
     });
 
@@ -834,10 +834,10 @@ describe("RoomPage", () => {
       Object.defineProperty(navigator, "clipboard", { value: undefined, configurable: true });
       await renderInRoom();
 
-      await user.click(screen.getByRole("button", { name: "copy link" }));
+      await user.click(screen.getByRole("button", { name: "Copy link" }));
 
-      expect(screen.queryByText("copied")).not.toBeInTheDocument();
-      expect(screen.getByRole("button", { name: "copy failed" })).toBeInTheDocument();
+      expect(screen.queryByText("Copied")).not.toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Copy failed" })).toBeInTheDocument();
     });
   });
 

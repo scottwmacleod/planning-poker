@@ -32,7 +32,7 @@ The domain terms of planning-poker, as the code and UI use them. Where the two d
 
 **Phase**: where a room is in its cycle. Either **voting** (votes are hidden and can be changed) or **revealed** (votes are visible and locked).
 
-**Reveal**: the move from voting to revealed, so everyone sees every vote. The UI button says _flip cards_; the message is `reveal`. Anyone in the room can do it.
+**Reveal**: the move from voting to revealed, so everyone sees every vote. The UI button says _Flip cards_; the message is `reveal`. Anyone in the room can do it.
 
 **Auto-reveal**: a reveal the room triggers itself when there is at least one player and every player has voted. It can also fire when a non-voting player leaves or becomes an observer. It starts a 2-second **Countdown** first.
 

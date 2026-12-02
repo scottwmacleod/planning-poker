@@ -40,7 +40,7 @@ describe("VoteResults motion", () => {
     expect(bars).toHaveLength(2);
     expect((bars[0] as HTMLElement).style.getPropertyValue("--n")).toBe("4");
     expect((bars[1] as HTMLElement).style.getPropertyValue("--n")).toBe("5");
-    expect(screen.getByRole("button", { name: "new round" })).toHaveClass("press");
+    expect(screen.getByRole("button", { name: "New round" })).toHaveClass("press");
   });
 });
 
@@ -99,7 +99,7 @@ describe("VoteResults", () => {
       const high = screen.getByRole("img", { name: "Ops: 13, outlier high" });
       expect(high).toHaveClass("border-wip", "bg-wip-tint", "text-wip");
       expect(screen.getByRole("img", { name: "Dev: 3" })).not.toHaveClass("border-wip");
-      expect(screen.getByText("↑ high")).toBeInTheDocument();
+      expect(screen.getByText("↑ High")).toBeInTheDocument();
     });
 
     it("marks nobody in a room of two", () => {
@@ -132,7 +132,7 @@ describe("VoteResults", () => {
         d: player("d", "13"),
         e: player("e", null),
       });
-      expect(screen.getByText(/voted/u)).toHaveTextContent("range 3–13 · 4 of 5 voted");
+      expect(screen.getByText(/voted/u)).toHaveTextContent("Range 3–13 · 4 of 5 voted");
     });
 
     it("draws bars from four votes up and highlights the single most common", () => {
@@ -157,7 +157,7 @@ describe("VoteResults", () => {
   it("calls onNewRound from the new round button", async () => {
     const onNewRound = vi.fn();
     renderResults({ a: player("a", "5") }, { onNewRound });
-    const button = screen.getByRole("button", { name: "new round" });
+    const button = screen.getByRole("button", { name: "New round" });
     expect(button).toHaveClass("bg-signal", "text-on-signal");
     await userEvent.click(button);
     expect(onNewRound).toHaveBeenCalledOnce();

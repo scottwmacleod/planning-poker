@@ -14,8 +14,8 @@ interface CardDeckProps {
 }
 
 const DECK_BUTTONS: { deck: Deck; label: string }[] = [
-  { deck: "fibonacci", label: "fibonacci" },
-  { deck: "tshirt", label: "t-shirt" },
+  { deck: "fibonacci", label: "Fibonacci" },
+  { deck: "tshirt", label: "T-shirt" },
 ];
 
 export default function CardDeck({
@@ -84,7 +84,7 @@ export default function CardDeck({
           <span aria-hidden="true" className="text-signal-ink">
             +{" "}
           </span>
-          you voted {selectedCard}. tap it again to take it back.
+          You voted {selectedCard}. Tap it again to take it back.
         </p>
       )}
     </div>

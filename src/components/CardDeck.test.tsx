@@ -102,7 +102,7 @@ describe("CardDeck", () => {
           "false",
         );
       });
-      expect(screen.queryByText(/you voted/)).not.toBeInTheDocument();
+      expect(screen.queryByText(/You voted/)).not.toBeInTheDocument();
     });
 
     it("marks the selected card with a + sign that is hidden from screen readers", () => {
@@ -113,7 +113,7 @@ describe("CardDeck", () => {
 
     it("says which card you voted for below the deck", () => {
       render(<CardDeck {...defaultProps} selectedCard="8" />);
-      expect(screen.getByText(/you voted 8/)).toHaveTextContent("+ you voted 8");
+      expect(screen.getByText(/You voted 8/)).toHaveTextContent("+ You voted 8");
     });
   });
 
@@ -193,13 +193,13 @@ describe("CardDeck", () => {
   describe("deck switching", () => {
     it("calls onChangeDeck when fibonacci button clicked", async () => {
       render(<CardDeck {...defaultProps} deck="tshirt" />);
-      await userEvent.click(screen.getByRole("button", { name: "fibonacci" }));
+      await userEvent.click(screen.getByRole("button", { name: "Fibonacci" }));
       expect(defaultProps.onChangeDeck).toHaveBeenCalledWith("fibonacci");
     });
 
     it("calls onChangeDeck when t-shirt button clicked", async () => {
       render(<CardDeck {...defaultProps} deck="fibonacci" />);
-      await userEvent.click(screen.getByRole("button", { name: "t-shirt" }));
+      await userEvent.click(screen.getByRole("button", { name: "T-shirt" }));
       expect(defaultProps.onChangeDeck).toHaveBeenCalledWith("tshirt");
     });
 
@@ -208,25 +208,25 @@ describe("CardDeck", () => {
       const group = screen.getByRole("group", { name: "Card deck" });
       expect(group).toHaveAttribute("data-slot", "toggle-group");
       await userEvent.tab();
-      expect(screen.getByRole("button", { name: "fibonacci" })).toHaveFocus();
+      expect(screen.getByRole("button", { name: "Fibonacci" })).toHaveFocus();
       await userEvent.keyboard("{ArrowRight}");
-      expect(screen.getByRole("button", { name: "t-shirt" })).toHaveFocus();
+      expect(screen.getByRole("button", { name: "T-shirt" })).toHaveFocus();
       expect(defaultProps.onChangeDeck).not.toHaveBeenCalled();
       await userEvent.keyboard("{Enter}");
       expect(defaultProps.onChangeDeck).toHaveBeenCalledWith("tshirt");
       await userEvent.tab();
-      expect(screen.getByRole("button", { name: "fibonacci" })).not.toHaveFocus();
-      expect(screen.getByRole("button", { name: "t-shirt" })).not.toHaveFocus();
+      expect(screen.getByRole("button", { name: "Fibonacci" })).not.toHaveFocus();
+      expect(screen.getByRole("button", { name: "T-shirt" })).not.toHaveFocus();
     });
 
     it("marks the active deck with the accent tint, like the role switch", () => {
       render(<CardDeck {...defaultProps} deck="fibonacci" />);
-      expect(screen.getByRole("button", { name: "fibonacci" })).toHaveClass(
+      expect(screen.getByRole("button", { name: "Fibonacci" })).toHaveClass(
         "bg-signal-tint",
         "text-signal-ink",
         "min-h-11",
       );
-      expect(screen.getByRole("button", { name: "t-shirt" })).not.toHaveClass("bg-signal-tint");
+      expect(screen.getByRole("button", { name: "T-shirt" })).not.toHaveClass("bg-signal-tint");
     });
   });
 });

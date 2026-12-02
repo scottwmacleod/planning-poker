@@ -21,7 +21,7 @@ export default function VoteResults({ participants, deck, onNewRound }: VoteResu
       : mostCommon.length > 1
         ? `Split: ${mostCommon.join(" vs ")}`
         : "No votes";
-  const facts = [range && `range ${range.low}–${range.high}`, `${voted} of ${cards.length} voted`]
+  const facts = [range && `Range ${range.low}–${range.high}`, `${voted} of ${cards.length} voted`]
     .filter(Boolean)
     .join(" · ");
   const showBars = voted >= MIN_VOTES_FOR_BARS;
@@ -60,7 +60,7 @@ export default function VoteResults({ participants, deck, onNewRound }: VoteResu
               </div>
               {direction && (
                 <span className="text-xs text-wip">
-                  {direction === "high" ? "↑ high" : "↓ low"}
+                  {direction === "high" ? "↑ High" : "↓ Low"}
                 </span>
               )}
               <span className="text-xs text-ink-muted truncate max-w-16 text-center">{p.name}</span>
@@ -95,7 +95,7 @@ export default function VoteResults({ participants, deck, onNewRound }: VoteResu
       )}
 
       <Button variant="signal" size="md" aria-keyshortcuts="N" onClick={onNewRound}>
-        new round
+        New round
         <kbd aria-hidden="true" className="ml-2 font-mono text-xs max-sm:hidden">
           N
         </kbd>

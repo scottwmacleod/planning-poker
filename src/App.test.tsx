@@ -12,7 +12,7 @@ afterEach(() => window.history.replaceState(null, "", "/"));
 describe("App routes", () => {
   it("shows the home page at /", () => {
     render(<App />);
-    expect(screen.getByRole("button", { name: /create room/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Create room/ })).toBeInTheDocument();
   });
 
   it("shows the room for /room/:id on a direct load", async () => {
@@ -23,25 +23,25 @@ describe("App routes", () => {
 
   it("moves to the new room without a page load when creating one", async () => {
     render(<App />);
-    await userEvent.click(screen.getByRole("button", { name: /create room/ }));
+    await userEvent.click(screen.getByRole("button", { name: /Create room/ }));
     expect(window.location.pathname).toBe("/room/newroom1");
     expect(await screen.findByText("room newroom1")).toBeInTheDocument();
   });
 
   it("follows the back button", async () => {
     render(<App />);
-    await userEvent.click(screen.getByRole("button", { name: /create room/ }));
+    await userEvent.click(screen.getByRole("button", { name: /Create room/ }));
     act(() => {
       window.history.replaceState(null, "", "/");
       window.dispatchEvent(new PopStateEvent("popstate"));
     });
-    expect(screen.getByRole("button", { name: /create room/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Create room/ })).toBeInTheDocument();
   });
 
   it("sends unknown paths to the home page", () => {
     window.history.replaceState(null, "", "/nope");
     render(<App />);
-    expect(screen.getByRole("button", { name: /create room/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Create room/ })).toBeInTheDocument();
   });
 });
 

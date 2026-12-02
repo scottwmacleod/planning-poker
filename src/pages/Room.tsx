@@ -18,7 +18,7 @@ import { VotingPanel } from "../components/VotingPanel";
 import { navigate } from "../navigation";
 import { useRoomConnection } from "../useRoomConnection";
 
-const COPY_LABELS = { idle: "copy link", copied: "copied", failed: "copy failed" };
+const COPY_LABELS = { idle: "Copy link", copied: "Copied", failed: "Copy failed" };
 const COPY_ANNOUNCEMENTS = {
   idle: "",
   copied: "Room link copied to clipboard",
@@ -120,8 +120,8 @@ function NameEditor({
 }
 
 const ROLES = [
-  { value: "vote", label: "vote" },
-  { value: "observe", label: "observe" },
+  { value: "vote", label: "Vote" },
+  { value: "observe", label: "Observe" },
 ] as const;
 
 function SpectatorToggle({
@@ -165,7 +165,7 @@ function waitingScreen({
     return (
       <main className="flex min-h-dvh flex-col items-center justify-center gap-space-4 bg-ground p-6 text-ink">
         <output className="text-center text-ink-muted">
-          this room is full. try again later, or start a new room.
+          This room is full. Try again later, or start a new room.
         </output>
         <Button
           variant="signal"
@@ -174,7 +174,7 @@ function waitingScreen({
             navigate("/");
           }}
         >
-          start a new room
+          Start a new room
         </Button>
       </main>
     );
@@ -183,17 +183,17 @@ function waitingScreen({
     return (
       <main className="flex min-h-dvh flex-col items-center justify-center gap-space-4 bg-ground p-6 text-ink">
         <output className="max-w-sm text-center text-ink-muted">
-          can’t reach this room. check your connection or vpn, then try again.
+          Can’t reach this room. Check your connection or VPN, then try again.
         </output>
         <Button variant="signal" size="md" onClick={retry}>
-          try again
+          Try again
         </Button>
       </main>
     );
   }
   return (
     <main className="flex min-h-dvh items-center justify-center bg-ground text-ink">
-      <output className="text-ink-muted">connecting…</output>
+      <output className="text-ink-muted">Connecting…</output>
     </main>
   );
 }
@@ -259,12 +259,12 @@ export default function RoomPage({ id }: { id: string }) {
     return (
       <main className="flex min-h-dvh flex-col items-center justify-center gap-8 bg-ground p-6 text-ink">
         <h1 className="text-2xl font-extrabold">
-          join room <span className="text-ink-muted">{id}</span>
+          Join room <span className="text-ink-muted">{id}</span>
         </h1>
         <form onSubmit={handleJoin} className="flex flex-col gap-space-4 w-full max-w-sm">
           <Field
             id="player-name"
-            label="your name"
+            label="Your name"
             autoFocus
             value={nameInput}
             onChange={(e) => setNameInput(e.target.value)}
@@ -274,7 +274,7 @@ export default function RoomPage({ id }: { id: string }) {
             enterKeyHint="go"
           />
           <Checkbox
-            label="i'm just observing"
+            label="I'm just observing"
             checked={isSpectator}
             onChange={(e) => setIsSpectator(e.target.checked)}
           />
@@ -285,7 +285,7 @@ export default function RoomPage({ id }: { id: string }) {
             disabled={!nameInput.trim()}
             className="w-full"
           >
-            enter room
+            Enter room
           </Button>
         </form>
       </main>
