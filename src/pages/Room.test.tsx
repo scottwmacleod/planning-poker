@@ -79,6 +79,7 @@ function state(overrides: Partial<RoomState> = {}): RoomState & { type: "state" 
     participants: { me: me() },
     phase: "voting",
     deck: "fibonacci",
+    lastRound: null,
     ...overrides,
   };
 }
@@ -623,6 +624,19 @@ describe("RoomPage", () => {
         );
       });
       expect(screen.queryByRole("group", { name: "Confirm flip" })).not.toBeInTheDocument();
+    });
+
+    it("offers the last round back after a new round, until someone votes", async () => {
+      expect.hasAssertions();
+      const user = userEvent.setup();
+      await renderInRoom(state({ lastRound: { me: "5" } }));
+      await user.click(screen.getByRole("button", { name: "undo new round" }));
+      expect(sentOf("restoreRound")).toStrictEqual([{ type: "restoreRound" }]);
+
+      act(() => {
+        socket().receive(state({ participants: { me: me({ vote: "3" }) }, lastRound: null }));
+      });
+      expect(screen.queryByRole("button", { name: "undo new round" })).not.toBeInTheDocument();
     });
 
     it("keeps flip cards quiet until someone votes, then makes it the main button", async () => {

@@ -40,7 +40,7 @@ The domain terms of planning-poker, as the code and UI use them. Where the two d
 
 **Unvote**: taking your vote back before the reveal, by tapping your selected card again.
 
-**Round**: one cycle of voting, then revealing, for a single item being estimated. There is deliberately no round object or counter in the code: the phase cycle implies it, and a round is understood as defined here. A round starts when the room is created, when someone starts a **new round** (clears all votes, back to voting), or when the deck changes.
+**Round**: one cycle of voting, then revealing, for a single item being estimated. There is deliberately no round object or counter in the code: the phase cycle implies it, and a round is understood as defined here. A round starts when the room is created, when someone starts a **new round** (clears all votes, back to voting), or when the deck changes. Until someone votes again, anyone can **undo new round**: the cleared votes come back, revealed. The room keeps those votes as `lastRound` and forgets them at the first vote or a deck change.
 
 ## Results
 

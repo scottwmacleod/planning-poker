@@ -9,7 +9,7 @@ function cleanName(value: unknown): string | null {
 }
 
 export function createRoom(): RoomState {
-  return { participants: {}, phase: "voting", deck: "fibonacci" };
+  return { participants: {}, phase: "voting", deck: "fibonacci", lastRound: null };
 }
 
 export function players(room: Pick<RoomState, "participants">): Participant[] {
@@ -24,11 +24,34 @@ function withParticipant(room: RoomState, participant: Participant): RoomState {
   return { ...room, participants: { ...room.participants, [participant.id]: participant } };
 }
 
-function startRound(room: RoomState, deck: RoomState["deck"]): RoomState {
+function startRound(
+  room: RoomState,
+  deck: RoomState["deck"],
+  lastRound: RoomState["lastRound"] = null,
+): RoomState {
   const participants = Object.fromEntries(
     Object.entries(room.participants).map(([id, p]) => [id, { ...p, vote: null }]),
   );
-  return { participants, phase: "voting", deck };
+  return { participants, phase: "voting", deck, lastRound };
+}
+
+function votesOf(room: RoomState): RoomState["lastRound"] {
+  const votes = Object.fromEntries(
+    Object.values(room.participants).flatMap((p) => (p.vote === null ? [] : [[p.id, p.vote]])),
+  );
+  return Object.keys(votes).length > 0 ? votes : null;
+}
+
+function restoreRound(room: RoomState): RoomState {
+  const { lastRound } = room;
+  if (lastRound === null || room.phase !== "voting") return room;
+  const participants = Object.fromEntries(
+    Object.entries(room.participants).map(([id, p]) => [
+      id,
+      { ...p, vote: p.isSpectator ? null : (lastRound[id] ?? null) },
+    ]),
+  );
+  return { ...room, participants, phase: "revealed", lastRound: null };
 }
 
 function autoReveal(room: RoomState): RoomState {
@@ -42,7 +65,7 @@ function autoReveal(room: RoomState): RoomState {
 function castVote(room: RoomState, self: Participant | undefined, value: string): RoomState {
   const canVote = self !== undefined && !self.isSpectator && room.phase !== "revealed";
   if (!canVote || !isCard(room.deck, value)) return room;
-  return autoReveal(withParticipant(room, { ...self, vote: value }));
+  return autoReveal({ ...withParticipant(room, { ...self, vote: value }), lastRound: null });
 }
 
 function takeVoteBack(room: RoomState, self: Participant | undefined): RoomState {
@@ -96,7 +119,10 @@ export function applyMessage(
       return room.phase === "revealed" ? room : { ...room, phase: "revealed" };
     }
     case "newRound": {
-      return startRound(room, room.deck);
+      return startRound(room, room.deck, votesOf(room));
+    }
+    case "restoreRound": {
+      return restoreRound(room);
     }
     case "changeDeck": {
       return startRound(room, message.deck);

@@ -128,7 +128,13 @@ describe("PokerRoom", () => {
       const conn = makeConn("conn-1");
       room.onConnect(conn);
       expect(conn.send).toHaveBeenCalledWith(
-        JSON.stringify({ type: "state", participants: {}, phase: "voting", deck: "fibonacci" }),
+        JSON.stringify({
+          type: "state",
+          participants: {},
+          phase: "voting",
+          deck: "fibonacci",
+          lastRound: null,
+        }),
       );
     });
 

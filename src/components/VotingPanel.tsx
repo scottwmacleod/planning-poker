@@ -144,6 +144,16 @@ export function VotingPanel({ room, self, send }: VotingPanelProps): ReactElemen
       >
         flip cards
       </Button>
+
+      {room.lastRound !== null && voted === 0 && (
+        <Button
+          onClick={() => {
+            send({ type: "restoreRound" });
+          }}
+        >
+          undo new round
+        </Button>
+      )}
     </>
   );
 }
