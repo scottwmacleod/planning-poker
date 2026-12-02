@@ -81,7 +81,7 @@ describe("VoteResults", () => {
       expect(screen.getByText("Ops")).toBeInTheDocument();
     });
 
-    it("cards are staggered 80ms apart", () => {
+    it("cards are numbered in order for the deal-in stagger", () => {
       renderResults({ a: player("a", "3"), b: player("b", "5"), c: player("c", "8") });
       expect(cards().map((c) => c.style.getPropertyValue("--i"))).toEqual(["0", "1", "2"]);
       for (const c of cards()) expect(c).toHaveClass("deal-in");

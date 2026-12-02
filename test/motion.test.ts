@@ -18,6 +18,15 @@ describe("motion styles in index.css", () => {
     expect(css).toMatch(/\.press\s*{[^}]*transition:[^;}]*transform 160ms var\(--sm-ease-out\)/);
   });
 
+  it("deals cards 40ms apart and caps the wait, so a big room still reveals in 300ms", () => {
+    expect(css).toMatch(
+      /\.deal-in\s*\{[^}]*animation-delay:\s*min\(calc\(var\(--i, 0\) \* 40ms\), 300ms\)/u,
+    );
+    expect(css).toMatch(
+      /\.bar-grow\s*\{[^}]*animation-delay:\s*min\(calc\(var\(--n, 0\) \* 40ms\), 400ms\)/u,
+    );
+  });
+
   it("grows distribution bars with scaleX from the left, not width", () => {
     expect(css).toMatch(/@keyframes bar-grow\s*{\s*from\s*{\s*transform:\s*scaleX\(0\)/);
     expect(css).toMatch(/\.bar-grow\s*{[^}]*transform-origin:\s*left/);
