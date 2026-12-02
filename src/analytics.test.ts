@@ -26,6 +26,7 @@ function roomOf(...participants: Participant[]): RoomState {
     participants: Object.fromEntries(participants.map((p) => [p.id, p])),
     phase: "voting",
     deck: "fibonacci",
+    lastRound: null,
   };
 }
 

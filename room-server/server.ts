@@ -53,6 +53,7 @@ function parseClientMessage(raw: string): ClientMessage | null {
     case "unvote":
     case "reveal":
     case "newRound":
+    case "restoreRound":
       return { type: msg.type };
     default:
       return null;

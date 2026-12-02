@@ -20,6 +20,7 @@ export type RoomState = {
   participants: Record<string, Participant>;
   phase: Phase;
   deck: Deck;
+  lastRound: Record<string, string> | null;
 };
 
 export type ClientMessage =
@@ -30,6 +31,7 @@ export type ClientMessage =
   | { type: "setSpectator"; isSpectator: boolean }
   | { type: "reveal" }
   | { type: "newRound" }
+  | { type: "restoreRound" }
   | { type: "changeDeck"; deck: Deck };
 
 export type ServerMessage = { type: "state" } & RoomState;

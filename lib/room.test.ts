@@ -18,7 +18,12 @@ const vote = (value: string): ClientMessage => ({ type: "vote", value });
 
 describe("a new room", () => {
   it("starts voting on the fibonacci deck with nobody in it", () => {
-    expect(createRoom()).toStrictEqual({ participants: {}, phase: "voting", deck: "fibonacci" });
+    expect(createRoom()).toStrictEqual({
+      participants: {},
+      phase: "voting",
+      deck: "fibonacci",
+      lastRound: null,
+    });
   });
 });
 
