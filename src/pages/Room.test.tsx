@@ -639,6 +639,44 @@ describe("RoomPage", () => {
       expect(screen.queryByRole("button", { name: "undo new round" })).not.toBeInTheDocument();
     });
 
+    it("flips on the f key, asking first while someone is thinking, and starts a new round on n", async () => {
+      expect.hasAssertions();
+      const user = userEvent.setup();
+      const waiting = { me: me({ vote: "5" }), bob: me({ id: "bob", name: "Bob" }) };
+      await renderInRoom(state({ participants: waiting }));
+      expect(screen.getByRole("button", { name: "flip cards" })).toHaveAttribute(
+        "aria-keyshortcuts",
+        "F",
+      );
+
+      await user.keyboard("f");
+      expect(screen.getByRole("group", { name: "Confirm flip" })).toBeInTheDocument();
+      expect(sentOf("reveal")).toStrictEqual([]);
+
+      act(() => {
+        socket().receive(state({ phase: "revealed", participants: waiting }));
+      });
+      expect(screen.getByRole("button", { name: "new round" })).toHaveAttribute(
+        "aria-keyshortcuts",
+        "N",
+      );
+      await user.keyboard("n");
+      expect(sentOf("newRound")).toStrictEqual([{ type: "newRound" }]);
+    });
+
+    it("ignores F and N while you type your name or hold a modifier", async () => {
+      expect.hasAssertions();
+      const user = userEvent.setup();
+      await renderInRoom(
+        state({
+          participants: { me: me({ vote: "5" }), bob: me({ id: "bob", name: "Bob", vote: "3" }) },
+        }),
+      );
+      await user.keyboard("{Control>}f{/Control}");
+      await renameTo(user, "fn");
+      expect(sentOf("reveal")).toStrictEqual([]);
+    });
+
     it("keeps flip cards quiet until someone votes, then makes it the main button", async () => {
       expect.hasAssertions();
       await renderInRoom(state({ participants: { me: me() } }));

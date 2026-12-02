@@ -56,3 +56,26 @@ export function useCardKeys(
     };
   }, [cards, enabled]);
 }
+
+export function useKey(key: string, onPress: () => void): void {
+  const press = useEffectEvent(onPress);
+
+  useEffect(() => {
+    function onKey(event: KeyboardEvent) {
+      const ignored =
+        event.metaKey ||
+        event.ctrlKey ||
+        event.altKey ||
+        event.repeat ||
+        isTypingTarget(event.target);
+      if (ignored || event.key.toLowerCase() !== key) return;
+      event.preventDefault();
+      press();
+    }
+
+    globalThis.addEventListener("keydown", onKey);
+    return () => {
+      globalThis.removeEventListener("keydown", onKey);
+    };
+  }, [key]);
+}
