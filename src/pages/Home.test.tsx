@@ -136,4 +136,8 @@ describe("Home page", () => {
     screen.getByRole("textbox", { name: "room id" }).focus();
     expect(prefetchRoom).toHaveBeenCalled();
   });
+  it("explains how planning poker works", () => {
+    render(<Home />);
+    expect(screen.getByText("how it works")).toBeInTheDocument();
+  });
 });
