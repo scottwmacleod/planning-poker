@@ -94,12 +94,12 @@ body {
   }
   .deal-in {
     animation: deal-in 0s linear backwards;
-    animation-delay: calc(var(--i, 0) * 80ms);
+    animation-delay: min(calc(var(--i, 0) * 40ms), 300ms);
   }
   .bar-grow {
     transform-origin: left;
     animation: bar-grow 200ms var(--sm-ease-out) backwards;
-    animation-delay: calc(var(--n, 0) * 80ms);
+    animation-delay: min(calc(var(--n, 0) * 40ms), 400ms);
   }
   .notice-out {
     animation: notice-out 300ms var(--sm-ease-out) calc(var(--notice-ms) - 300ms) forwards;
