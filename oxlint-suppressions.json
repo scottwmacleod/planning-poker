@@ -178,9 +178,6 @@
     "import/first": {
       "count": 1
     },
-    "react/jsx-filename-extension": {
-      "count": 1
-    },
     "require-unicode-regexp": {
       "count": 5
     },
@@ -208,9 +205,6 @@
   },
   "src/App.tsx": {
     "import/no-default-export": {
-      "count": 1
-    },
-    "react/jsx-filename-extension": {
       "count": 1
     },
     "typescript/explicit-module-boundary-types": {
@@ -264,9 +258,6 @@
     }
   },
   "src/components/CardDeck.test.tsx": {
-    "react/jsx-filename-extension": {
-      "count": 1
-    },
     "react/jsx-props-no-spreading": {
       "count": 26
     },
@@ -296,9 +287,6 @@
     "import/no-default-export": {
       "count": 1
     },
-    "react/jsx-filename-extension": {
-      "count": 1
-    },
     "typescript/explicit-module-boundary-types": {
       "count": 1
     },
@@ -307,9 +295,6 @@
     }
   },
   "src/components/ParticipantList.test.tsx": {
-    "react/jsx-filename-extension": {
-      "count": 1
-    },
     "require-unicode-regexp": {
       "count": 3
     },
@@ -326,9 +311,6 @@
     },
     "no-use-before-define": {
       "count": 5
-    },
-    "react/jsx-filename-extension": {
-      "count": 1
     },
     "react/no-multi-comp": {
       "count": 3
@@ -359,9 +341,6 @@
     "oxc/no-map-spread": {
       "count": 1
     },
-    "react/jsx-filename-extension": {
-      "count": 1
-    },
     "react/no-multi-comp": {
       "count": 1
     },
@@ -374,9 +353,6 @@
   },
   "src/components/VoteResults.test.tsx": {
     "no-empty-function": {
-      "count": 1
-    },
-    "react/jsx-filename-extension": {
       "count": 1
     },
     "typescript/no-unsafe-type-assertion": {
@@ -414,9 +390,6 @@
     "no-nested-ternary": {
       "count": 3
     },
-    "react/jsx-filename-extension": {
-      "count": 1
-    },
     "typescript/explicit-module-boundary-types": {
       "count": 1
     },
@@ -429,9 +402,6 @@
       "count": 1
     },
     "react/jsx-boolean-value": {
-      "count": 1
-    },
-    "react/jsx-filename-extension": {
       "count": 1
     },
     "require-unicode-regexp": {
@@ -460,9 +430,6 @@
     "import/no-default-export": {
       "count": 1
     },
-    "react/jsx-filename-extension": {
-      "count": 1
-    },
     "react/jsx-props-no-spreading": {
       "count": 1
     },
@@ -471,9 +438,6 @@
     }
   },
   "src/components/ui/Checkbox.test.tsx": {
-    "react/jsx-filename-extension": {
-      "count": 1
-    },
     "vitest/prefer-describe-function-title": {
       "count": 1
     },
@@ -488,9 +452,6 @@
     "import/no-default-export": {
       "count": 1
     },
-    "react/jsx-filename-extension": {
-      "count": 1
-    },
     "react/jsx-props-no-spreading": {
       "count": 1
     },
@@ -499,9 +460,6 @@
     }
   },
   "src/components/ui/Field.test.tsx": {
-    "react/jsx-filename-extension": {
-      "count": 1
-    },
     "vitest/prefer-describe-function-title": {
       "count": 1
     },
@@ -516,9 +474,6 @@
     "import/no-default-export": {
       "count": 1
     },
-    "react/jsx-filename-extension": {
-      "count": 1
-    },
     "react/jsx-props-no-spreading": {
       "count": 1
     },
@@ -527,9 +482,6 @@
     }
   },
   "src/components/ui/Input.test.tsx": {
-    "react/jsx-filename-extension": {
-      "count": 1
-    },
     "vitest/prefer-describe-function-title": {
       "count": 1
     },
@@ -542,9 +494,6 @@
   },
   "src/components/ui/Input.tsx": {
     "import/no-default-export": {
-      "count": 1
-    },
-    "react/jsx-filename-extension": {
       "count": 1
     },
     "react/jsx-props-no-spreading": {
@@ -582,9 +531,6 @@
       "count": 1
     },
     "promise/prefer-await-to-then": {
-      "count": 1
-    },
-    "react/jsx-filename-extension": {
       "count": 1
     },
     "typescript/no-confusing-void-expression": {
@@ -665,9 +611,6 @@
     "import/first": {
       "count": 2
     },
-    "react/jsx-filename-extension": {
-      "count": 1
-    },
     "require-unicode-regexp": {
       "count": 1
     },
@@ -712,9 +655,6 @@
     "promise/prefer-await-to-then": {
       "count": 1
     },
-    "react/jsx-filename-extension": {
-      "count": 1
-    },
     "react/jsx-no-target-blank": {
       "count": 1
     },
@@ -752,9 +692,6 @@
     },
     "no-shadow": {
       "count": 2
-    },
-    "react/jsx-filename-extension": {
-      "count": 1
     },
     "require-await": {
       "count": 5
@@ -839,9 +776,6 @@
     "no-use-before-define": {
       "count": 3
     },
-    "react/jsx-filename-extension": {
-      "count": 1
-    },
     "react/no-multi-comp": {
       "count": 2
     },
@@ -855,7 +789,7 @@
       "count": 1
     },
     "typescript/strict-boolean-expressions": {
-      "count": 3
+      "count": 1
     },
     "unicorn/consistent-function-scoping": {
       "count": 1
@@ -894,9 +828,6 @@
       "count": 1
     },
     "promise/prefer-await-to-then": {
-      "count": 1
-    },
-    "react/jsx-filename-extension": {
       "count": 1
     },
     "react/jsx-props-no-spreading": {
