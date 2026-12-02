@@ -677,6 +677,16 @@ describe("RoomPage", () => {
       expect(sentOf("reveal")).toStrictEqual([]);
     });
 
+    it("explains how it works below the table in both phases", async () => {
+      expect.hasAssertions();
+      await renderInRoom();
+      expect(screen.getByText("how it works")).toBeInTheDocument();
+      act(() => {
+        socket().receive(state({ phase: "revealed" }));
+      });
+      expect(screen.getByText("how it works")).toBeInTheDocument();
+    });
+
     it("keeps flip cards quiet until someone votes, then makes it the main button", async () => {
       expect.hasAssertions();
       await renderInRoom(state({ participants: { me: me() } }));

@@ -1,6 +1,7 @@
 import { type MouseEvent, type RefObject, useEffect, useRef, useState } from "react";
 
 import type { Participant } from "../../lib/types";
+import { HowItWorks } from "../components/HowItWorks";
 import ParticipantList from "../components/ParticipantList";
 import PresenceNotices from "../components/PresenceNotices";
 import {
@@ -390,6 +391,7 @@ export default function RoomPage({ id }: { id: string }) {
           ) : (
             <VotingPanel room={roomState} self={myParticipant} send={send} />
           )}
+          <HowItWorks />
         </section>
       </div>
     </main>

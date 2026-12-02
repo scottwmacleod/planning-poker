@@ -2,6 +2,7 @@ import { nanoid } from "nanoid";
 import { useEffect, useState } from "react";
 
 import { trackRoomCreated } from "../analytics";
+import { HowItWorks } from "../components/HowItWorks";
 import { Button, Field } from "../components/ui";
 import { navigate, roomIdFromInput, roomPath } from "../navigation";
 import { prefetchRoom } from "../roomChunk";
@@ -87,6 +88,7 @@ export default function Home() {
               join room
             </Button>
           </form>
+          <HowItWorks />
         </div>
       </main>
 
