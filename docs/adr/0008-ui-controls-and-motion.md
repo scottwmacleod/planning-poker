@@ -8,7 +8,7 @@ Moved here from code comments on 21 Nov 2026.
 - **ui-sdk's CSS layer is declared before Tailwind** in `src/index.css`, so it sits below Tailwind and our classes always win.
 - **`Button`** follows the sm_ core component table: 2px corners, mono type, lime `signal` for the one main action on a screen and `outline` for the rest. Variants are a plain class map, and callers add layout classes only. Keyboard, disabled and form behaviour come from ui-sdk's button part.
 - **`Checkbox` keeps the native input**, drawn to match a selected vote card, so keyboard, form and screen reader behaviour come for free.
-- **`Field`** puts a visible label above the input in the lowercase mono voice; ui-sdk's field ties the label (and any error text) to the input.
+- **`Field`** puts a visible label above the input in sentence case (Scott, 3 Dec 2026); ui-sdk's field ties the label (and any error text) to the input.
 - **The card and deck rows are ui-sdk toggle groups**: one tab stop each, arrow keys and Home/End move between toggles. `deselectable={false}` means pressing the pressed toggle does nothing, so a vote or deck can't be cleared by accident.
 - **The room id field** turns off autocapitalise and autocorrect, because ids are case-sensitive.
 - **Tokens** all come from the pinned sm-core copy. Dark is the default and light follows the OS. Product-only tokens use the `--poker-` prefix.

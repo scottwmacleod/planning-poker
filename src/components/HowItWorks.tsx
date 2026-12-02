@@ -10,15 +10,15 @@ const STEPS = [
 ];
 
 const SHORTCUTS: [string, string][] = [
-  ["5, M, ?", "type a card to pick it"],
-  ["F", "flip the cards"],
-  ["N", "start a new round"],
+  ["5, M, ?", "Type a card to pick it"],
+  ["F", "Flip the cards"],
+  ["N", "Start a new round"],
 ];
 
 export function HowItWorks(): ReactElement {
   return (
     <details className="w-full max-w-sm text-sm text-ink-muted">
-      <summary className="focus-ring cursor-pointer text-center">how it works</summary>
+      <summary className="focus-ring cursor-pointer text-center">How it works</summary>
       <ol
         aria-label="steps"
         className="mt-space-3 flex list-decimal flex-col gap-space-2 pl-space-5"

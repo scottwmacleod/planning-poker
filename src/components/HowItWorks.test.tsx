@@ -10,7 +10,7 @@ describe("how it works", () => {
     expect.hasAssertions();
     const user = userEvent.setup();
     const { container } = render(<HowItWorks />);
-    const summary = screen.getByText("how it works");
+    const summary = screen.getByText("How it works");
     expect(container.querySelector("details")).not.toHaveAttribute("open");
 
     await user.click(summary);

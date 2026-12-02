@@ -61,7 +61,7 @@ export default function ParticipantList({
               >
                 {p.name}
               </span>
-              {p.id === myId && <span className="text-ink-muted">you</span>}
+              {p.id === myId && <span className="text-ink-muted">You</span>}
               <StatusText p={p} status={status} phase={phase} />
             </li>
           );
@@ -72,7 +72,7 @@ export default function ParticipantList({
 
   return (
     <div className="flex flex-col gap-2 w-full max-w-xs">
-      <h2 className="text-xs text-ink-muted">participants ({list.length})</h2>
+      <h2 className="text-xs text-ink-muted">Participants ({list.length})</h2>
       <ul className="border border-line divide-y divide-line">
         {list.map((p) => {
           const status = statusOf(p, phase);
@@ -87,7 +87,7 @@ export default function ParticipantList({
                   >
                     {p.name}
                   </span>
-                  {p.id === myId && <span className="text-ink-muted text-xs shrink-0">you</span>}
+                  {p.id === myId && <span className="text-ink-muted text-xs shrink-0">You</span>}
                 </span>
                 {status === "observing" && <ObservingTag className="pl-7" />}
               </div>
@@ -101,7 +101,7 @@ export default function ParticipantList({
 }
 
 function ObservingTag({ className = "" }: { className?: string }) {
-  return <span className={`text-xs text-ink-muted ${className}`}>observing</span>;
+  return <span className={`text-xs text-ink-muted ${className}`}>Observing</span>;
 }
 
 function Sign({ status }: { status: Status }) {
@@ -131,7 +131,7 @@ function StatusText({
     if (status === "no-vote") {
       return (
         <>
-          <span className="text-xs text-ink-muted">no vote</span>
+          <span className="text-xs text-ink-muted">No vote</span>
           <span className="sr-only">did not vote</span>
         </>
       );

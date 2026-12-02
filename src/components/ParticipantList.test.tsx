@@ -49,8 +49,8 @@ describe("ParticipantList", () => {
           myId="a"
         />,
       );
-      expect(screen.getAllByText("you")).toHaveLength(1);
-      expect(within(row("Player a")).getByText("you")).toBeInTheDocument();
+      expect(screen.getAllByText("You")).toHaveLength(1);
+      expect(within(row("Player a")).getByText("You")).toBeInTheDocument();
     });
   });
 
@@ -67,7 +67,7 @@ describe("ParticipantList", () => {
     it("shows the observing tag on its own line so it never squeezes the name", () => {
       render(<ParticipantList participants={{ s: spectator("s") }} phase="voting" myId="x" />);
       const nameLine = screen.getByText("Spectator s").parentElement!;
-      const tag = within(row("Spectator s")).getByText("observing");
+      const tag = within(row("Spectator s")).getByText("Observing");
       expect(nameLine).not.toContainElement(tag);
       expect(nameLine.nextElementSibling).toBe(tag);
     });
@@ -97,7 +97,7 @@ describe("ParticipantList", () => {
       );
       const r = row("Spectator s");
       expect(within(r).getByText("·")).toHaveAttribute("aria-hidden", "true");
-      expect(within(r).getByText("observing")).toBeInTheDocument();
+      expect(within(r).getByText("Observing")).toBeInTheDocument();
       expect(container).not.toHaveTextContent("👁");
     });
 
@@ -119,13 +119,13 @@ describe("ParticipantList", () => {
       render(<ParticipantList participants={{ a: player("a", null) }} phase="revealed" myId="x" />);
       const r = row("Player a");
       expect(within(r).getByText("−")).toHaveAttribute("aria-hidden", "true");
-      expect(within(r).getByText("no vote")).toBeInTheDocument();
+      expect(within(r).getByText("No vote")).toBeInTheDocument();
       expect(within(r).getByText("did not vote")).toHaveClass("sr-only");
     });
 
     it("observers still read as observing", () => {
       render(<ParticipantList participants={{ s: spectator("s") }} phase="revealed" myId="x" />);
-      expect(within(row("Spectator s")).getByText("observing")).toBeInTheDocument();
+      expect(within(row("Spectator s")).getByText("Observing")).toBeInTheDocument();
     });
   });
 
@@ -144,17 +144,17 @@ describe("ParticipantList", () => {
       expect(within(row("Player b")).getByText("~")).toBeInTheDocument();
       expect(within(row("Player b")).getByText("still thinking")).toBeInTheDocument();
       expect(within(row("Spectator s")).getByText("·")).toBeInTheDocument();
-      expect(within(row("Spectator s")).getByText("observing")).toBeInTheDocument();
+      expect(within(row("Spectator s")).getByText("Observing")).toBeInTheDocument();
     });
 
     it("does not render the participants label", () => {
       render(<ParticipantList participants={{ a: player("a") }} phase="voting" myId="x" compact />);
-      expect(screen.queryByText(/participants/i)).not.toBeInTheDocument();
+      expect(screen.queryByText(/Participants/i)).not.toBeInTheDocument();
     });
 
     it('marks yourself with "you"', () => {
       render(<ParticipantList participants={{ a: player("a") }} phase="voting" myId="a" compact />);
-      expect(screen.getByText("you")).toBeInTheDocument();
+      expect(screen.getByText("You")).toBeInTheDocument();
     });
   });
 });

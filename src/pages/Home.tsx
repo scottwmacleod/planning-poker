@@ -49,7 +49,7 @@ export default function Home() {
               <span className="sm-cursor" aria-hidden="true" />
             </span>
           </h1>
-          <p className="text-ink-muted">estimate together, in real time</p>
+          <p className="text-ink-muted">Estimate together, in real time</p>
         </div>
 
         <div className="flex w-full max-w-sm flex-col gap-space-5">
@@ -61,19 +61,19 @@ export default function Home() {
             onFocus={prefetchRoom}
             className="w-full"
           >
-            create room <span aria-hidden="true">→</span>
+            Create room <span aria-hidden="true">→</span>
           </Button>
 
           <div className="flex items-center gap-space-4">
             <div className="h-px flex-1 bg-line" />
-            <span className="text-sm text-ink-muted">or join one that exists</span>
+            <span className="text-sm text-ink-muted">Or join one that exists</span>
             <div className="h-px flex-1 bg-line" />
           </div>
 
           <form onSubmit={joinRoom} className="flex flex-col gap-space-3">
             <Field
               id="room-id"
-              label="room id"
+              label="Room id"
               value={joinId}
               onChange={(e) => setJoinId(e.target.value)}
               onFocus={prefetchRoom}
@@ -85,7 +85,7 @@ export default function Home() {
               enterKeyHint="go"
             />
             <Button type="submit" variant="signal" size="md" disabled={!canJoin} className="w-full">
-              join room
+              Join room
             </Button>
           </form>
           <HowItWorks />
