@@ -257,7 +257,7 @@ export default function RoomPage({ id }: { id: string }) {
   if (!name) {
     return (
       <main className="flex min-h-dvh flex-col items-center justify-center gap-8 bg-ground p-6 text-ink">
-        <h1 className="text-2xl font-bold">
+        <h1 className="text-2xl font-extrabold">
           join room <span className="text-ink-muted">{id}</span>
         </h1>
         <form onSubmit={handleJoin} className="flex flex-col gap-space-4 w-full max-w-sm">
