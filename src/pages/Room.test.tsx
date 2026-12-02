@@ -532,7 +532,97 @@ describe("RoomPage", () => {
       expect(screen.queryByRole("button", { name: "new round" })).not.toBeInTheDocument();
 
       await user.click(screen.getByRole("button", { name: "flip cards" }));
+      await user.click(screen.getByRole("button", { name: "flip anyway" }));
       expect(sentOf("reveal")).toStrictEqual([{ type: "reveal" }]);
+    });
+
+    it("flips straight away once everyone has voted", async () => {
+      expect.hasAssertions();
+      const user = userEvent.setup();
+      await renderInRoom(
+        state({
+          phase: "countdown",
+          participants: { me: me({ vote: "5" }), bob: me({ id: "bob", name: "Bob", vote: "3" }) },
+        }),
+      );
+      await user.click(screen.getByRole("button", { name: "flip cards" }));
+      expect(sentOf("reveal")).toStrictEqual([{ type: "reveal" }]);
+    });
+
+    it("asks before flipping while someone is still thinking, naming who", async () => {
+      expect.hasAssertions();
+      const user = userEvent.setup();
+      await renderInRoom(
+        state({
+          participants: {
+            me: me({ vote: "5" }),
+            bob: me({ id: "bob", name: "Bob" }),
+            cat: me({ id: "cat", name: "Cat" }),
+            obs: me({ id: "obs", name: "Olly", isSpectator: true }),
+          },
+        }),
+      );
+
+      await user.click(screen.getByRole("button", { name: "flip cards" }));
+      expect(sentOf("reveal")).toStrictEqual([]);
+      const guard = screen.getByRole("group", { name: "Confirm flip" });
+      expect(guard).toHaveTextContent("Flip now? Bob and Cat haven't voted yet.");
+      await expectNoAxeViolations(document.body);
+
+      await user.click(within(guard).getByRole("button", { name: "keep waiting" }));
+      expect(screen.queryByRole("group", { name: "Confirm flip" })).not.toBeInTheDocument();
+      expect(sentOf("reveal")).toStrictEqual([]);
+    });
+
+    it("counts the people still thinking when there are more than three", async () => {
+      expect.hasAssertions();
+      const user = userEvent.setup();
+      const others = Object.fromEntries(
+        ["b", "c", "d", "e"].map((id) => [id, me({ id, name: id.toUpperCase() })]),
+      );
+      await renderInRoom(state({ participants: { me: me({ vote: "5" }), ...others } }));
+      await user.click(screen.getByRole("button", { name: "flip cards" }));
+      expect(screen.getByRole("group", { name: "Confirm flip" })).toHaveTextContent(
+        "Flip now? 4 people haven't voted yet.",
+      );
+    });
+
+    it("drops the question once the last vote comes in", async () => {
+      expect.hasAssertions();
+      const user = userEvent.setup();
+      await renderInRoom(
+        state({ participants: { me: me({ vote: "5" }), bob: me({ id: "bob", name: "Bob" }) } }),
+      );
+      await user.click(screen.getByRole("button", { name: "flip cards" }));
+      act(() => {
+        socket().receive(
+          state({
+            phase: "countdown",
+            participants: {
+              me: me({ vote: "5" }),
+              bob: me({ id: "bob", name: "Bob", vote: "3" }),
+            },
+          }),
+        );
+      });
+      expect(screen.queryByRole("group", { name: "Confirm flip" })).not.toBeInTheDocument();
+    });
+
+    it("forgets the question once the cards are flipped by someone else", async () => {
+      expect.hasAssertions();
+      const user = userEvent.setup();
+      const waiting = { me: me({ vote: "5" }), bob: me({ id: "bob", name: "Bob" }) };
+      await renderInRoom(state({ participants: waiting }));
+      await user.click(screen.getByRole("button", { name: "flip cards" }));
+      act(() => {
+        socket().receive(state({ phase: "revealed", participants: waiting }));
+      });
+      act(() => {
+        socket().receive(
+          state({ participants: { me: me(), bob: me({ id: "bob", name: "Bob" }) } }),
+        );
+      });
+      expect(screen.queryByRole("group", { name: "Confirm flip" })).not.toBeInTheDocument();
     });
 
     it("keeps flip cards quiet until someone votes, then makes it the main button", async () => {

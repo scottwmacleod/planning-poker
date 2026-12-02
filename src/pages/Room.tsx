@@ -1,8 +1,6 @@
 import { type MouseEvent, type RefObject, useEffect, useRef, useState } from "react";
 
-import { players, votedCount } from "../../lib/room";
-import type { Deck, Participant } from "../../lib/types";
-import CardDeck from "../components/CardDeck";
+import type { Participant } from "../../lib/types";
 import ParticipantList from "../components/ParticipantList";
 import PresenceNotices from "../components/PresenceNotices";
 import {
@@ -15,10 +13,9 @@ import {
   ToggleGroup,
 } from "../components/ui";
 import VoteResults from "../components/VoteResults";
+import { VotingPanel } from "../components/VotingPanel";
 import { navigate } from "../navigation";
 import { useRoomConnection } from "../useRoomConnection";
-
-const DECK_LABELS: Record<Deck, string> = { fibonacci: "fibonacci", tshirt: "t-shirt" };
 
 const COPY_LABELS = { idle: "copy link", copied: "copied", failed: "copy failed" };
 const COPY_ANNOUNCEMENTS = {
@@ -208,7 +205,6 @@ export default function RoomPage({ id }: { id: string }) {
   const [nameInput, setNameInput] = useState("");
   const [copyStatus, setCopyStatus] = useState<keyof typeof COPY_LABELS>("idle");
   const [isEditingName, setIsEditingName] = useState(false);
-  const [pendingDeck, setPendingDeck] = useState<Deck | null>(null);
   const copyResetRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const nameInputRef = useRef<HTMLInputElement>(null);
   const {
@@ -306,9 +302,6 @@ export default function RoomPage({ id }: { id: string }) {
   }
 
   const myParticipant = roomState.participants[myId];
-  const myVote = myParticipant?.vote ?? null;
-  const playerCount = players(roomState).length;
-  const voted = votedCount(roomState);
 
   return (
     <main className="flex min-h-dvh flex-col bg-ground text-ink">
@@ -395,92 +388,7 @@ export default function RoomPage({ id }: { id: string }) {
               onNewRound={() => send({ type: "newRound" })}
             />
           ) : (
-            <>
-              <div className="text-center">
-                <p aria-live="polite" className="text-ink-muted text-sm">
-                  {roomState.phase === "countdown" ? (
-                    "everyone’s voted, flipping now…"
-                  ) : (
-                    <>
-                      <span className="text-ink">{voted}</span> of {playerCount} voted
-                    </>
-                  )}
-                </p>
-                <p
-                  aria-hidden="true"
-                  className="mt-1 flex justify-center gap-3 text-xs text-ink-muted"
-                >
-                  <span>
-                    <span className="text-wip">~</span> <span>thinking</span>
-                  </span>
-                  <span>
-                    <span className="text-signal-ink">+</span> <span>voted</span>
-                  </span>
-                  <span>
-                    · <span>observing</span>
-                  </span>
-                </p>
-                {myParticipant?.isSpectator && (
-                  <p className="text-ink-muted text-sm mt-1">observing</p>
-                )}
-              </div>
-
-              {!myParticipant?.isSpectator && (
-                <CardDeck
-                  deck={roomState.deck}
-                  selectedCard={myVote}
-                  onVote={(val) => {
-                    send({ type: "vote", value: val });
-                  }}
-                  onUnvote={() => {
-                    send({ type: "unvote" });
-                  }}
-                  onChangeDeck={(deck) => {
-                    if (voted === 0) send({ type: "changeDeck", deck });
-                    else setPendingDeck(deck);
-                  }}
-                  disabled={false}
-                />
-              )}
-
-              {pendingDeck !== null && pendingDeck !== roomState.deck && (
-                <fieldset className="flex flex-col items-center gap-space-3 rounded-2 border border-wip bg-wip-tint p-space-4 text-center">
-                  <legend className="sr-only">Confirm deck change</legend>
-                  <p className="text-sm text-ink">
-                    Switch to {DECK_LABELS[pendingDeck]}? This clears {voted}{" "}
-                    {voted === 1 ? "vote" : "votes"}.
-                  </p>
-                  <div className="flex gap-space-2">
-                    <Button
-                      onClick={() => {
-                        send({ type: "changeDeck", deck: pendingDeck });
-                        setPendingDeck(null);
-                      }}
-                    >
-                      switch deck
-                    </Button>
-                    <Button
-                      onClick={() => {
-                        setPendingDeck(null);
-                      }}
-                    >
-                      keep {DECK_LABELS[roomState.deck]}
-                    </Button>
-                  </div>
-                </fieldset>
-              )}
-
-              <Button
-                variant={voted > 0 ? "signal" : "outline"}
-                size="md"
-                className="press min-h-11"
-                onClick={() => {
-                  send({ type: "reveal" });
-                }}
-              >
-                flip cards
-              </Button>
-            </>
+            <VotingPanel room={roomState} self={myParticipant} send={send} />
           )}
         </section>
       </div>
