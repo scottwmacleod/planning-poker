@@ -3,6 +3,7 @@ import { useState } from "react";
 
 import { players, votedCount } from "../../lib/room";
 import type { ClientMessage, Deck, Participant, RoomState } from "../../lib/types";
+import { useKey } from "../cardKeys";
 import CardDeck from "./CardDeck";
 import { Button } from "./ui";
 
@@ -37,6 +38,12 @@ export function VotingPanel({ room, self, send }: VotingPanelProps): ReactElemen
           .filter((p) => p.vote === null)
           .map((p) => p.name)
       : [];
+
+  function flip() {
+    if (thinking.length > 0) setConfirmingFlip(true);
+    else send({ type: "reveal" });
+  }
+  useKey("f", flip);
 
   return (
     <>
@@ -137,12 +144,13 @@ export function VotingPanel({ room, self, send }: VotingPanelProps): ReactElemen
         variant={voted > 0 ? "signal" : "outline"}
         size="md"
         className="press min-h-11"
-        onClick={() => {
-          if (thinking.length > 0) setConfirmingFlip(true);
-          else send({ type: "reveal" });
-        }}
+        aria-keyshortcuts="F"
+        onClick={flip}
       >
         flip cards
+        <kbd aria-hidden="true" className="ml-2 font-mono text-xs max-sm:hidden">
+          F
+        </kbd>
       </Button>
 
       {room.lastRound !== null && voted === 0 && (

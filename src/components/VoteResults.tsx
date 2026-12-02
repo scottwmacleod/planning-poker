@@ -1,4 +1,5 @@
 import type { Deck, Participant } from "../../lib/types";
+import { useKey } from "../cardKeys";
 import type { CssVars } from "../cssVars";
 import { summariseRound } from "../results";
 import { Button } from "./ui";
@@ -24,6 +25,7 @@ export default function VoteResults({ participants, deck, onNewRound }: VoteResu
     .filter(Boolean)
     .join(" · ");
   const showBars = voted >= MIN_VOTES_FOR_BARS;
+  useKey("n", onNewRound);
 
   return (
     <div className="flex flex-col items-center gap-6">
@@ -92,8 +94,11 @@ export default function VoteResults({ participants, deck, onNewRound }: VoteResu
         </ul>
       )}
 
-      <Button variant="signal" size="md" onClick={onNewRound}>
+      <Button variant="signal" size="md" aria-keyshortcuts="N" onClick={onNewRound}>
         new round
+        <kbd aria-hidden="true" className="ml-2 font-mono text-xs max-sm:hidden">
+          N
+        </kbd>
       </Button>
     </div>
   );
