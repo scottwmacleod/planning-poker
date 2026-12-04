@@ -575,6 +575,67 @@ describe("RoomPage", () => {
       expect(sentOf("reveal")).toStrictEqual([]);
     });
 
+    it("can't flip before anyone has voted", async () => {
+      expect.hasAssertions();
+      const user = userEvent.setup();
+      await renderInRoom(
+        state({ participants: { me: me(), bob: me({ id: "bob", name: "Bob" }) } }),
+      );
+      expect(screen.getByRole("button", { name: "Flip cards" })).toBeDisabled();
+      await user.keyboard("f");
+      expect(screen.queryByRole("group", { name: "Confirm flip" })).not.toBeInTheDocument();
+      expect(sentOf("reveal")).toStrictEqual([]);
+    });
+
+    it("moves focus to the question, reads it out, and answers it with F or Escape", async () => {
+      expect.hasAssertions();
+      const user = userEvent.setup();
+      const waiting = { me: me({ vote: "5" }), bob: me({ id: "bob", name: "Bob" }) };
+      await renderInRoom(state({ participants: waiting }));
+
+      await user.keyboard("f");
+      const keepWaiting = screen.getByRole("button", { name: "Keep waiting" });
+      expect(keepWaiting).toHaveFocus();
+      expect(keepWaiting).toHaveAccessibleDescription("Flip now? Bob hasn't voted yet.");
+      await user.keyboard("{Escape}");
+      expect(screen.queryByRole("group", { name: "Confirm flip" })).not.toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Flip cards" })).toHaveFocus();
+      expect(sentOf("reveal")).toStrictEqual([]);
+
+      await user.keyboard("f");
+      await user.keyboard("f");
+      expect(sentOf("reveal")).toStrictEqual([{ type: "reveal" }]);
+    });
+
+    it("says you when you haven't voted yet", async () => {
+      expect.hasAssertions();
+      const user = userEvent.setup();
+      await renderInRoom(
+        state({ participants: { me: me(), bob: me({ id: "bob", name: "Bob", vote: "3" }) } }),
+      );
+      await user.click(screen.getByRole("button", { name: "Flip cards" }));
+      expect(screen.getByRole("group", { name: "Confirm flip" })).toHaveTextContent(
+        "Flip now? You haven't voted yet.",
+      );
+
+      await user.click(screen.getByRole("button", { name: "Keep waiting" }));
+      act(() => {
+        socket().receive(
+          state({
+            participants: {
+              me: me(),
+              bob: me({ id: "bob", name: "Bob", vote: "3" }),
+              cat: me({ id: "cat", name: "Cat" }),
+            },
+          }),
+        );
+      });
+      await user.click(screen.getByRole("button", { name: "Flip cards" }));
+      expect(screen.getByRole("group", { name: "Confirm flip" })).toHaveTextContent(
+        "Flip now? Cat and you haven't voted yet.",
+      );
+    });
+
     it("counts the people still thinking when there are more than three", async () => {
       expect.hasAssertions();
       const user = userEvent.setup();

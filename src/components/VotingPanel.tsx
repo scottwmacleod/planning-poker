@@ -1,5 +1,5 @@
 import type { ReactElement } from "react";
-import { useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 import { players, votedCount } from "../../lib/room";
 import type { ClientMessage, Deck, Participant, RoomState } from "../../lib/types";
@@ -20,11 +20,15 @@ const MAX_NAMED_THINKERS = 3;
 const CONFIRM_BOX =
   "flex flex-col items-center gap-space-3 rounded-2 border border-wip bg-wip-tint p-space-4 text-center";
 
-function stillThinking(names: string[]): string {
-  if (names.length > MAX_NAMED_THINKERS) return `${names.length} people haven't voted yet.`;
+function stillThinking(others: string[], includesYou: boolean): string {
+  const count = others.length + (includesYou ? 1 : 0);
+  if (count > MAX_NAMED_THINKERS) return `${count} people haven't voted yet.`;
+  const names = includesYou ? [...others, "you"] : others;
   const last = names.at(-1) ?? "";
   const listed = names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${last}` : last;
-  return `${listed} ${names.length === 1 ? "hasn't" : "haven't"} voted yet.`;
+  const verb = names.length === 1 && !includesYou ? "hasn't" : "haven't";
+  const sentence = `${listed} ${verb} voted yet.`;
+  return sentence.charAt(0).toUpperCase() + sentence.slice(1);
 }
 
 export function VotingPanel({ room, self, send }: VotingPanelProps): ReactElement {
@@ -32,18 +36,38 @@ export function VotingPanel({ room, self, send }: VotingPanelProps): ReactElemen
   const [confirmingFlip, setConfirmingFlip] = useState(false);
   const playerCount = players(room).length;
   const voted = votedCount(room);
-  const thinking =
-    room.phase === "voting"
-      ? players(room)
-          .filter((p) => p.vote === null)
-          .map((p) => p.name)
-      : [];
+  const thinking = room.phase === "voting" ? players(room).filter((p) => p.vote === null) : [];
+  const othersThinking = thinking.filter((p) => p.id !== self?.id).map((p) => p.name);
+  const youAreThinking = thinking.some((p) => p.id === self?.id);
+  const asking = confirmingFlip && thinking.length > 0;
+  const questionId = useId();
+  const keepWaitingButton = useRef<HTMLButtonElement>(null);
+  const flipButton = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (asking) keepWaitingButton.current?.focus();
+  }, [asking]);
+
+  function reveal() {
+    setConfirmingFlip(false);
+    send({ type: "reveal" });
+  }
+
+  function keepWaiting() {
+    setConfirmingFlip(false);
+    flipButton.current?.focus();
+  }
 
   function flip() {
-    if (thinking.length > 0) setConfirmingFlip(true);
+    if (voted === 0) return;
+    if (asking) reveal();
+    else if (thinking.length > 0) setConfirmingFlip(true);
     else send({ type: "reveal" });
   }
   useKey("f", flip);
+  useKey("escape", () => {
+    if (asking) keepWaiting();
+  });
 
   return (
     <>
@@ -116,23 +140,21 @@ export function VotingPanel({ room, self, send }: VotingPanelProps): ReactElemen
         </fieldset>
       )}
 
-      {confirmingFlip && thinking.length > 0 && (
+      {asking && (
         <fieldset className={CONFIRM_BOX}>
           <legend className="sr-only">Confirm flip</legend>
-          <p className="text-sm text-ink">Flip now? {stillThinking(thinking)}</p>
+          <p id={questionId} className="text-sm text-ink">
+            Flip now? {stillThinking(othersThinking, youAreThinking)}
+          </p>
           <div className="flex gap-space-2">
-            <Button
-              onClick={() => {
-                setConfirmingFlip(false);
-                send({ type: "reveal" });
-              }}
-            >
+            <Button aria-describedby={questionId} aria-keyshortcuts="F" onClick={reveal}>
               Flip anyway
             </Button>
             <Button
-              onClick={() => {
-                setConfirmingFlip(false);
-              }}
+              ref={keepWaitingButton}
+              aria-describedby={questionId}
+              aria-keyshortcuts="Escape"
+              onClick={keepWaiting}
             >
               Keep waiting
             </Button>
@@ -141,9 +163,11 @@ export function VotingPanel({ room, self, send }: VotingPanelProps): ReactElemen
       )}
 
       <Button
+        ref={flipButton}
         variant={voted > 0 ? "signal" : "outline"}
         size="md"
         className="press min-h-11"
+        disabled={voted === 0}
         aria-keyshortcuts="F"
         onClick={flip}
       >
