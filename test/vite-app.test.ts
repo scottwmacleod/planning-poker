@@ -41,6 +41,14 @@ describe("index.html", () => {
     expect(html).toMatch(/<body class="[^"]*bg-ground/);
     expect(html).toContain('<script type="module" src="/src/main.tsx"></script>');
   });
+
+  it("loads Vercel Analytics and Speed Insights as deferred scripts, outside the bundle", () => {
+    expect(html).toContain('<script defer src="/_vercel/insights/script.js"></script>');
+    expect(html).toContain('<script defer src="/_vercel/speed-insights/script.js"></script>');
+    const pkg = read("package.json");
+    expect(pkg).not.toContain('"@vercel/analytics"');
+    expect(pkg).not.toContain('"@vercel/speed-insights"');
+  });
 });
 
 const headersFor = (source: string) =>
