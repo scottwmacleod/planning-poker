@@ -30,10 +30,10 @@ describe("index.html", () => {
 
   it("sets both theme-color metas to the ground colours", () => {
     expect(html).toContain(
-      '<meta name="theme-color" content="#141A16" media="(prefers-color-scheme: dark)"',
+      '<meta name="theme-color" content="#0A0A0A" media="(prefers-color-scheme: dark)"',
     );
     expect(html).toContain(
-      '<meta name="theme-color" content="#EEF1EC" media="(prefers-color-scheme: light)"',
+      '<meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)"',
     );
   });
 
@@ -81,11 +81,12 @@ describe("Vercel config", () => {
 });
 
 describe("self-hosted fonts", () => {
-  it("loads Bricolage Grotesque, Figtree and Spline Sans Mono from @fontsource, not Google", () => {
+  it("loads the site's Hanken Grotesk and JetBrains Mono from its own files, not Google", () => {
     const css = read("src/index.css");
-    expect(css).toContain('url("@fontsource-variable/bricolage-grotesque/');
-    expect(css).toContain('url("@fontsource-variable/figtree/');
-    expect(css).toContain('url("@fontsource-variable/spline-sans-mono/');
+    expect(css).toContain('url("./fonts/hanken-grotesk-var.woff2")');
+    expect(css).toContain('url("./fonts/jetbrains-mono-var.woff2")');
+    expect(read("src/fonts/OFL-hanken-grotesk.txt")).toContain("SIL OPEN FONT LICENSE");
+    expect(read("src/fonts/OFL-jetbrains-mono.txt")).toContain("SIL OPEN FONT LICENSE");
     expect(read("index.html")).not.toContain("fonts.googleapis.com");
   });
 });

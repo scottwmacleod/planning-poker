@@ -1,5 +1,7 @@
 # The Rules sheet look
 
+Type and colour superseded by ADR-0014 on 2026-12-04.
+
 Recorded on 2026-12-01. Scott chose one shared design system for the three sm_ products, called Rules sheet. rollin's ADR-0026 has the same record.
 
 **Shared core.** Fonts, neutrals, type scale, spacing, corners, motion, focus, buttons, inputs and status colours are the same in rollin, planning-poker and scottmacleod.co. Each product keeps its own accent (planning-poker is violet), its layout and one signature element.
