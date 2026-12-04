@@ -5,9 +5,9 @@
   "license": "MIT",
   "scripts": {
     "prepare": "bun vendor/base/tooling/hooks/install.mjs",
-    "dev": "bun --bun x concurrently \"bun --bun x vite\" \"bun --bun x wrangler dev\"",
+    "dev": "bun --bun x concurrently \"bun --bun x vite\" \"bun x wrangler dev\"",
     "dev:app": "bun --bun x vite",
-    "dev:room-server": "bun --bun x wrangler dev",
+    "dev:room-server": "bun x wrangler dev",
     "build": "bun --bun x vite build",
     "preview": "bun --bun x vite preview",
     "check": "bun run typecheck && bun run lint && bun run test && bun run build",
