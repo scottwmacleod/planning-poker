@@ -44,6 +44,14 @@ on:
         description: Limit for all gzipped CSS in dist-dir, in kB. 0 reports without a limit.
         type: number
         default: 0
+      js-growth-kb:
+        description: Most a pull request may add to gzipped JS over main, in kB. 0 skips the check.
+        type: number
+        default: 0
+      css-growth-kb:
+        description: Most a pull request may add to gzipped CSS over main, in kB. 0 skips the check.
+        type: number
+        default: 0
       lighthouse:
         type: boolean
         default: true
@@ -226,16 +234,23 @@ jobs:
         env:
           JS_KB: ${{ inputs.js-kb }}
           CSS_KB: ${{ inputs.css-kb }}
+          JS_GROWTH_KB: ${{ inputs.js-growth-kb }}
+          CSS_GROWTH_KB: ${{ inputs.css-growth-kb }}
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number }}
         run: |
           before=$( [ -f .sm-size-main/size.json ] && cat .sm-size-main/size.json || echo '{}' )
           report=$(jq -rn --argjson now "$(cat size.json)" --argjson was "$before" \
-            --argjson js "$JS_KB" --argjson css "$CSS_KB" '
+            --argjson js "$JS_KB" --argjson css "$CSS_KB" \
+            --argjson jsg "$JS_GROWTH_KB" --argjson cssg "$CSS_GROWTH_KB" '
             def kb: . / 1024 * 10 | round / 10;
-            def row(g; lim):
-              "| \(g | ascii_upcase) | \(if $was[g] then ($was[g] | kb | tostring) + " kB" else "–" end) | \($now[g] | kb) kB | \(if lim > 0 then (lim | tostring) + " kB" else "none" end) | \(if lim > 0 and ($now[g] | kb) > lim then "✗ over" else "✓" end) |";
-            "<!-- sm-size -->\n### Bundle size (gzipped)\n\n| Group | Before (main) | After | Limit | |\n| --- | --- | --- | --- | --- |\n\(row("js"; $js))\n\(row("css"; $css))"')
+            def change(g): if $was[g] then (($now[g] - $was[g]) | kb) else null end;
+            def signed: if . > 0 then "+\(.)" else tostring end;
+            def limit(lim; grow): [if lim > 0 then "\(lim) kB" else empty end, if grow > 0 then "+\(grow) kB over main" else empty end] | if length > 0 then join(", ") else "none" end;
+            def ok(g; lim; grow): (lim == 0 or ($now[g] | kb) <= lim) and (grow == 0 or change(g) == null or change(g) <= grow);
+            def row(g; lim; grow):
+              "| \(g | ascii_upcase) | \(if $was[g] then ($was[g] | kb | tostring) + " kB" else "–" end) | \($now[g] | kb) kB | \(change(g) | if . == null then "–" else (signed + " kB") end) | \(limit(lim; grow)) | \(if ok(g; lim; grow) then "✓" else "✗ over" end) |";
+            "<!-- sm-size -->\n### Bundle size (gzipped)\n\n| Group | Before (main) | After | Change | Limit | |\n| --- | --- | --- | --- | --- | --- |\n\(row("js"; $js; $jsg))\n\(row("css"; $css; $cssg))"')
           echo "$report" | tee -a "$GITHUB_STEP_SUMMARY"
           if [ -n "$PR" ]; then
             id=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR/comments" \
@@ -248,10 +263,16 @@ jobs:
           fi
           fail=0
           for g in js css; do
-            if [ "$g" = js ]; then lim=$JS_KB; else lim=$CSS_KB; fi
+            if [ "$g" = js ]; then lim=$JS_KB; grow=$JS_GROWTH_KB; else lim=$CSS_KB; grow=$CSS_GROWTH_KB; fi
             now=$(jq -r --arg g "$g" '.[$g] / 1024 * 10 | round / 10' size.json)
             if [ "$lim" != 0 ] && awk "BEGIN{exit !($now > $lim)}"; then
               echo "::error title=Bundle over budget::Gzipped ${g^^} is ${now} kB, over its ${lim} kB limit."
+              fail=1
+            fi
+            change=$(jq -rn --argjson now "$(cat size.json)" --argjson was "$before" --arg g "$g" \
+              'if $was[$g] then (($now[$g] - $was[$g]) / 1024 * 10 | round / 10) else "" end')
+            if [ "$grow" != 0 ] && [ -n "$change" ] && awk "BEGIN{exit !($change > $grow)}"; then
+              echo "::error title=Bundle grew too much::Gzipped ${g^^} grew ${change} kB over main, more than the ${grow} kB allowed."
               fail=1
             fi
           done
