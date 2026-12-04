@@ -4,6 +4,8 @@ import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
+import packageJson from "../package.json" with { type: "json" };
+
 const root = path.resolve(__dirname, "..");
 const read = (file: string) => readFileSync(path.join(root, file), "utf8");
 const pkg = JSON.parse(read("package.json"));
@@ -47,5 +49,11 @@ describe("scripts", () => {
     for (const [name, script] of Object.entries<string>(pkg.scripts)) {
       expect(script, name).not.toMatch(/\b(npm|npx|node)\b/);
     }
+  });
+
+  it("run the local room server on Node, because wrangler dev under Bun answers every request with 503", () => {
+    const { scripts } = packageJson;
+    expect(scripts["dev:room-server"]).toBe("bun x wrangler dev");
+    expect(scripts.dev).toContain('"bun x wrangler dev"');
   });
 });
