@@ -14,8 +14,12 @@
         ]
       }
     ],
-    "react/jsx-filename-extension": ["error", { "extensions": [".tsx"] }],
-    "eslint/no-duplicate-imports": ["error", { "allowSeparateTypeImports": true }],
+    "react/jsx-filename-extension": [
+      "error",
+      {
+        "extensions": [".tsx"]
+      }
+    ],
     "shadcn/no-unknown-classes": "error",
     "shadcn/no-raw-colors": "error",
     "shadcn/no-arbitrary-values": "error",
