@@ -47,7 +47,7 @@ The UI skills, agent-browser and prune-tests live in `.claude/skills/`, with ver
 
 ### shadcn MCP
 
-`.mcp.json` runs the shadcn MCP (pinned in its args), so Claude can search the shadcn registry and read its components and examples as a reference. The UI is built on UI SDK, and there is no `components.json`: never run the MCP's init or add commands. Searches need the registry named, as in `registries: ["@shadcn"]`. Bump the pin by hand when a newer shadcn is wanted.
+`.mcp.json` runs the shadcn MCP (pinned in its args), so Claude can search the shadcn registry and read its components and examples as a reference. The UI is shadcn/ui on its UI SDK base (ADR-0015): `components.json` records the `ui-sdk-nova` style, and `src/components/ui/` holds the components, with `cva` variants on the `--sm-*` tokens. A new component comes from shadcn's ui-sdk base (`shadcn add`, or in a cloud session, where `ui.shadcn.com` is blocked, copied from `apps/v4/registry/bases/ui-sdk/ui/` in `shadcn-ui/ui`), restyled with the product's own tokens. Never run the MCP's init command. Searches need the registry named, as in `registries: ["@shadcn"]`. Bump the pin by hand when a newer shadcn is wanted.
 
 ### Implement loop
 
