@@ -13,7 +13,29 @@
     <title>planning-poker</title>
   </head>
   <body class="min-h-full bg-ground antialiased">
-    <div id="root"></div>
+    <div id="root">
+      <div class="flex min-h-dvh flex-col bg-ground text-ink">
+        <main
+          class="flex flex-1 flex-col items-center justify-center gap-space-7 p-space-6"
+          aria-busy="true"
+        >
+          <div class="text-center">
+            <h1 class="mb-space-2 text-4xl">
+              <span class="sm-mark"
+                >planning-poker<span class="sm-cursor loading-cursor" aria-hidden="true"></span
+              ></span>
+            </h1>
+            <p class="text-ink-muted">Estimate together, in real time</p>
+          </div>
+          <div class="flex h-78.5 w-full max-w-sm flex-col items-center gap-space-5 pt-space-5">
+            <p class="m-0 text-sm text-ink-muted" role="status">Loading planning-poker…</p>
+            <div class="h-3 w-2/3 rounded-full bg-line"></div>
+            <div class="h-3 w-1/2 rounded-full bg-line"></div>
+          </div>
+        </main>
+        <div class="h-23"></div>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
     <script defer src="/_vercel/insights/script.js"></script>
     <script defer src="/_vercel/speed-insights/script.js"></script>

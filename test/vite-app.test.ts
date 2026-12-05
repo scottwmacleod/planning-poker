@@ -51,6 +51,36 @@ describe("index.html", () => {
   });
 });
 
+describe("the loading screen in index.html", () => {
+  const html = read("index.html");
+  const start = html.indexOf('<div id="root">');
+  const screen = html.slice(start, html.indexOf('<script type="module"'));
+
+  it("sits inside #root, so React replaces it on mount", () => {
+    expect(start).toBeGreaterThan(-1);
+    expect(screen).toContain("</main>");
+  });
+
+  it("tells assistive tech the page is busy loading", () => {
+    expect(screen).toMatch(/<main\s[^>]*aria-busy="true"/u);
+    expect(screen).toMatch(/<p [^>]*role="status"[^>]*>Loading planning-poker…<\/p>/u);
+  });
+
+  it("offers nothing to tap or type into before the app is ready", () => {
+    expect(screen).not.toMatch(
+      /<(?<control>a|button|input|select|textarea)[\s>]|tabindex=|role="button"/u,
+    );
+  });
+
+  it("shows the same heading and tagline as the home page", () => {
+    expect(screen).toContain('<h1 class="mb-space-2 text-4xl">');
+    expect(screen).toMatch(
+      /<span class="sm-mark"\s*>planning-poker<span class="sm-cursor loading-cursor"/u,
+    );
+    expect(screen).toContain('<p class="text-ink-muted">Estimate together, in real time</p>');
+  });
+});
+
 const headersFor = (source: string) =>
   vercel.headers.find((rule) => rule.source === source)?.headers ?? [];
 
