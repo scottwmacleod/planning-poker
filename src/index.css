@@ -54,6 +54,11 @@ body {
     transform: scaleX(1);
   }
 }
+@keyframes loading-blink {
+  50% {
+    opacity: 0;
+  }
+}
 @keyframes notice-out {
   to {
     opacity: 0;
@@ -94,5 +99,8 @@ body {
   }
   .press:active:not(:disabled) {
     transform: scale(0.97);
+  }
+  .loading-cursor {
+    animation: loading-blink 1s steps(1) infinite;
   }
 }
