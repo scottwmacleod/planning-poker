@@ -28,6 +28,20 @@ describe("index.html", () => {
     expect(html).toContain('<link rel="apple-touch-icon" href="/apple-touch-icon.png"');
   });
 
+  it("gives shared links a title, a description and a full-size image", () => {
+    for (const tag of [
+      '<meta property="og:title" content="planning-poker · Estimate together, in real time" />',
+      '<meta property="og:url" content="https://planning-poker.scottmacleod.co/" />',
+      '<meta property="og:image" content="https://planning-poker.scottmacleod.co/og-image.png" />',
+      '<meta property="og:image:width" content="1200" />',
+      '<meta property="og:image:height" content="630" />',
+      '<meta name="twitter:card" content="summary_large_image" />',
+    ]) {
+      expect(html).toContain(tag);
+    }
+    expect(read("public/og-image.png").slice(1, 4)).toBe("PNG");
+  });
+
   it("sets both theme-color metas to the ground colours", () => {
     expect(html).toContain(
       '<meta name="theme-color" content="#0A0A0A" media="(prefers-color-scheme: dark)"',
