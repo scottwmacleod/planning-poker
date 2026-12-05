@@ -36,6 +36,29 @@ describe("restoreRound", () => {
     expect(applyMessage(room, "a", restore)).toBe(room);
   });
 
+  it("still brings the round back when two people start a new round at once", () => {
+    const room = play(
+      ...revealedRound,
+      ["a", { type: "newRound" }],
+      ["b", { type: "newRound" }],
+      ["b", restore],
+    );
+    expect(room.phase).toBe("revealed");
+    expect(room.participants.a?.vote).toBe("5");
+    expect(room.participants.b?.vote).toBe("8");
+  });
+
+  it("never reveals votes that were cast but not yet flipped", () => {
+    const room = play(
+      ["a", join("Alice")],
+      ["b", join("Bob")],
+      ["a", vote("5")],
+      ["b", { type: "newRound" }],
+    );
+    expect(applyMessage(room, "b", restore).phase).toBe("voting");
+    expect(room.participants.a?.vote).toBe("5");
+  });
+
   it("does nothing when there's no round to bring back", () => {
     const room = play(["a", join("Alice")]);
     expect(applyMessage(room, "a", restore)).toBe(room);

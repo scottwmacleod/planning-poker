@@ -119,6 +119,7 @@ export function applyMessage(
       return room.phase === "revealed" ? room : { ...room, phase: "revealed" };
     }
     case "newRound": {
+      if (room.phase !== "revealed") return room;
       return startRound(room, room.deck, votesOf(room));
     }
     case "restoreRound": {

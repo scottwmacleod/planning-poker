@@ -178,9 +178,19 @@ describe("reveal", () => {
 
 describe("newRound", () => {
   it("clears every vote and goes back to voting", () => {
-    const room = play(["a", join("Alice")], ["a", vote("5")], ["a", { type: "newRound" }]);
+    const room = play(
+      ["a", join("Alice")],
+      ["a", vote("5")],
+      ["a", { type: "reveal" }],
+      ["a", { type: "newRound" }],
+    );
     expect(room.phase).toBe("voting");
     expect(room.participants.a?.vote).toBeNull();
+  });
+
+  it("ignores a new round that arrives before the reveal", () => {
+    const room = play(["a", join("Alice")], ["b", join("Bob")], ["a", vote("5")]);
+    expect(applyMessage(room, "b", { type: "newRound" })).toBe(room);
   });
 });
 
