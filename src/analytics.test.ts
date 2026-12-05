@@ -4,15 +4,19 @@ import type { Participant, RoomState } from "../lib/types";
 import {
   beforeSend,
   scrubRoomIds,
+  startAnalytics,
   trackRoomCreated,
   trackRoomJoined,
   trackSent,
 } from "./analytics";
 
-const { capture } = vi.hoisted(() => ({ capture: vi.fn() }));
+const { capture, startPostHog } = vi.hoisted(() => ({
+  capture: vi.fn(),
+  startPostHog: vi.fn<(config: { options: Record<string, unknown> }) => void>(),
+}));
 vi.mock("../vendor/base/tooling/analytics/sm-posthog.js", () => ({
   capture,
-  startPostHog: vi.fn(),
+  startPostHog,
 }));
 
 beforeEach(() => capture.mockClear());
@@ -181,5 +185,12 @@ describe("beforeSend", () => {
 
   it("passes a dropped event through", () => {
     expect(beforeSend(null)).toBeNull();
+  });
+});
+
+describe("starting analytics", () => {
+  it("turns off PostHog surveys, so their script is never fetched", () => {
+    startAnalytics();
+    expect(startPostHog.mock.lastCall?.[0].options.disable_surveys).toBe(true);
   });
 });

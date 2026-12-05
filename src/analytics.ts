@@ -34,6 +34,7 @@ export function startAnalytics() {
       mask_all_text: true,
       session_recording: { maskAllInputs: true, maskTextSelector: "*" },
       before_send: beforeSend,
+      disable_surveys: true,
     },
   });
 }
