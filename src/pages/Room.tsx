@@ -168,7 +168,7 @@ function waitingScreen({
           This room is full. Try again later, or start a new room.
         </output>
         <Button
-          variant="signal"
+          variant="primary"
           size="md"
           onClick={() => {
             navigate("/");
@@ -185,7 +185,7 @@ function waitingScreen({
         <output className="max-w-sm text-center text-ink-muted">
           Can’t reach this room. Check your connection or VPN, then try again.
         </output>
-        <Button variant="signal" size="md" onClick={retry}>
+        <Button variant="primary" size="md" onClick={retry}>
           Try again
         </Button>
       </main>
@@ -280,7 +280,7 @@ export default function RoomPage({ id }: { id: string }) {
           />
           <Button
             type="submit"
-            variant="signal"
+            variant="primary"
             size="md"
             disabled={!nameInput.trim()}
             className="w-full"

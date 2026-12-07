@@ -164,7 +164,7 @@ export function VotingPanel({ room, self, send }: VotingPanelProps): ReactElemen
 
       <Button
         ref={flipButton}
-        variant={voted > 0 ? "signal" : "outline"}
+        variant={voted > 0 ? "primary" : "outline"}
         size="md"
         className="press min-h-11"
         disabled={voted === 0}

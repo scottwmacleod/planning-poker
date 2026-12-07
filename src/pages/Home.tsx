@@ -54,7 +54,7 @@ export default function Home() {
 
         <div className="flex w-full max-w-sm flex-col gap-space-5">
           <Button
-            variant="signal"
+            variant="primary"
             size="lg"
             onClick={createRoom}
             onPointerEnter={prefetchRoom}
@@ -84,7 +84,13 @@ export default function Home() {
               autoComplete="off"
               enterKeyHint="go"
             />
-            <Button type="submit" variant="signal" size="md" disabled={!canJoin} className="w-full">
+            <Button
+              type="submit"
+              variant="primary"
+              size="md"
+              disabled={!canJoin}
+              className="w-full"
+            >
               Join room
             </Button>
           </form>
