@@ -4,11 +4,11 @@
 @import "../vendor/base/sm-tailwind.css";
 
 @font-face {
-  font-family: "Hanken Grotesk";
+  font-family: "Space Grotesk";
   font-style: normal;
   font-display: swap;
-  font-weight: 400 800;
-  src: url("./fonts/hanken-grotesk-var.woff2") format("woff2");
+  font-weight: 300 700;
+  src: url("./fonts/space-grotesk-var.woff2") format("woff2");
 }
 
 @font-face {

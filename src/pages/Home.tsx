@@ -46,7 +46,7 @@ export default function Home() {
           <h1 className="mb-space-2 text-4xl">
             <span className="sm-mark">
               planning-poker
-              <span className="sm-cursor" aria-hidden="true" />
+              <span className="sm-cursor sm-cursor-r" aria-hidden="true" />
             </span>
           </h1>
           <p className="text-ink-muted">Estimate together, in real time</p>
