@@ -258,7 +258,7 @@ export default function RoomPage({ id }: { id: string }) {
   if (!name) {
     return (
       <main className="flex min-h-dvh flex-col items-center justify-center gap-8 bg-ground p-6 text-ink">
-        <h1 className="text-2xl font-extrabold">
+        <h1 className="text-2xl font-bold">
           Join room <span className="text-ink-muted">{id}</span>
         </h1>
         <form onSubmit={handleJoin} className="flex flex-col gap-space-4 w-full max-w-sm">
@@ -320,7 +320,7 @@ export default function RoomPage({ id }: { id: string }) {
               className="sm-mark focus-ring"
             >
               planning-poker
-              <span className="sm-cursor" aria-hidden="true" />
+              <span className="sm-cursor sm-cursor-r" aria-hidden="true" />
             </a>
           </h1>
           <span className="hidden font-mono text-sm text-ink-muted sm:inline">{id}</span>

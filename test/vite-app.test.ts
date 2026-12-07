@@ -128,11 +128,11 @@ describe("Vercel config", () => {
 });
 
 describe("self-hosted fonts", () => {
-  it("loads the site's Hanken Grotesk and JetBrains Mono from its own files, not Google", () => {
+  it("loads the site's Space Grotesk and JetBrains Mono from its own files, not Google", () => {
     const css = read("src/index.css");
-    expect(css).toContain('url("./fonts/hanken-grotesk-var.woff2")');
+    expect(css).toContain('url("./fonts/space-grotesk-var.woff2")');
     expect(css).toContain('url("./fonts/jetbrains-mono-var.woff2")');
-    expect(read("src/fonts/OFL-hanken-grotesk.txt")).toContain("SIL OPEN FONT LICENSE");
+    expect(read("src/fonts/OFL-space-grotesk.txt")).toContain("SIL OPEN FONT LICENSE");
     expect(read("src/fonts/OFL-jetbrains-mono.txt")).toContain("SIL OPEN FONT LICENSE");
     expect(read("index.html")).not.toContain("fonts.googleapis.com");
   });
