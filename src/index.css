@@ -38,6 +38,12 @@ body {
   outline-offset: 2px;
 }
 
+button,
+[role="button"] {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
 @keyframes deal-in {
   from {
     visibility: hidden;
