@@ -10,8 +10,8 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        signal:
-          "press min-h-11 border-signal-ink bg-signal font-semibold text-on-signal enabled:hover:bg-signal-hover disabled:border-control-line disabled:bg-transparent disabled:text-ink-muted",
+        primary:
+          "press min-h-11 border-ink bg-ink font-semibold text-ground enabled:hover:bg-ink/85 disabled:border-control-line disabled:bg-transparent disabled:text-ink-muted",
         outline:
           "border-control-line text-ink enabled:hover:border-ink enabled:hover:bg-surface-hover disabled:text-ink-muted",
       },

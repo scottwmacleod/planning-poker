@@ -751,12 +751,12 @@ describe("RoomPage", () => {
     it("keeps flip cards quiet until someone votes, then makes it the main button", async () => {
       expect.hasAssertions();
       await renderInRoom(state({ participants: { me: me() } }));
-      expect(screen.getByRole("button", { name: "Flip cards" })).not.toHaveClass("bg-signal");
+      expect(screen.getByRole("button", { name: "Flip cards" })).not.toHaveClass("bg-ink");
 
       act(() => {
         socket().receive(state({ participants: { me: me({ vote: "5" }) } }));
       });
-      expect(screen.getByRole("button", { name: "Flip cards" })).toHaveClass("bg-signal");
+      expect(screen.getByRole("button", { name: "Flip cards" })).toHaveClass("bg-ink");
     });
 
     it("changes the deck straight away when nobody has voted", async () => {

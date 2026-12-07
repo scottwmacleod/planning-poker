@@ -158,7 +158,7 @@ describe("VoteResults", () => {
     const onNewRound = vi.fn();
     renderResults({ a: player("a", "5") }, { onNewRound });
     const button = screen.getByRole("button", { name: "New round" });
-    expect(button).toHaveClass("bg-signal", "text-on-signal");
+    expect(button).toHaveClass("bg-ink", "text-ground");
     await userEvent.click(button);
     expect(onNewRound).toHaveBeenCalledOnce();
   });

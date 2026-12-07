@@ -18,7 +18,7 @@ describe("Button", () => {
   it("is a 6px rounded rectangle with the focus ring and sans type in every variant", () => {
     render(
       <>
-        <Button variant="signal">a</Button>
+        <Button variant="primary">a</Button>
         <Button variant="outline">b</Button>
       </>,
     );
@@ -31,20 +31,15 @@ describe("Button", () => {
     }
   });
 
-  it("signal buttons take the accent, darken to signal-hover, press down and lose the accent when disabled", () => {
+  it("primary buttons are ink like the site, lighten on hover, press down and lose the fill when disabled", () => {
     render(
-      <Button variant="signal" disabled>
+      <Button variant="primary" disabled>
         join room
       </Button>,
     );
     const btn = screen.getByRole("button", { name: "join room" });
-    expect(btn).toHaveClass(
-      "bg-signal",
-      "text-on-signal",
-      "press",
-      "enabled:hover:bg-signal-hover",
-    );
-    expect(btn.className).not.toMatch(/hover:bg-signal-ink|hover:text-ground/);
+    expect(btn).toHaveClass("bg-ink", "text-ground", "press", "enabled:hover:bg-ink/85");
+    expect(btn.className).not.toMatch(/bg-signal/);
     expect(btn).toHaveClass(
       "disabled:border-control-line",
       "disabled:bg-transparent",
@@ -54,8 +49,8 @@ describe("Button", () => {
     expect(btn).toBeDisabled();
   });
 
-  it("signal buttons are at least 44px tall", () => {
-    render(<Button variant="signal">create room</Button>);
+  it("primary buttons are at least 44px tall", () => {
+    render(<Button variant="primary">create room</Button>);
     expect(screen.getByRole("button", { name: "create room" })).toHaveClass("min-h-11");
   });
 
@@ -123,12 +118,12 @@ describe("Button", () => {
       state.disabled ? "opacity-50" : "w-full",
     );
     render(
-      <Button variant="signal" disabled className={className}>
+      <Button variant="primary" disabled className={className}>
         join room
       </Button>,
     );
     const btn = screen.getByRole("button", { name: "join room" });
-    expect(btn).toHaveClass("rounded-1", "bg-signal", "px-3", "opacity-50");
+    expect(btn).toHaveClass("rounded-1", "bg-ink", "px-3", "opacity-50");
     expect(btn).not.toHaveClass("w-full");
     expect(btn.className).not.toMatch(/=>|state/);
     expect(className).toHaveBeenCalledWith(expect.objectContaining({ disabled: true }));

@@ -48,11 +48,11 @@ describe("Home page", () => {
     expect(screen.getByRole("button", { name: "Create room" })).toHaveClass("press");
   });
 
-  it('creates a room from the lime "create room" button', async () => {
+  it('creates a room from the primary "create room" button', async () => {
     render(<Home />);
     const btn = screen.getByRole("button", { name: "Create room" });
     expect(btn).toHaveTextContent("Create room →");
-    expect(btn).toHaveClass("bg-signal", "text-on-signal");
+    expect(btn).toHaveClass("bg-ink", "text-ground");
     await userEvent.click(btn);
     await vi.waitFor(() => expect(push).toHaveBeenCalledWith("/room/newroom1"));
   });
@@ -64,12 +64,12 @@ describe("Home page", () => {
     expect(join).toHaveClass("disabled:bg-transparent", "disabled:border-control-line");
   });
 
-  it("turns join room lime and enabled once an ID is typed, then joins", async () => {
+  it("turns join room primary and enabled once an ID is typed, then joins", async () => {
     render(<Home />);
     await userEvent.type(screen.getByLabelText("Room id"), " abc123 ");
     const join = screen.getByRole("button", { name: "Join room" });
     expect(join).toBeEnabled();
-    expect(join).toHaveClass("bg-signal", "text-on-signal");
+    expect(join).toHaveClass("bg-ink", "text-ground");
     await userEvent.click(join);
     await vi.waitFor(() => expect(push).toHaveBeenCalledWith("/room/abc123"));
   });

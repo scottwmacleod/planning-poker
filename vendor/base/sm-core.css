@@ -5,22 +5,22 @@
   color-scheme: dark;
   --sm-ground: #0A0A0A;
   --sm-dot: #0A0A0A;
-  --sm-surface: #141414;
-  --sm-surface-hover: #1F1F1F;
-  --sm-surface-sunken: #111111;
-  --sm-code-bg: #1F1F1F;
-  --sm-line: #262626;
+  --sm-surface: #0A0A0A;
+  --sm-surface-hover: #141414;
+  --sm-surface-sunken: #141414;
+  --sm-code-bg: #141414;
+  --sm-line: #1F1F1F;
   --sm-line-strong: #3D3D3D;
   --sm-control-line: #737373;
-  --sm-piece: #F2F2F2;
+  --sm-piece: #6B6B6B;
   --sm-ink: #F2F2F2;
-  --sm-ink-body: #D9D9D9;
+  --sm-ink-body: #F2F2F2;
   --sm-ink-muted: #A3A3A3;
-  --sm-signal: #F2A05B;
-  --sm-signal-hover: #F5B47C;
+  --sm-signal: #FF7A5C;
+  --sm-signal-hover: #FF9A82;
   --sm-on-signal: #0A0A0A;
-  --sm-signal-ink: #F2A05B;
-  --sm-signal-tint: #2B1A0C;
+  --sm-signal-ink: #FF7A5C;
+  --sm-signal-tint: #2C1A16;
   --sm-wip: #A3A3A3;
   --sm-wip-tint: #1F1F1F;
   --sm-danger: #FF8F8A;
@@ -33,21 +33,21 @@
     --sm-ground: #FFFFFF;
     --sm-dot: #FFFFFF;
     --sm-surface: #FFFFFF;
-    --sm-surface-hover: #F2F2F2;
-    --sm-surface-sunken: #F6F6F6;
-    --sm-code-bg: #F2F2F2;
-    --sm-line: #E6E6E6;
+    --sm-surface-hover: #F5F5F5;
+    --sm-surface-sunken: #F5F5F5;
+    --sm-code-bg: #F5F5F5;
+    --sm-line: #EBEBEB;
     --sm-line-strong: #C9C9C9;
     --sm-control-line: #8A8A8A;
-    --sm-piece: #0A0A0A;
+    --sm-piece: #8F8F8F;
     --sm-ink: #0A0A0A;
-    --sm-ink-body: #1F1F1F;
-    --sm-ink-muted: #5C5C5C;
-    --sm-signal: #A84E09;
-    --sm-signal-hover: #8F4207;
+    --sm-ink-body: #0A0A0A;
+    --sm-ink-muted: #5E5E5E;
+    --sm-signal: #D2381C;
+    --sm-signal-hover: #B32F17;
     --sm-on-signal: #FFFFFF;
-    --sm-signal-ink: #A84E09;
-    --sm-signal-tint: #FCEFE2;
+    --sm-signal-ink: #BA3119;
+    --sm-signal-tint: #FBEBE8;
     --sm-wip: #5C5C5C;
     --sm-wip-tint: #F2F2F2;
     --sm-danger: #A82424;
@@ -60,21 +60,21 @@
   --sm-ground: #FFFFFF;
   --sm-dot: #FFFFFF;
   --sm-surface: #FFFFFF;
-  --sm-surface-hover: #F2F2F2;
-  --sm-surface-sunken: #F6F6F6;
-  --sm-code-bg: #F2F2F2;
-  --sm-line: #E6E6E6;
+  --sm-surface-hover: #F5F5F5;
+  --sm-surface-sunken: #F5F5F5;
+  --sm-code-bg: #F5F5F5;
+  --sm-line: #EBEBEB;
   --sm-line-strong: #C9C9C9;
   --sm-control-line: #8A8A8A;
-  --sm-piece: #0A0A0A;
+  --sm-piece: #8F8F8F;
   --sm-ink: #0A0A0A;
-  --sm-ink-body: #1F1F1F;
-  --sm-ink-muted: #5C5C5C;
-  --sm-signal: #A84E09;
-  --sm-signal-hover: #8F4207;
+  --sm-ink-body: #0A0A0A;
+  --sm-ink-muted: #5E5E5E;
+  --sm-signal: #D2381C;
+  --sm-signal-hover: #B32F17;
   --sm-on-signal: #FFFFFF;
-  --sm-signal-ink: #A84E09;
-  --sm-signal-tint: #FCEFE2;
+  --sm-signal-ink: #BA3119;
+  --sm-signal-tint: #FBEBE8;
   --sm-wip: #5C5C5C;
   --sm-wip-tint: #F2F2F2;
   --sm-danger: #A82424;
@@ -101,7 +101,7 @@
 
 :root {
   --sm-font-display: "Space Grotesk", "Space Grotesk Fallback", ui-sans-serif, system-ui, sans-serif;
-  --sm-font-sans: "Space Grotesk", "Space Grotesk Fallback", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --sm-font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --sm-font-mono: "JetBrains Mono", "JetBrains Mono Fallback", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   --sm-space-1: 4px;
   --sm-space-2: 8px;
@@ -112,7 +112,7 @@
   --sm-space-7: 48px;
   --sm-space-8: 72px;
   --sm-radius-0: 0px;
-  --sm-radius-1: 6px;
+  --sm-radius-1: 8px;
   --sm-radius-piece: 12px;
   --sm-radius-2: 14px;
   --sm-radius-pill: 999px;
@@ -155,7 +155,7 @@
 }
 
 @media (prefers-contrast: more) {
-  :root { --sm-ink-muted: var(--sm-ink); --sm-line: var(--sm-control-line); --sm-line-strong: var(--sm-control-line); }
+  :root { --sm-ink-muted: #5E5E5E; --sm-line: #EBEBEB; --sm-line-strong: var(--sm-control-line); }
 }
 
 @media print {
@@ -164,21 +164,21 @@
     --sm-ground: #FFFFFF;
     --sm-dot: #FFFFFF;
     --sm-surface: #FFFFFF;
-    --sm-surface-hover: #F2F2F2;
-    --sm-surface-sunken: #F6F6F6;
-    --sm-code-bg: #F2F2F2;
-    --sm-line: #E6E6E6;
+    --sm-surface-hover: #F5F5F5;
+    --sm-surface-sunken: #F5F5F5;
+    --sm-code-bg: #F5F5F5;
+    --sm-line: #EBEBEB;
     --sm-line-strong: #C9C9C9;
     --sm-control-line: #8A8A8A;
-    --sm-piece: #0A0A0A;
+    --sm-piece: #8F8F8F;
     --sm-ink: #0A0A0A;
-    --sm-ink-body: #1F1F1F;
-    --sm-ink-muted: #5C5C5C;
-    --sm-signal: #A84E09;
-    --sm-signal-hover: #8F4207;
+    --sm-ink-body: #0A0A0A;
+    --sm-ink-muted: #5E5E5E;
+    --sm-signal: #D2381C;
+    --sm-signal-hover: #B32F17;
     --sm-on-signal: #FFFFFF;
-    --sm-signal-ink: #A84E09;
-    --sm-signal-tint: #FCEFE2;
+    --sm-signal-ink: #BA3119;
+    --sm-signal-tint: #FBEBE8;
     --sm-wip: #5C5C5C;
     --sm-wip-tint: #F2F2F2;
     --sm-danger: #A82424;
