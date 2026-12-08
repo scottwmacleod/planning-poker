@@ -66,5 +66,18 @@
       "Bash(bunx wrangler deploy)",
       "Bash(bunx wrangler deploy --env*)"
     ]
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/check-edit.sh"
+          }
+        ]
+      }
+    ]
   }
 }
