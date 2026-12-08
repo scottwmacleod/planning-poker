@@ -2,6 +2,7 @@
 @import "tailwindcss";
 @import "../vendor/base/sm-core.css" layer(components);
 @import "../vendor/base/sm-tailwind.css";
+@source not "../.claude";
 
 @font-face {
   font-family: "Space Grotesk";
