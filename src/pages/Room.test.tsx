@@ -214,6 +214,23 @@ describe("RoomPage", () => {
       expect(screen.queryByText("Connecting…")).not.toBeInTheDocument();
       expect(screen.getByText("abc123")).toBeInTheDocument();
     });
+
+    it("keeps showing connecting… until the room's state includes you, so the header doesn't jump", () => {
+      localStorage.setItem("poker-name", "Alice");
+      render(<RoomPage id="abc123" />);
+
+      act(() => {
+        socket().open();
+        socket().receive(state({ participants: {} }));
+      });
+      expect(screen.getByRole("status")).toHaveTextContent("Connecting…");
+
+      act(() => {
+        socket().receive(state());
+      });
+      expect(screen.queryByText("Connecting…")).not.toBeInTheDocument();
+      expect(screen.getByRole("button", { name: /edit your name/iu })).toBeInTheDocument();
+    });
   });
 
   describe("renaming", () => {
