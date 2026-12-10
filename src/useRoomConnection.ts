@@ -74,7 +74,7 @@ function openRoomSocket(id: string, events: SocketEvents): PartySocket {
 
   socket.addEventListener("message", (e: MessageEvent<string>) => {
     const data = parseFrame(e.data);
-    if (!isStateMessage(data)) return;
+    if (!isStateMessage(data) || !(socket.id in data.participants)) return;
     events.onState({
       participants: data.participants,
       phase: data.phase,
