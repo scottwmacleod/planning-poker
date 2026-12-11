@@ -65,7 +65,7 @@ export default function CardDeck({
               value={val}
               className={`focus-ring press relative w-12 h-18 sm:w-16 sm:h-24 sm-piece font-mono font-semibold tabular-nums text-lg sm:text-(length:--poker-text-card) select-none touch-manipulation data-disabled:opacity-40 data-disabled:cursor-not-allowed ${
                 isSelected
-                  ? "border-2 border-signal-ink bg-signal-tint text-signal-ink"
+                  ? "border-signal-ink inset-ring inset-ring-signal-ink bg-signal-tint text-signal-ink"
                   : "text-ink hover:bg-surface-hover"
               }`}
             >

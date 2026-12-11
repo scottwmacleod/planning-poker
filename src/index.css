@@ -47,10 +47,8 @@ button,
 
 @keyframes deal-in {
   from {
-    visibility: hidden;
-  }
-  to {
-    visibility: visible;
+    opacity: 0;
+    translate: 0 4px;
   }
 }
 @keyframes bar-grow {
@@ -64,6 +62,12 @@ button,
 @keyframes loading-blink {
   50% {
     opacity: 0;
+  }
+}
+@keyframes notice-in {
+  from {
+    opacity: 0;
+    translate: 0 -4px;
   }
 }
 @keyframes notice-out {
@@ -86,8 +90,8 @@ button,
     animation-timing-function: var(--sm-ease-out);
   }
   .deal-in {
-    animation: deal-in 0s linear backwards;
-    animation-delay: min(calc(var(--i, 0) * 40ms), 300ms);
+    animation: deal-in 150ms var(--sm-ease-out) backwards;
+    animation-delay: min(calc(pow(var(--i, 0), 0.8) * 45ms), 300ms);
   }
   .bar-grow {
     transform-origin: left;
@@ -95,11 +99,13 @@ button,
     animation-delay: min(calc(var(--n, 0) * 40ms), 400ms);
   }
   .notice-out {
-    animation: notice-out 300ms var(--sm-ease-out) calc(var(--notice-ms) - 300ms) forwards;
+    animation:
+      notice-in 150ms var(--sm-ease-out),
+      notice-out 300ms var(--sm-ease-out) calc(var(--notice-ms) - 300ms) forwards;
   }
   .press {
     transition:
-      transform 160ms var(--sm-ease-out),
+      transform var(--sm-duration-press) var(--sm-ease-out),
       background-color 120ms var(--sm-ease-out),
       border-color 120ms var(--sm-ease-out),
       color 120ms var(--sm-ease-out);

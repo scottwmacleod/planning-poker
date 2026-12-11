@@ -13,14 +13,30 @@ describe("motion styles in index.css", () => {
     expect(css).toContain("var(--sm-ease-out)");
   });
 
-  it("gives .press a 160ms scale-down on :active", () => {
+  it("gives .press a scale-down on :active at the base copy's press speed, shared with rollin and the site", () => {
     expect(css).toMatch(/\.press:active:not\(:disabled\)\s*{[^}]*transform:\s*scale\(0\.97\)/);
-    expect(css).toMatch(/\.press\s*{[^}]*transition:[^;}]*transform 160ms var\(--sm-ease-out\)/);
+    expect(css).toMatch(
+      /\.press\s*{[^}]*transition:[^;}]*transform var\(--sm-duration-press\) var\(--sm-ease-out\)/,
+    );
   });
 
-  it("deals cards 40ms apart and caps the wait, so a big room still reveals in 300ms", () => {
+  it("deals each card in with a short fade and a 4px rise, never from nothing", () => {
     expect(css).toMatch(
-      /\.deal-in\s*\{[^}]*animation-delay:\s*min\(calc\(var\(--i, 0\) \* 40ms\), 300ms\)/u,
+      /@keyframes deal-in\s*\{\s*from\s*\{[^}]*opacity:\s*0[^}]*translate:\s*0 4px/u,
+    );
+    expect(css).toMatch(/\.deal-in\s*\{[^}]*animation:\s*deal-in 150ms var\(--sm-ease-out\)/u);
+  });
+
+  it("fades a presence notice in as well as out", () => {
+    expect(css).toMatch(/@keyframes notice-in\s*\{\s*from\s*\{[^}]*opacity:\s*0/u);
+    expect(css).toMatch(
+      /\.notice-out\s*\{[^}]*animation:\s*notice-in 150ms var\(--sm-ease-out\),/u,
+    );
+  });
+
+  it("deals cards on a gap that shrinks as it goes, and caps the wait, so a big room still reveals in 300ms", () => {
+    expect(css).toMatch(
+      /\.deal-in\s*\{[^}]*animation-delay:\s*min\(calc\(pow\(var\(--i, 0\), 0\.8\) \* 45ms\), 300ms\)/u,
     );
     expect(css).toMatch(
       /\.bar-grow\s*\{[^}]*animation-delay:\s*min\(calc\(var\(--n, 0\) \* 40ms\), 400ms\)/u,
