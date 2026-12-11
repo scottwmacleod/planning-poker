@@ -79,11 +79,17 @@ describe("CardDeck", () => {
       expect(defaultProps.onVote).not.toHaveBeenCalled();
     });
 
-    it("selected card uses the signal tint and a signal-ink border", () => {
+    it("selected card uses the signal tint and a signal-ink ring inside its border, so the value never shifts when picked", () => {
       render(<CardDeck {...defaultProps} selectedCard="5" />);
       const card = screen.getByRole("button", { name: "5" });
       expect(card).toHaveAttribute("aria-pressed", "true");
-      expect(card).toHaveClass("bg-signal-tint", "border-signal-ink");
+      expect(card).toHaveClass(
+        "bg-signal-tint",
+        "border-signal-ink",
+        "inset-ring",
+        "inset-ring-signal-ink",
+      );
+      expect(card.className).not.toMatch(/\bborder-2\b/u);
     });
 
     it("unselected cards are outlined game pieces", () => {

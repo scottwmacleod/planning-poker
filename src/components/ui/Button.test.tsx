@@ -62,6 +62,7 @@ describe("Button", () => {
       "enabled:hover:border-ink",
       "enabled:hover:bg-surface-hover",
       "disabled:text-ink-muted",
+      "press",
     );
   });
 

@@ -13,7 +13,7 @@ const buttonVariants = cva(
         primary:
           "press min-h-11 border-ink bg-ink font-semibold text-ground enabled:hover:bg-ink/85 disabled:border-control-line disabled:bg-transparent disabled:text-ink-muted",
         outline:
-          "border-control-line text-ink enabled:hover:border-ink enabled:hover:bg-surface-hover disabled:text-ink-muted",
+          "press border-control-line text-ink enabled:hover:border-ink enabled:hover:bg-surface-hover disabled:text-ink-muted",
       },
       size: {
         sm: "px-3 py-1 text-sm",
