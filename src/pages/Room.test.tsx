@@ -147,10 +147,11 @@ describe("RoomPage", () => {
   });
 
   describe("joining", () => {
+    afterEach(() => vi.useRealTimers());
+
     it("shows the join form when no name is stored", () => {
       render(<RoomPage id="abc123" />);
       expect(screen.getByRole("heading", { name: /^Join room/u })).toBeInTheDocument();
-      expect(sockets).toHaveLength(0);
     });
 
     it("says which room you are joining", () => {
@@ -184,18 +185,57 @@ describe("RoomPage", () => {
     it("does not let you join with a blank name", async () => {
       const user = userEvent.setup();
       render(<RoomPage id="abc123" />);
+      act(() => {
+        socket().open();
+      });
 
       await user.type(screen.getByLabelText("Your name"), "   ");
 
       expect(screen.getByRole("button", { name: "Enter room" })).toBeDisabled();
-      expect(sockets).toHaveLength(0);
+      expect(socket().sent).toStrictEqual([]);
     });
 
-    it("treats a stored blank name as no name and opens no connection", () => {
+    it("treats a stored blank name as no name and sends no join", () => {
       localStorage.setItem("poker-name", "");
       render(<RoomPage id="abc123" />);
+      act(() => {
+        socket().open();
+      });
       expect(screen.getByRole("heading", { name: /^Join room/u })).toBeInTheDocument();
-      expect(sockets).toHaveLength(0);
+      expect(socket().sent).toStrictEqual([]);
+    });
+
+    it("connects while you type your name, then joins on the open connection", async () => {
+      expect.hasAssertions();
+      const user = userEvent.setup();
+      render(<RoomPage id="abc123" />);
+      expect(sockets).toHaveLength(1);
+      act(() => {
+        socket().open();
+      });
+
+      await user.type(screen.getByLabelText("Your name"), "Bob");
+      expect(socket().sent).toStrictEqual([]);
+
+      await user.click(screen.getByRole("button", { name: "Enter room" }));
+      expect(sockets).toHaveLength(1);
+      expect(socket().sent).toStrictEqual([{ type: "join", name: "Bob", isSpectator: false }]);
+    });
+
+    it("doesn't say the room is unreachable while you are still typing your name", () => {
+      expect.hasAssertions();
+      vi.useFakeTimers();
+      render(<RoomPage id="abc123" />);
+      act(() => {
+        vi.advanceTimersByTime(20_000);
+      });
+      expect(screen.queryByText(/can’t reach this room/u)).not.toBeInTheDocument();
+      fireEvent.change(screen.getByLabelText("Your name"), { target: { value: "Bob" } });
+      fireEvent.click(screen.getByRole("button", { name: "Enter room" }));
+      act(() => {
+        vi.advanceTimersByTime(7900);
+      });
+      expect(screen.getByRole("status")).toHaveTextContent("Connecting…");
     });
 
     it("connects straight away with a stored name and shows connecting… until the first state", async () => {

@@ -54,7 +54,7 @@ function isStateMessage(data: unknown): data is ServerMessage {
 }
 
 interface SocketEvents {
-  onOpen: (socketId: string) => ClientMessage;
+  onOpen: (socketId: string) => ClientMessage | null;
   onState: (room: RoomState) => void;
   onFull: () => void;
 }
@@ -63,7 +63,8 @@ function openRoomSocket(id: string, events: SocketEvents): PartySocket {
   const socket = new PartySocket({ host: roomServerHost(), room: id });
 
   socket.addEventListener("open", () => {
-    socket.send(JSON.stringify(events.onOpen(socket.id)));
+    const join = events.onOpen(socket.id);
+    if (join) socket.send(JSON.stringify(join));
   });
 
   socket.addEventListener("close", (e: CloseEvent) => {
@@ -86,6 +87,10 @@ function openRoomSocket(id: string, events: SocketEvents): PartySocket {
   return socket;
 }
 
+function joinMessage(identity: Identity): ClientMessage {
+  return { type: "join", ...identity };
+}
+
 export function useRoomConnection(id: string, identity: Identity | null): RoomConnection {
   const [room, setRoom] = useState<RoomState | null>(null);
   const [selfId, setSelfId] = useState("");
@@ -93,46 +98,56 @@ export function useRoomConnection(id: string, identity: Identity | null): RoomCo
   const [unreachable, setUnreachable] = useState(false);
   const unreachableTimer = useRef<Timer>(null);
   const socketRef = useRef<PartySocket | null>(null);
+  const openRef = useRef(false);
   const lastSent = useRef<Identity | null>(null);
+  const joinStart = useRef<number | null>(null);
 
   const name = identity?.name;
   const isSpectator = identity?.isSpectator ?? false;
 
   useEffect(() => {
-    function connect(joining: Identity) {
-      lastSent.current = joining;
-      let joined = false;
-      const connectStart = performance.now();
-      armTimer(unreachableTimer, () => {
-        setUnreachable(true);
-      });
-      const socket = openRoomSocket(id, {
-        onOpen: (socketId) => {
-          setSelfId(socketId);
-          return { type: "join", ...(lastSent.current ?? joining) };
-        },
-        onState: (next) => {
-          if (!joined) {
-            joined = true;
-            stopTimer(unreachableTimer);
-            setUnreachable(false);
-            trackRoomJoined(id, performance.now() - connectStart);
-          }
-          setRoom(next);
-        },
-        onFull: () => {
+    const socket = openRoomSocket(id, {
+      onOpen: (socketId) => {
+        openRef.current = true;
+        setSelfId(socketId);
+        return lastSent.current ? joinMessage(lastSent.current) : null;
+      },
+      onState: (next) => {
+        const started = joinStart.current;
+        if (started !== null) {
+          joinStart.current = null;
           stopTimer(unreachableTimer);
-          setFull(true);
-        },
-      });
-      socketRef.current = socket;
-      return () => {
+          setUnreachable(false);
+          trackRoomJoined(id, performance.now() - started);
+        }
+        setRoom(next);
+      },
+      onFull: () => {
         stopTimer(unreachableTimer);
-        socket.close();
-      };
-    }
-    return name === undefined ? undefined : connect({ name, isSpectator });
-  }, [id, name, isSpectator]);
+        setFull(true);
+      },
+    });
+    socket.addEventListener("close", () => {
+      openRef.current = false;
+    });
+    socketRef.current = socket;
+    return () => {
+      stopTimer(unreachableTimer);
+      openRef.current = false;
+      socket.close();
+    };
+  }, [id]);
+
+  useEffect(() => {
+    if (name === undefined) return;
+    const joining = { name, isSpectator };
+    lastSent.current = joining;
+    joinStart.current = performance.now();
+    armTimer(unreachableTimer, () => {
+      setUnreachable(true);
+    });
+    if (openRef.current) socketRef.current?.send(JSON.stringify(joinMessage(joining)));
+  }, [name, isSpectator]);
 
   function retry() {
     setUnreachable(false);
