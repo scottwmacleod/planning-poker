@@ -61,7 +61,7 @@ describe("Home page", () => {
     render(<Home />);
     const join = screen.getByRole("button", { name: "Join room" });
     expect(join).toBeDisabled();
-    expect(join).toHaveClass("disabled:bg-transparent", "disabled:border-control-line");
+    expect(join).toHaveClass("disabled:bg-transparent", "disabled:border-ink-muted/75");
   });
 
   it("turns join room primary and enabled once an ID is typed, then joins", async () => {
@@ -106,7 +106,7 @@ describe("Home page", () => {
   it("styles the room ID input with the surface fill, hairline border and shared focus ring", () => {
     render(<Home />);
     const input = screen.getByLabelText("Room id");
-    expect(input).toHaveClass("bg-surface", "border-control-line", "rounded-1", "focus-ring");
+    expect(input).toHaveClass("bg-ground", "border-ink-muted/75", "rounded-1", "focus-ring");
   });
 
   it("puts the sm_ credit in the footer, opening scottmacleod.co in a new tab", () => {

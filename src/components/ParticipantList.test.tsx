@@ -80,7 +80,7 @@ describe("ParticipantList", () => {
       expect(within(r).getByText("+")).toHaveAttribute("aria-hidden", "true");
       expect(r).toHaveTextContent("voted");
       expect(within(r).getByText("voted")).toHaveClass("sr-only");
-      expect(within(r).getByText("+")).toHaveClass("bg-signal-tint", "text-signal-ink");
+      expect(within(r).getByText("+")).toHaveClass("text-signal-ink");
     });
 
     it("still thinking shows ~ with text for screen readers", () => {
@@ -88,7 +88,7 @@ describe("ParticipantList", () => {
       const r = row("Player a");
       expect(within(r).getByText("~")).toHaveAttribute("aria-hidden", "true");
       expect(within(r).getByText("still thinking")).toHaveClass("sr-only");
-      expect(within(r).getByText("~")).toHaveClass("bg-wip-tint", "text-wip");
+      expect(within(r).getByText("~")).toHaveClass("text-ink-muted");
     });
 
     it('observer shows · and "observing" instead of the eye emoji', () => {

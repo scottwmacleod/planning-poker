@@ -29,9 +29,9 @@ describe("Checkbox", () => {
     expect(screen.getByRole("checkbox")).toHaveClass(
       "appearance-none",
       "rounded-1",
-      "border-control-line",
+      "border-ink-muted/75",
       "checked:border-signal-ink",
-      "checked:bg-signal-tint",
+      "checked:bg-signal-ink/10",
       "focus-ring",
     );
   });

@@ -28,8 +28,43 @@ function roomPreload(): Plugin {
   };
 }
 
+const CORE_FONTS = [
+  /^assets\/space-grotesk-core-[\w-]+\.woff2$/u,
+  /^assets\/jetbrains-mono-core-[\w-]+\.woff2$/u,
+];
+
+function preloadCoreFonts(): Plugin {
+  return {
+    name: "preload-core-fonts",
+    apply: "build",
+    transformIndexHtml: {
+      order: "post",
+      handler(_html, { bundle }) {
+        const files = Object.values(bundle ?? {}).map((file) => file.fileName);
+        return CORE_FONTS.map((pattern) => {
+          const font = files.find((file) => pattern.test(file));
+          if (font === undefined) {
+            throw new Error(`preload-core-fonts: no font matching ${pattern} in the build`);
+          }
+          return {
+            tag: "link",
+            attrs: {
+              rel: "preload",
+              href: `/${font}`,
+              as: "font",
+              type: "font/woff2",
+              crossorigin: "",
+            },
+            injectTo: "head" as const,
+          };
+        });
+      },
+    },
+  };
+}
+
 export default {
-  plugins: [react(), tailwindcss(), roomPreload()],
+  plugins: [react(), tailwindcss(), roomPreload(), preloadCoreFonts()],
   envPrefix: ["VITE_", "NEXT_PUBLIC_"],
   build: { sourcemap: true },
 } satisfies UserConfig;

@@ -19,6 +19,8 @@ Typecheck covers the app and `room-server`.
 - Merging to `main` deploys the room server (`deploy-worker` in `ci.yml`). Auto-merge merges with the `SM_MERGE_TOKEN` secret, because a merge made with `GITHUB_TOKEN` starts no workflows; the daily run on `main` deploys too, which covers Dependabot merges.
 - Ask Scott before changing `wrangler.jsonc` or `.github/workflows/`, as well as the shared list in `sm-conventions.md`.
 - `bun lint` also loads `@shadcn/lint` for Tailwind classes: unknown classes, raw palette colours and arbitrary values fail. When no scale step fits, name the value as a `--poker-*` token in `src/index.css` and use it as an arbitrary variable, like `text-(length:--poker-text-card)`; don't allow-list it.
+- One scale (`test/scale.test.ts`): margins, padding, gaps and offsets use only the `space-1` to `space-8` tokens; text is `text-xs`, `text-sm`, `text-base`, `text-2xl` or `text-4xl` (12, 14, 16, 24, 36px); the theme has five colours (`ground`, `ink`, `ink-muted`, `line`, `signal-ink`), with tints as opacity steps such as `bg-signal-ink/10`.
+- Space Grotesk and JetBrains Mono come as a small core file (ASCII and typographic punctuation, preloaded) and the full file behind `unicode-range` for anything else a user types. `test/fonts.test.ts` checks the split and the core file's coverage.
 - `room-server/server.ts` is the worker's entry module: it may export only the fetch handler and Durable Object classes. Shared constants go in `lib/types.ts`.
 - A PR body follows `/pr`, plus the template's browser test checklist below the product marker.
 

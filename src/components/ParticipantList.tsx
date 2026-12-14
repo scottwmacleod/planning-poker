@@ -12,10 +12,10 @@ interface ParticipantListProps {
 type Status = "voted" | "thinking" | "observing" | "no-vote";
 
 const SIGN: Record<Status, { sign: string; classes: string }> = {
-  voted: { sign: "+", classes: "text-signal-ink bg-signal-tint" },
-  thinking: { sign: "~", classes: "text-wip bg-wip-tint" },
+  voted: { sign: "+", classes: "text-signal-ink" },
+  thinking: { sign: "~", classes: "text-ink-muted" },
   observing: { sign: "·", classes: "text-ink-muted" },
-  "no-vote": { sign: "−", classes: "text-danger" },
+  "no-vote": { sign: "−", classes: "text-signal-ink" },
 };
 
 function statusOf(p: Participant, phase: Phase): Status {
@@ -47,13 +47,13 @@ export default function ParticipantList({
 
   if (compact) {
     return (
-      <ul className="flex items-center gap-2 overflow-x-auto py-2 px-1">
+      <ul className="flex items-center gap-space-2 overflow-x-auto py-space-2 px-space-1">
         {list.map((p) => {
           const status = statusOf(p, phase);
           return (
             <li
               key={p.id}
-              className="flex items-center gap-1.5 border border-line px-3 py-1 shrink-0 text-xs"
+              className="flex items-center gap-space-2 border border-line px-space-3 py-space-1 shrink-0 text-xs"
             >
               <Sign status={status} />
               <span
@@ -71,25 +71,30 @@ export default function ParticipantList({
   }
 
   return (
-    <div className="flex flex-col gap-2 w-full max-w-xs">
+    <div className="flex flex-col gap-space-2 w-full max-w-xs">
       <h2 className="text-xs text-ink-muted">Participants ({list.length})</h2>
       <ul className="border border-line divide-y divide-line">
         {list.map((p) => {
           const status = statusOf(p, phase);
           return (
-            <li key={p.id} className="flex items-center justify-between gap-2 px-3 py-2 text-sm">
-              <div className="flex flex-col min-w-0">
-                <span className="flex items-center gap-2 min-w-0">
-                  <Sign status={status} />
-                  <span
-                    title={p.name}
-                    className={`truncate ${status === "observing" ? "text-ink-muted" : "text-ink"}`}
-                  >
-                    {p.name}
+            <li
+              key={p.id}
+              className="flex items-center justify-between gap-space-2 px-space-3 py-space-2 text-sm"
+            >
+              <div className="flex items-start gap-space-2 min-w-0">
+                <Sign status={status} />
+                <div className="flex flex-col min-w-0">
+                  <span className="flex items-center gap-space-2 min-w-0">
+                    <span
+                      title={p.name}
+                      className={`truncate ${status === "observing" ? "text-ink-muted" : "text-ink"}`}
+                    >
+                      {p.name}
+                    </span>
+                    {p.id === myId && <span className="text-ink-muted text-xs shrink-0">You</span>}
                   </span>
-                  {p.id === myId && <span className="text-ink-muted text-xs shrink-0">You</span>}
-                </span>
-                {status === "observing" && <ObservingTag className="pl-7" />}
+                  {status === "observing" && <ObservingTag />}
+                </div>
               </div>
               {status !== "observing" && <StatusText p={p} status={status} phase={phase} />}
             </li>
@@ -100,8 +105,8 @@ export default function ParticipantList({
   );
 }
 
-function ObservingTag({ className = "" }: { className?: string }) {
-  return <span className={`text-xs text-ink-muted ${className}`}>Observing</span>;
+function ObservingTag() {
+  return <span className="text-xs text-ink-muted">Observing</span>;
 }
 
 function Sign({ status }: { status: Status }) {

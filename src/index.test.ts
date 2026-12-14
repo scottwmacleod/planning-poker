@@ -14,11 +14,13 @@ describe("index.css design tokens", () => {
   it("defines no colour, radius or font value of its own", () => {
     expect(css).not.toMatch(/#[0-9a-f]{3,8}\b/i);
     expect(css).not.toMatch(/rgba?\(/);
-    expect(css).not.toMatch(/--(color|radius|font|spacing)-[\w-]+:/);
+    expect(css).not.toMatch(
+      /--(?:radius|font|spacing)-[\w-]+:|--color-[\w-]+:(?!\s*(?:var\(--sm-|initial))/,
+    );
   });
 
-  it("only adds product tokens with the --poker- prefix", () => {
-    const defined = [...css.matchAll(/^\s*(--[\w-]+):/gm)].map((m) => m[1]);
+  it("only adds product tokens with the --poker- prefix, besides naming its five colours", () => {
+    const defined = [...css.matchAll(/^\s*(--(?!color-)[\w-]+):/gm)].map((m) => m[1]);
     for (const name of defined) expect(name).toMatch(/^--poker-/);
   });
 

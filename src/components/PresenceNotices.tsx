@@ -17,7 +17,7 @@ function NoticeLine({ notice, onExpire }: { notice: Notice; onExpire: (id: numbe
 
   return (
     <p
-      className="notice-out max-w-full truncate rounded-1 border border-line bg-ground px-3 py-1 text-sm text-ink-muted"
+      className="notice-out max-w-full truncate rounded-1 border border-line bg-ground px-space-3 py-space-1 text-sm text-ink-muted"
       style={noticeTiming}
     >
       <span className="text-ink">{notice.name}</span> {notice.kind}
@@ -58,7 +58,7 @@ export default function PresenceNotices({
       role="log"
       aria-live="polite"
       aria-label="Who joined or left"
-      className="pointer-events-none absolute inset-x-0 top-2 z-10 flex flex-col items-center gap-1 px-4"
+      className="pointer-events-none absolute inset-x-0 top-space-2 z-10 flex flex-col items-center gap-space-1 px-space-4"
     >
       {notices.map((n) => (
         <NoticeLine key={n.id} notice={n} onExpire={expire} />
