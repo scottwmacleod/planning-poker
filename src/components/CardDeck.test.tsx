@@ -84,7 +84,7 @@ describe("CardDeck", () => {
       const card = screen.getByRole("button", { name: "5" });
       expect(card).toHaveAttribute("aria-pressed", "true");
       expect(card).toHaveClass(
-        "bg-signal-tint",
+        "bg-signal-ink/10",
         "border-signal-ink",
         "inset-ring",
         "inset-ring-signal-ink",
@@ -97,7 +97,7 @@ describe("CardDeck", () => {
       const card = screen.getByRole("button", { name: "3" });
       expect(card).toHaveAttribute("aria-pressed", "false");
       expect(card).toHaveClass("sm-piece");
-      expect(card).not.toHaveClass("bg-signal-tint");
+      expect(card).not.toHaveClass("bg-signal-ink/10");
     });
 
     it("no card selected when selectedCard is null", () => {
@@ -228,11 +228,11 @@ describe("CardDeck", () => {
     it("marks the active deck with the accent tint, like the role switch", () => {
       render(<CardDeck {...defaultProps} deck="fibonacci" />);
       expect(screen.getByRole("button", { name: "Fibonacci" })).toHaveClass(
-        "bg-signal-tint",
+        "bg-signal-ink/10",
         "text-signal-ink",
         "min-h-11",
       );
-      expect(screen.getByRole("button", { name: "T-shirt" })).not.toHaveClass("bg-signal-tint");
+      expect(screen.getByRole("button", { name: "T-shirt" })).not.toHaveClass("bg-signal-ink/10");
     });
   });
 });

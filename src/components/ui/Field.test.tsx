@@ -25,7 +25,7 @@ describe("Field", () => {
     render(<Field id="player-name" label="Your name" />);
     expect(screen.getByLabelText("Your name")).toHaveClass(
       "rounded-1",
-      "border-control-line",
+      "border-ink-muted/75",
       "focus-ring",
     );
   });

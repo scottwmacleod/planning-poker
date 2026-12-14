@@ -12,7 +12,7 @@ export default function Checkbox({ label, className = "", ...props }: CheckboxPr
       <span className="relative inline-flex shrink-0">
         <input
           type="checkbox"
-          className="focus-ring peer size-5 cursor-pointer appearance-none rounded-1 border border-control-line bg-surface checked:border-2 checked:border-signal-ink checked:bg-signal-tint"
+          className="focus-ring peer size-5 cursor-pointer appearance-none rounded-1 border border-ink-muted/75 bg-ground checked:border-2 checked:border-signal-ink checked:bg-signal-ink/10"
           {...props}
         />
         <svg
@@ -29,7 +29,7 @@ export default function Checkbox({ label, className = "", ...props }: CheckboxPr
           />
         </svg>
       </span>
-      <span className="text-sm text-ink-body">{label}</span>
+      <span className="text-sm text-ink">{label}</span>
     </label>
   );
 }

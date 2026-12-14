@@ -28,12 +28,12 @@ export default function VoteResults({ participants, deck, onNewRound }: VoteResu
   useKey("n", onNewRound);
 
   return (
-    <div className="flex flex-col items-center gap-6">
-      <div className="flex flex-col items-center gap-1">
-        <h2 className="font-sans text-3xl font-semibold text-ink">{headline}</h2>
+    <div className="flex flex-col items-center gap-space-5">
+      <div className="flex flex-col items-center gap-space-1">
+        <h2 className="font-sans text-2xl font-semibold sm:text-4xl text-ink">{headline}</h2>
         <p className="text-sm text-ink-muted">{facts}</p>
       </div>
-      <div className="flex flex-wrap justify-center gap-3">
+      <div className="flex flex-wrap justify-center gap-space-3">
         {cards.map(({ participant: p, outlier: direction }, i) => {
           const label =
             p.vote === null
@@ -43,23 +43,23 @@ export default function VoteResults({ participants, deck, onNewRound }: VoteResu
                 : `${p.name}: ${p.vote}`;
           const face =
             p.vote === null
-              ? "border border-dashed border-control-line text-ink-muted"
+              ? "border border-dashed border-ink-muted/75 text-ink-muted"
               : direction
-                ? "border-2 border-wip bg-wip-tint text-wip"
+                ? "border-2 border-ink-muted bg-ink/5 text-ink-muted"
                 : "text-ink";
           const deal: CssVars = { "--i": i };
           return (
-            <div key={p.id} className="flex flex-col items-center gap-1">
+            <div key={p.id} className="flex flex-col items-center gap-space-1">
               <div
                 role="img"
                 aria-label={label}
                 style={deal}
-                className={`deal-in sm-piece w-16 h-24 flex items-center justify-center font-mono text-(length:--poker-text-card) font-semibold tabular-nums ${face}`}
+                className={`deal-in sm-piece w-16 h-24 flex items-center justify-center font-mono text-2xl font-semibold tabular-nums ${face}`}
               >
                 <span aria-hidden="true">{p.vote ?? "−"}</span>
               </div>
               {direction && (
-                <span className="text-xs text-wip">
+                <span className="text-xs text-ink-muted">
                   {direction === "high" ? "↑ High" : "↓ Low"}
                 </span>
               )}
@@ -70,12 +70,12 @@ export default function VoteResults({ participants, deck, onNewRound }: VoteResu
       </div>
 
       {showBars && (
-        <ul className="flex flex-col gap-1 w-full max-w-xs text-sm">
+        <ul className="flex flex-col gap-space-1 w-full max-w-xs text-sm">
           {distribution.map(({ card: v, count: c }, i) => {
             const isWinner = v === winner;
             const bar: CssVars = { "--bar": `${(c / top) * 100}%`, "--n": cards.length + i };
             return (
-              <li key={v} className="flex items-center gap-3">
+              <li key={v} className="flex items-center gap-space-3">
                 <span className="w-8 text-right font-mono text-ink">{v}</span>
                 <span aria-hidden="true" className="flex-1 h-2 bg-line">
                   <span
@@ -96,7 +96,7 @@ export default function VoteResults({ participants, deck, onNewRound }: VoteResu
 
       <Button variant="primary" size="md" aria-keyshortcuts="N" onClick={onNewRound}>
         New round
-        <kbd aria-hidden="true" className="ml-2 font-mono text-xs max-sm:hidden">
+        <kbd aria-hidden="true" className="ml-space-2 font-mono text-xs max-sm:hidden">
           N
         </kbd>
       </Button>

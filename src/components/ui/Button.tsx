@@ -11,14 +11,14 @@ const buttonVariants = cva(
     variants: {
       variant: {
         primary:
-          "press min-h-11 border-ink bg-ink font-semibold text-ground enabled:hover:bg-ink/85 disabled:border-control-line disabled:bg-transparent disabled:text-ink-muted",
+          "press min-h-11 border-ink bg-ink font-semibold text-ground enabled:hover:bg-ink/85 disabled:border-ink-muted/75 disabled:bg-transparent disabled:text-ink-muted",
         outline:
-          "press border-control-line text-ink enabled:hover:border-ink enabled:hover:bg-surface-hover disabled:text-ink-muted",
+          "press border-ink-muted/75 text-ink enabled:hover:border-ink enabled:hover:bg-ink/5 disabled:text-ink-muted",
       },
       size: {
-        sm: "px-3 py-1 text-sm",
-        md: "px-6 py-3 text-base",
-        lg: "px-space-4 py-space-4 text-lg",
+        sm: "px-space-3 py-space-1 text-sm",
+        md: "px-space-5 py-space-3 text-base",
+        lg: "px-space-4 py-space-4 text-base",
       },
     },
     defaultVariants: { variant: "outline", size: "sm" },

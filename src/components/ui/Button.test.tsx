@@ -41,7 +41,7 @@ describe("Button", () => {
     expect(btn).toHaveClass("bg-ink", "text-ground", "press", "enabled:hover:bg-ink/85");
     expect(btn.className).not.toMatch(/bg-signal/);
     expect(btn).toHaveClass(
-      "disabled:border-control-line",
+      "disabled:border-ink-muted/75",
       "disabled:bg-transparent",
       "disabled:text-ink-muted",
       "disabled:cursor-not-allowed",
@@ -57,10 +57,10 @@ describe("Button", () => {
   it("outline buttons use the control outline and fill with surface-hover on hover", () => {
     render(<Button>copy link</Button>);
     expect(screen.getByRole("button", { name: "copy link" })).toHaveClass(
-      "border-control-line",
+      "border-ink-muted/75",
       "text-ink",
       "enabled:hover:border-ink",
-      "enabled:hover:bg-surface-hover",
+      "enabled:hover:bg-ink/5",
       "disabled:text-ink-muted",
       "press",
     );
@@ -124,7 +124,7 @@ describe("Button", () => {
       </Button>,
     );
     const btn = screen.getByRole("button", { name: "join room" });
-    expect(btn).toHaveClass("rounded-1", "bg-ink", "px-3", "opacity-50");
+    expect(btn).toHaveClass("rounded-1", "bg-ink", "px-space-3", "opacity-50");
     expect(btn).not.toHaveClass("w-full");
     expect(btn.className).not.toMatch(/=>|state/);
     expect(className).toHaveBeenCalledWith(expect.objectContaining({ disabled: true }));

@@ -18,7 +18,7 @@ const DECK_LABELS: Record<Deck, string> = { fibonacci: "Fibonacci", tshirt: "T-s
 const MAX_NAMED_THINKERS = 3;
 
 const CONFIRM_BOX =
-  "flex flex-col items-center gap-space-3 rounded-2 border border-wip bg-wip-tint p-space-4 text-center";
+  "flex flex-col items-center gap-space-3 rounded-2 border border-ink-muted bg-ink/5 p-space-4 text-center";
 
 function stillThinking(others: string[], includesYou: boolean): string {
   const count = others.length + (includesYou ? 1 : 0);
@@ -81,9 +81,12 @@ export function VotingPanel({ room, self, send }: VotingPanelProps): ReactElemen
             </>
           )}
         </p>
-        <p aria-hidden="true" className="mt-1 flex justify-center gap-3 text-xs text-ink-muted">
+        <p
+          aria-hidden="true"
+          className="mt-space-1 flex justify-center gap-space-3 text-xs text-ink-muted"
+        >
           <span>
-            <span className="text-wip">~</span> <span>Thinking</span>
+            <span className="text-ink-muted">~</span> <span>Thinking</span>
           </span>
           <span>
             <span className="text-signal-ink">+</span> <span>Voted</span>
@@ -92,7 +95,9 @@ export function VotingPanel({ room, self, send }: VotingPanelProps): ReactElemen
             · <span>Observing</span>
           </span>
         </p>
-        {self?.isSpectator === true && <p className="text-ink-muted text-sm mt-1">Observing</p>}
+        {self?.isSpectator === true && (
+          <p className="text-ink-muted text-sm mt-space-1">Observing</p>
+        )}
       </div>
 
       {self?.isSpectator === false && (
@@ -172,7 +177,7 @@ export function VotingPanel({ room, self, send }: VotingPanelProps): ReactElemen
         onClick={flip}
       >
         Flip cards
-        <kbd aria-hidden="true" className="ml-2 font-mono text-xs max-sm:hidden">
+        <kbd aria-hidden="true" className="ml-space-2 font-mono text-xs max-sm:hidden">
           F
         </kbd>
       </Button>

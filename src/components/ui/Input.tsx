@@ -6,11 +6,11 @@ import type { ComponentProps } from "react";
 import { cn } from "../../lib/utils";
 
 const inputVariants = cva(
-  "focus-ring rounded-1 border border-control-line bg-surface text-ink placeholder:text-ink-muted",
+  "focus-ring rounded-1 border border-ink-muted/75 bg-ground text-ink placeholder:text-ink-muted",
   {
     variants: {
       size: {
-        sm: "px-2 py-1 text-base sm:text-sm",
+        sm: "px-space-2 py-space-1 text-base sm:text-sm",
         md: "w-full px-space-4 py-space-3 text-base",
       },
     },

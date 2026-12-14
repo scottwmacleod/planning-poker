@@ -95,7 +95,7 @@ function NameEditor({
     <Button
       ref={buttonRef}
       onClick={onStartEdit}
-      className="inline-flex max-w-40 items-center gap-1"
+      className="inline-flex max-w-40 items-center gap-space-1 max-sm:min-h-11"
     >
       <span className="min-w-0 truncate">{participant.name}</span>
       <svg
@@ -144,7 +144,7 @@ function SpectatorToggle({
       className="flex"
     >
       {ROLES.map(({ value, label }) => (
-        <Toggle key={value} value={value} className={segmentClass(current === value)}>
+        <Toggle key={value} value={value} className={segmentClass(current === value, "sm")}>
           {label}
         </Toggle>
       ))}
@@ -163,7 +163,7 @@ function waitingScreen({
 }) {
   if (roomFull) {
     return (
-      <main className="flex min-h-dvh flex-col items-center justify-center gap-space-4 bg-ground p-6 text-ink">
+      <main className="flex min-h-dvh flex-col items-center justify-center gap-space-4 bg-ground p-space-5 text-ink">
         <output className="text-center text-ink-muted">
           This room is full. Try again later, or start a new room.
         </output>
@@ -181,7 +181,7 @@ function waitingScreen({
   }
   if (unreachable) {
     return (
-      <main className="flex min-h-dvh flex-col items-center justify-center gap-space-4 bg-ground p-6 text-ink">
+      <main className="flex min-h-dvh flex-col items-center justify-center gap-space-4 bg-ground p-space-5 text-ink">
         <output className="max-w-sm text-center text-ink-muted">
           Can’t reach this room. Check your connection or VPN, then try again.
         </output>
@@ -257,7 +257,7 @@ export default function RoomPage({ id }: { id: string }) {
 
   if (!name) {
     return (
-      <main className="flex min-h-dvh flex-col items-center justify-center gap-8 bg-ground p-6 text-ink">
+      <main className="flex min-h-dvh flex-col items-center justify-center gap-space-6 bg-ground p-space-5 text-ink">
         <h1 className="text-2xl font-bold">
           Join room <span className="text-ink-muted">{id}</span>
         </h1>
@@ -310,8 +310,8 @@ export default function RoomPage({ id }: { id: string }) {
         {roomState.phase === "revealed" ? "Cards revealed" : "Voting in progress"}
       </p>
 
-      <header className="flex items-center justify-between gap-2 px-4 sm:px-6 py-3 sm:py-4 border-b border-line shrink-0">
-        <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
+      <header className="flex items-center justify-between gap-space-2 px-space-4 sm:px-space-5 py-space-3 sm:py-space-4 border-b border-line shrink-0">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-space-3 gap-y-space-2">
           <h1 className="text-sm">
             <a
               href="/"
@@ -361,7 +361,7 @@ export default function RoomPage({ id }: { id: string }) {
         </div>
       </header>
 
-      <div className="md:hidden border-b border-line px-3">
+      <div className="md:hidden border-b border-line px-space-3">
         <ParticipantList
           participants={roomState.participants}
           phase={roomState.phase}
@@ -373,7 +373,7 @@ export default function RoomPage({ id }: { id: string }) {
       <div className="relative flex flex-1 overflow-hidden">
         <PresenceNotices participants={roomState.participants} selfId={myId} />
 
-        <aside className="hidden md:block w-64 shrink-0 p-6 border-r border-line overflow-y-auto">
+        <aside className="hidden md:block w-64 shrink-0 p-space-5 border-r border-line overflow-y-auto">
           <ParticipantList
             participants={roomState.participants}
             phase={roomState.phase}
@@ -381,7 +381,7 @@ export default function RoomPage({ id }: { id: string }) {
           />
         </aside>
 
-        <section className="flex-1 flex flex-col items-center justify-center gap-6 sm:gap-8 p-4 sm:p-6 overflow-y-auto">
+        <section className="flex-1 flex flex-col items-center justify-center gap-space-5 sm:gap-space-6 p-space-4 sm:p-space-5 overflow-y-auto">
           {roomState.phase === "revealed" ? (
             <VoteResults
               participants={roomState.participants}

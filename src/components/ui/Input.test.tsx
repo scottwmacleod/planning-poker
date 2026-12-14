@@ -10,7 +10,7 @@ describe("Input", () => {
     render(<Input aria-label="name" />);
     const input = screen.getByRole("textbox", { name: "name" });
     expect(input).toHaveAttribute("type", "text");
-    expect(input).toHaveClass("rounded-1", "border-control-line", "bg-surface", "focus-ring");
+    expect(input).toHaveClass("rounded-1", "border-ink-muted/75", "bg-ground", "focus-ring");
   });
 
   it("has a compact size for inline editing, still 16px on phones so iOS doesn't zoom", () => {

@@ -97,8 +97,8 @@ describe("VoteResults", () => {
       });
 
       const high = screen.getByRole("img", { name: "Ops: 13, outlier high" });
-      expect(high).toHaveClass("border-wip", "bg-wip-tint", "text-wip");
-      expect(screen.getByRole("img", { name: "Dev: 3" })).not.toHaveClass("border-wip");
+      expect(high).toHaveClass("border-ink-muted", "bg-ink/5", "text-ink-muted");
+      expect(screen.getByRole("img", { name: "Dev: 3" })).not.toHaveClass("border-ink-muted");
       expect(screen.getByText("↑ High")).toBeInTheDocument();
     });
 
