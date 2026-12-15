@@ -21,4 +21,9 @@ describe("how it works", () => {
     expect(screen.getByRole("list", { name: "keyboard shortcuts" })).toHaveTextContent("F");
     await expectNoAxeViolations(container);
   });
+
+  it("pads the toggle to a 44px tap target on touch screens", () => {
+    render(<HowItWorks />);
+    expect(screen.getByText("How it works")).toHaveClass("py-space-3");
+  });
 });

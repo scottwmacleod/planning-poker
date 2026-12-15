@@ -8,7 +8,7 @@ interface CheckboxProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "typ
 
 export default function Checkbox({ label, className = "", ...props }: CheckboxProps) {
   return (
-    <label className={cn("flex cursor-pointer items-center gap-space-3", className)}>
+    <label className={cn("flex min-h-11 cursor-pointer items-center gap-space-3", className)}>
       <span className="relative inline-flex shrink-0">
         <input
           type="checkbox"

@@ -18,7 +18,7 @@ const SHORTCUTS: [string, string][] = [
 export function HowItWorks(): ReactElement {
   return (
     <details className="w-full max-w-sm text-sm text-ink-muted">
-      <summary className="focus-ring cursor-pointer text-center">How it works</summary>
+      <summary className="focus-ring cursor-pointer py-space-3 text-center">How it works</summary>
       <ol
         aria-label="steps"
         className="mt-space-3 flex list-decimal flex-col gap-space-2 pl-space-5"
