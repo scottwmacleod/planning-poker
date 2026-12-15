@@ -13,6 +13,11 @@ describe("Checkbox", () => {
     expect(box).toBeChecked();
   });
 
+  it("gives the whole label row a 44px tap target, not just the 20px box", () => {
+    render(<Checkbox label="observe" />);
+    expect(screen.getByText("observe").closest("label")).toHaveClass("min-h-11");
+  });
+
   it("checks and unchecks with Space", async () => {
     render(<Checkbox label="observe" />);
     await userEvent.tab();

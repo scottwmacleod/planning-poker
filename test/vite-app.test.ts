@@ -42,6 +42,12 @@ describe("index.html", () => {
     expect(read("public/og-image.png").slice(1, 4)).toBe("PNG");
   });
 
+  it("names one canonical address, so every room link shares as the app", () => {
+    expect(html).toContain(
+      '<link rel="canonical" href="https://planning-poker.scottmacleod.co/" />',
+    );
+  });
+
   it("sets both theme-color metas to the ground colours", () => {
     expect(html).toContain(
       '<meta name="theme-color" content="#0A0A0A" media="(prefers-color-scheme: dark)"',
