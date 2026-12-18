@@ -63,7 +63,7 @@ describe("lint config", () => {
       writeFile(path.join(state.dir, "duplicate.css"), sources.css),
     ]);
     [state.bunLint, state.biome] = await Promise.all([
-      run("bun", [
+      run(process.execPath, [
         ...linter,
         ...["unused.ts", "hook.tsx", "sdk.ts", "clean.ts"].map((name) =>
           path.join(state.dir, name),
