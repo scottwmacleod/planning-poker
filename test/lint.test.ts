@@ -5,7 +5,7 @@ import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 const root = path.resolve(__dirname, "..");
-const linter = ["x", "bun@1.4.5-canary.20261120.1", "lint", "--no-script"];
+const linter = ["lint", "--no-script"];
 const uiSdkImport = 'export { Button } from "@ui-sdk/react/button";\n';
 
 interface Run {
@@ -63,7 +63,7 @@ describe("lint config", () => {
       writeFile(path.join(state.dir, "duplicate.css"), sources.css),
     ]);
     [state.bunLint, state.biome] = await Promise.all([
-      run("bun", [
+      run(process.execPath, [
         ...linter,
         ...["unused.ts", "hook.tsx", "sdk.ts", "clean.ts"].map((name) =>
           path.join(state.dir, name),

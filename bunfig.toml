@@ -1,3 +1,7 @@
 [test]
-preload = ["./test/bun-setup.ts"]
+environment = "jsdom"
+preload = ["@testing-library/jest-dom/vitest"]
 randomize = true
+restoreMocks = true
+unstubEnvs = true
+unstubGlobals = true
