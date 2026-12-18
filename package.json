@@ -5,7 +5,7 @@
   "license": "MIT",
   "scripts": {
     "prepare": "bun vendor/base/tooling/hooks/install.mjs",
-    "dev": "bun --bun x concurrently \"bun --bun x vite\" \"bun x wrangler dev\"",
+    "dev": "bun run --parallel dev:app dev:room-server",
     "dev:app": "bun --bun x vite",
     "dev:room-server": "bun x wrangler dev",
     "build": "bun --bun x vite build",
@@ -13,7 +13,7 @@
     "check": "bun run typecheck && bun run lint && bun run test && bun run build",
     "typecheck": "bun check --no-script && bun check --no-script -p room-server",
     "typecheck:tsc": "bun --bun x tsc --noEmit && bun --bun x tsc -p room-server",
-    "lint": "bun x bun@1.4.5-canary.20261120.1 lint --no-script && biome lint . && bun fmt --no-script --check . && bun vendor/base/tooling/lint/no-comments.mjs",
+    "lint": "bun lint --no-script && biome lint . && bun fmt --no-script --check . && bun vendor/base/tooling/lint/no-comments.mjs",
     "format": "bun fmt --no-script",
     "test": "bun test --parallel",
     "test:watch": "bun test --isolate --watch",
@@ -36,14 +36,13 @@
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.14",
-    "@types/bun": "1.4.5",
     "@types/jsdom": "30.0.0",
     "@types/node": "^26.6.11",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
     "axe-core": "4.14.1",
-    "concurrently": "^10.1.0",
+    "bun-types": "1.5.0",
     "jsdom": "^31.0.1",
     "tailwindcss": "^4.3.4",
     "typescript": "^7.0.2",
@@ -54,7 +53,7 @@
     "ws": "^8.23.1"
   },
   "engines": {
-    "bun": ">=1.4.5"
+    "bun": ">=1.5.0"
   },
-  "packageManager": "bun@1.4.5"
+  "packageManager": "bun@1.5.0"
 }

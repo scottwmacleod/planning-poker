@@ -885,13 +885,19 @@ describe("RoomPage", () => {
       act(() => socket().receive(state({ participants: { me: me(), bob } })));
       expect(notices()).toHaveTextContent("Bob joined");
 
-      act(() => vi.advanceTimersByTime(2000));
+      act(() => {
+        vi.advanceTimersByTime(2000);
+      });
       act(() => socket().receive(state()));
       expect(notices()).toHaveTextContent("Bob joinedBob left");
 
-      act(() => vi.advanceTimersByTime(2000));
+      act(() => {
+        vi.advanceTimersByTime(2000);
+      });
       expect(notices()).toHaveTextContent(/^Bob left$/);
-      act(() => vi.advanceTimersByTime(2000));
+      act(() => {
+        vi.advanceTimersByTime(2000);
+      });
       expect(notices()).toBeEmptyDOMElement();
     });
   });
@@ -923,12 +929,18 @@ describe("RoomPage", () => {
           act(async () => fireEvent.click(screen.getByRole("button", { name })));
 
         await click("Copy link");
-        act(() => vi.advanceTimersByTime(1500));
+        act(() => {
+          vi.advanceTimersByTime(1500);
+        });
         await click("Copied");
-        act(() => vi.advanceTimersByTime(1000));
+        act(() => {
+          vi.advanceTimersByTime(1000);
+        });
         expect(screen.getByRole("button", { name: "Copied" })).toBeInTheDocument();
 
-        act(() => vi.advanceTimersByTime(1000));
+        act(() => {
+          vi.advanceTimersByTime(1000);
+        });
         expect(screen.getByRole("button", { name: "Copy link" })).toBeInTheDocument();
       } finally {
         vi.useRealTimers();
