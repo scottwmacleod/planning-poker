@@ -7,16 +7,18 @@ import { trackRoomJoined, trackSent } from "./analytics";
 import { roomServerHost } from "./roomServer";
 
 const UNREACHABLE_AFTER_MS = 8000;
+const RECONNECTING_AFTER_MS = 1000;
 
 type Timer = ReturnType<typeof setTimeout> | null;
 
 function stopTimer(timer: { current: Timer }) {
   if (timer.current !== null) clearTimeout(timer.current);
+  timer.current = null;
 }
 
-function armTimer(timer: { current: Timer }, onTimeout: () => void) {
+function armTimer(timer: { current: Timer }, onTimeout: () => void, ms = UNREACHABLE_AFTER_MS) {
   stopTimer(timer);
-  timer.current = setTimeout(onTimeout, UNREACHABLE_AFTER_MS);
+  timer.current = setTimeout(onTimeout, ms);
 }
 
 export interface Identity {
@@ -29,6 +31,7 @@ export interface RoomConnection {
   selfId: string;
   full: boolean;
   unreachable: boolean;
+  reconnecting: boolean;
   retry: () => void;
   send: (message: ClientMessage) => void;
 }
@@ -94,6 +97,8 @@ export function useRoomConnection(id: string, identity: Identity | null): RoomCo
   const [full, setFull] = useState(false);
   const [unreachable, setUnreachable] = useState(false);
   const unreachableTimer = useRef<Timer>(null);
+  const [reconnecting, setReconnecting] = useState(false);
+  const reconnectingTimer = useRef<Timer>(null);
   const socketRef = useRef<PartySocket | null>(null);
   const openRef = useRef(false);
   const lastSent = useRef<Identity | null>(null);
@@ -117,6 +122,8 @@ export function useRoomConnection(id: string, identity: Identity | null): RoomCo
           setUnreachable(false);
           trackRoomJoined(id, performance.now() - started);
         }
+        stopTimer(reconnectingTimer);
+        setReconnecting(false);
         setRoom(next);
       },
       onFull: () => {
@@ -124,12 +131,42 @@ export function useRoomConnection(id: string, identity: Identity | null): RoomCo
         setFull(true);
       },
     });
-    socket.addEventListener("close", () => {
+    function showReconnectingSoon() {
+      if (reconnectingTimer.current === null) {
+        armTimer(
+          reconnectingTimer,
+          () => {
+            reconnectingTimer.current = null;
+            setReconnecting(true);
+          },
+          RECONNECTING_AFTER_MS,
+        );
+      }
+    }
+    function backOnline() {
+      if (socket.readyState === WebSocket.OPEN) {
+        stopTimer(reconnectingTimer);
+        setReconnecting(false);
+      } else {
+        socket.reconnect();
+      }
+    }
+    function socketClosed() {
       openRef.current = false;
-    });
+      showReconnectingSoon();
+    }
+    function wentOffline() {
+      showReconnectingSoon();
+    }
+    socket.addEventListener("close", socketClosed);
+    globalThis.addEventListener("offline", wentOffline);
+    globalThis.addEventListener("online", backOnline);
     socketRef.current = socket;
     return () => {
       stopTimer(unreachableTimer);
+      stopTimer(reconnectingTimer);
+      globalThis.removeEventListener("offline", wentOffline);
+      globalThis.removeEventListener("online", backOnline);
       openRef.current = false;
       socket.close();
     };
@@ -166,5 +203,5 @@ export function useRoomConnection(id: string, identity: Identity | null): RoomCo
     socketRef.current?.send(JSON.stringify(message));
   }
 
-  return { room, selfId, full, unreachable, retry, send };
+  return { room, selfId, full, unreachable, reconnecting, retry, send };
 }
