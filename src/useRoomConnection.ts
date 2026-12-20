@@ -131,8 +131,7 @@ export function useRoomConnection(id: string, identity: Identity | null): RoomCo
         setFull(true);
       },
     });
-    function connectionLost() {
-      openRef.current = false;
+    function showReconnectingSoon() {
       if (reconnectingTimer.current === null) {
         armTimer(
           reconnectingTimer,
@@ -145,16 +144,23 @@ export function useRoomConnection(id: string, identity: Identity | null): RoomCo
       }
     }
     function backOnline() {
-      if (!openRef.current) socket.reconnect();
+      if (socket.readyState !== WebSocket.OPEN) socket.reconnect();
     }
-    socket.addEventListener("close", connectionLost);
-    globalThis.addEventListener("offline", connectionLost);
+    function socketClosed() {
+      openRef.current = false;
+      showReconnectingSoon();
+    }
+    function wentOffline() {
+      showReconnectingSoon();
+    }
+    socket.addEventListener("close", socketClosed);
+    globalThis.addEventListener("offline", wentOffline);
     globalThis.addEventListener("online", backOnline);
     socketRef.current = socket;
     return () => {
       stopTimer(unreachableTimer);
       stopTimer(reconnectingTimer);
-      globalThis.removeEventListener("offline", connectionLost);
+      globalThis.removeEventListener("offline", wentOffline);
       globalThis.removeEventListener("online", backOnline);
       openRef.current = false;
       socket.close();
