@@ -6,6 +6,11 @@ import { roomPath } from "../navigation";
 import { Button } from "./ui";
 
 const COPY_LABELS = { idle: "Copy link", copied: "Copied", failed: "Copy failed" };
+const COPY_ANNOUNCEMENTS = {
+  idle: "",
+  copied: "Room link copied to clipboard",
+  failed: "Couldn’t copy the link. Copy it from the box above instead.",
+};
 
 export function InviteTeam({
   roomId,
@@ -74,10 +79,13 @@ export function InviteTeam({
           {COPY_LABELS[copyStatus]}
         </Button>
       </div>
+      <p aria-live="polite" aria-atomic="true" className="sr-only">
+        {COPY_ANNOUNCEMENTS[copyStatus]}
+      </p>
       <button
         type="button"
         onClick={onSkip}
-        className="focus-ring text-sm text-ink-muted underline underline-offset-4"
+        className="focus-ring text-sm text-ink-muted underline underline-offset-4 hover:text-ink"
       >
         Start voting on my own
       </button>

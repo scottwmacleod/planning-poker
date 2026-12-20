@@ -22,11 +22,11 @@ const CONFIRM_BOX =
 
 function stillThinking(others: string[], includesYou: boolean): string {
   const count = others.length + (includesYou ? 1 : 0);
-  if (count > MAX_NAMED_THINKERS) return `${count} people haven't voted yet.`;
+  if (count > MAX_NAMED_THINKERS) return `${count} people haven’t voted yet.`;
   const names = includesYou ? [...others, "you"] : others;
   const last = names.at(-1) ?? "";
   const listed = names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${last}` : last;
-  const verb = names.length === 1 && !includesYou ? "hasn't" : "haven't";
+  const verb = names.length === 1 && !includesYou ? "hasn’t" : "haven’t";
   const sentence = `${listed} ${verb} voted yet.`;
   return sentence.charAt(0).toUpperCase() + sentence.slice(1);
 }

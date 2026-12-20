@@ -22,7 +22,7 @@ const COPY_LABELS = { idle: "Copy link", copied: "Copied", failed: "Copy failed"
 const COPY_ANNOUNCEMENTS = {
   idle: "",
   copied: "Room link copied to clipboard",
-  failed: "Couldn't copy the link. Copy it from the address bar instead.",
+  failed: "Couldn’t copy the link. Copy it from the address bar instead.",
 };
 
 function persistName(n: string) {
@@ -275,7 +275,7 @@ export default function RoomPage({ id }: { id: string }) {
             enterKeyHint="go"
           />
           <Checkbox
-            label="I'm just observing"
+            label="I’m just observing"
             checked={isSpectator}
             onChange={(e) => setIsSpectator(e.target.checked)}
           />
@@ -363,11 +363,13 @@ export default function RoomPage({ id }: { id: string }) {
         </div>
       </header>
 
-      {reconnecting && (
-        <output className="border-b border-line bg-ink/5 px-space-4 py-space-2 text-center text-sm text-ink-muted">
-          Reconnecting…
-        </output>
-      )}
+      <output>
+        {reconnecting && (
+          <p className="border-b border-line bg-ink/5 px-space-4 py-space-2 text-center text-sm text-ink-muted">
+            Reconnecting…
+          </p>
+        )}
+      </output>
 
       <div
         inert={reconnecting}

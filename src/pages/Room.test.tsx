@@ -469,6 +469,10 @@ describe("RoomPage", () => {
       await user.click(invite.getByRole("button", { name: "Copy link" }));
       expect(writeText).toHaveBeenCalledWith(ROOM_LINK);
       expect(invite.getByRole("button", { name: "Copied" })).toBeInTheDocument();
+      expect(invite.getByText("Room link copied to clipboard")).toHaveAttribute(
+        "aria-live",
+        "polite",
+      );
     });
 
     it("opens the phone's share sheet when the browser has one", async () => {
@@ -534,6 +538,17 @@ describe("RoomPage", () => {
         });
         expect(screen.getByText("Reconnecting…")).toBeInTheDocument();
         expect(isPaused()).toBe(true);
+      });
+
+      it("announces reconnecting from a live region that was already on the page", async () => {
+        expect.hasAssertions();
+        await dropConnection();
+        const region = screen.getByRole("status");
+        expect(region).toBeEmptyDOMElement();
+        act(() => {
+          vi.advanceTimersByTime(1000);
+        });
+        expect(region).toHaveTextContent("Reconnecting…");
       });
 
       it("goes back to normal as soon as the room answers again", async () => {
@@ -806,7 +821,7 @@ describe("RoomPage", () => {
       await user.click(screen.getByRole("button", { name: "Flip cards" }));
       expect(sentOf("reveal")).toStrictEqual([]);
       const guard = screen.getByRole("group", { name: "Confirm flip" });
-      expect(guard).toHaveTextContent("Flip now? Bob and Cat haven't voted yet.");
+      expect(guard).toHaveTextContent("Flip now? Bob and Cat haven’t voted yet.");
       await expectNoAxeViolations(document.body);
 
       await user.click(within(guard).getByRole("button", { name: "Keep waiting" }));
@@ -835,7 +850,7 @@ describe("RoomPage", () => {
       await user.keyboard("f");
       const keepWaiting = screen.getByRole("button", { name: "Keep waiting" });
       expect(keepWaiting).toHaveFocus();
-      expect(keepWaiting).toHaveAccessibleDescription("Flip now? Bob hasn't voted yet.");
+      expect(keepWaiting).toHaveAccessibleDescription("Flip now? Bob hasn’t voted yet.");
       await user.keyboard("{Escape}");
       expect(screen.queryByRole("group", { name: "Confirm flip" })).not.toBeInTheDocument();
       expect(screen.getByRole("button", { name: "Flip cards" })).toHaveFocus();
@@ -854,7 +869,7 @@ describe("RoomPage", () => {
       );
       await user.click(screen.getByRole("button", { name: "Flip cards" }));
       expect(screen.getByRole("group", { name: "Confirm flip" })).toHaveTextContent(
-        "Flip now? You haven't voted yet.",
+        "Flip now? You haven’t voted yet.",
       );
 
       await user.click(screen.getByRole("button", { name: "Keep waiting" }));
@@ -871,7 +886,7 @@ describe("RoomPage", () => {
       });
       await user.click(screen.getByRole("button", { name: "Flip cards" }));
       expect(screen.getByRole("group", { name: "Confirm flip" })).toHaveTextContent(
-        "Flip now? Cat and you haven't voted yet.",
+        "Flip now? Cat and you haven’t voted yet.",
       );
     });
 
@@ -884,7 +899,7 @@ describe("RoomPage", () => {
       await renderInRoom(state({ participants: { me: me({ vote: "5" }), ...others } }));
       await user.click(screen.getByRole("button", { name: "Flip cards" }));
       expect(screen.getByRole("group", { name: "Confirm flip" })).toHaveTextContent(
-        "Flip now? 4 people haven't voted yet.",
+        "Flip now? 4 people haven’t voted yet.",
       );
     });
 
@@ -1138,7 +1153,7 @@ describe("RoomPage", () => {
 
       expect(screen.queryByText("Copied")).not.toBeInTheDocument();
       expect(screen.getByRole("button", { name: "Copy failed" })).toBeInTheDocument();
-      expect(screen.getByText(/couldn't copy the link/i)).toBeInTheDocument();
+      expect(screen.getByText(/couldn’t copy the link/i)).toBeInTheDocument();
     });
 
     it("says it could not copy when the clipboard is unavailable", async () => {
