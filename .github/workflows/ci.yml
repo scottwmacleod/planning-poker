@@ -58,6 +58,7 @@ jobs:
   deploy-worker:
     needs: ci
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    environment: production
     runs-on: ubuntu-latest
     timeout-minutes: 5
     concurrency: deploy-room-server

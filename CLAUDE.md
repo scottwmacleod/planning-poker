@@ -16,7 +16,7 @@ Typecheck covers the app and `room-server`.
 
 ## Rules
 
-- Merging to `main` deploys the room server (`deploy-worker` in `ci.yml`). Auto-merge merges with the `SM_MERGE_TOKEN` secret, because a merge made with `GITHUB_TOKEN` starts no workflows; the daily run on `main` deploys too, which covers Dependabot merges.
+- Merging to `main` deploys the room server (`deploy-worker` in `ci.yml`). The deploy job runs in the `production` GitHub environment, which only `main` can use and which holds `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`, so a workflow on any other branch can't read them. Auto-merge merges with the `SM_MERGE_TOKEN` secret, because a merge made with `GITHUB_TOKEN` starts no workflows; the daily run on `main` deploys too, which covers Dependabot merges.
 - Ask Scott before changing `wrangler.jsonc` or `.github/workflows/`, as well as the shared list in `sm-conventions.md`: they decide what deploys and what may merge. PRs that touch them get `hold` automatically.
 - `bun lint` also loads `@shadcn/lint` for Tailwind classes: unknown classes, raw palette colours and arbitrary values fail. When no scale step fits, name the value as a `--poker-*` token in `src/index.css` and use it as an arbitrary variable, like `text-(length:--poker-text-card)`; don't allow-list it.
 - One scale (`test/scale.test.ts`): margins, padding, gaps and offsets use only the `space-1` to `space-8` tokens; text is `text-xs`, `text-sm`, `text-base`, `text-2xl` or `text-4xl` (12, 14, 16, 24, 36px); the theme has five colours (`ground`, `ink`, `ink-muted`, `line`, `signal-ink`), with tints as opacity steps such as `bg-signal-ink/10`.
