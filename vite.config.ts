@@ -3,7 +3,7 @@ import react from "@vitejs/plugin-react";
 import { loadEnv } from "vite";
 import type { Plugin, UserConfig } from "vite";
 
-import { ROOM_PATH } from "./src/navigation";
+import { ROOM_CHUNKS_META, ROOM_PRELOAD_SCRIPT } from "./src/roomPreload";
 import { roomServerHost, roomServerPreconnect } from "./src/roomServer";
 
 function roomPreload(): Plugin {
@@ -17,13 +17,14 @@ function roomPreload(): Plugin {
           (c) => c.type === "chunk" && c.facadeModuleId?.endsWith("/src/pages/Room.tsx"),
         );
         if (room?.type !== "chunk") throw new Error("room-preload: no Room chunk in the build");
-        const hrefs = JSON.stringify([room.fileName, ...room.imports].map((f) => `/${f}`));
+        const hrefs = [room.fileName, ...room.imports].map((f) => `/${f}`).join(",");
         return [
           {
-            tag: "script",
+            tag: "meta",
+            attrs: { name: ROOM_CHUNKS_META, content: hrefs },
             injectTo: "head-prepend",
-            children: `if(${ROOM_PATH}.test(location.pathname))for(const h of ${hrefs}){const l=document.createElement("link");l.rel="modulepreload";l.href=h;document.head.append(l)}`,
           },
+          { tag: "script", children: ROOM_PRELOAD_SCRIPT, injectTo: "head-prepend" },
         ];
       },
     },

@@ -4,6 +4,7 @@ import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
+import { ROOM_PRELOAD_SCRIPT } from "../src/roomPreload";
 import vercel from "../vercel.json" with { type: "json" };
 
 const root = path.resolve(__dirname, "..");
@@ -101,6 +102,8 @@ describe("the loading screen in index.html", () => {
   });
 });
 
+const roomPreloadHash = new Bun.CryptoHasher("sha256").update(ROOM_PRELOAD_SCRIPT).digest("base64");
+
 const headersFor = (source: string) =>
   vercel.headers.find((rule) => rule.source === source)?.headers ?? [];
 
@@ -114,8 +117,9 @@ describe("Vercel config", () => {
     { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
     {
       key: "Content-Security-Policy",
-      value: "frame-ancestors 'self' https://scottmacleod.co https://www.scottmacleod.co",
+      value: `default-src 'none'; script-src 'self' 'sha256-${roomPreloadHash}'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' wss://planning-poker.square-poetry-83d1.workers.dev; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'self'; frame-ancestors 'self' https://scottmacleod.co https://www.scottmacleod.co; upgrade-insecure-requests`,
     },
+    { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
     { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
     {
       key: "Permissions-Policy",
