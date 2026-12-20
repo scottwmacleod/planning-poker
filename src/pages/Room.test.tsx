@@ -112,6 +112,18 @@ async function renderInRoom(roomState = state()) {
   });
 }
 
+async function dropConnection() {
+  vi.useFakeTimers();
+  await renderInRoom();
+  act(() => {
+    socket().serverClose(1006);
+  });
+}
+
+function isPaused(): boolean {
+  return screen.getByRole("button", { name: "5" }).closest("[inert]") !== null;
+}
+
 beforeEach(() => {
   sockets.length = 0;
   localStorage.clear();
@@ -405,6 +417,66 @@ describe("RoomPage", () => {
       const joins = sentOf("join");
       expect(joins).toHaveLength(2);
       expect(joins[1]).toStrictEqual({ type: "join", name: "Carol", isSpectator: true });
+    });
+
+    describe("when the connection drops", () => {
+      afterEach(() => vi.useRealTimers());
+
+      it("says nothing about a blip shorter than a second", async () => {
+        expect.hasAssertions();
+        await dropConnection();
+        act(() => {
+          vi.advanceTimersByTime(900);
+        });
+        expect(screen.queryByText("Reconnecting…")).not.toBeInTheDocument();
+        expect(isPaused()).toBe(false);
+      });
+
+      it("says it's reconnecting and pauses the cards once a second has passed", async () => {
+        expect.hasAssertions();
+        await dropConnection();
+        act(() => {
+          vi.advanceTimersByTime(1000);
+        });
+        expect(screen.getByText("Reconnecting…")).toBeInTheDocument();
+        expect(isPaused()).toBe(true);
+      });
+
+      it("goes back to normal as soon as the room answers again", async () => {
+        expect.hasAssertions();
+        await dropConnection();
+        act(() => {
+          vi.advanceTimersByTime(1000);
+        });
+        act(() => {
+          socket().open();
+          socket().receive(state());
+        });
+        expect(screen.queryByText("Reconnecting…")).not.toBeInTheDocument();
+        expect(isPaused()).toBe(false);
+      });
+
+      it("treats the browser going offline as a dropped connection", async () => {
+        expect.hasAssertions();
+        vi.useFakeTimers();
+        await renderInRoom();
+        act(() => {
+          globalThis.dispatchEvent(new Event("offline"));
+          vi.advanceTimersByTime(1000);
+        });
+        expect(screen.getByText("Reconnecting…")).toBeInTheDocument();
+      });
+
+      it("reconnects straight away when the browser comes back online", async () => {
+        expect.hasAssertions();
+        await renderInRoom();
+        const before = socket().reconnects;
+        act(() => {
+          globalThis.dispatchEvent(new Event("offline"));
+          globalThis.dispatchEvent(new Event("online"));
+        });
+        expect(socket().reconnects).toBe(before + 1);
+      });
     });
   });
 

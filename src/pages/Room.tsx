@@ -213,6 +213,7 @@ export default function RoomPage({ id }: { id: string }) {
     selfId: myId,
     full: roomFull,
     unreachable,
+    reconnecting,
     retry,
     send,
   } = useRoomConnection(id, name === null || name === "" ? null : { name, isSpectator });
@@ -361,7 +362,16 @@ export default function RoomPage({ id }: { id: string }) {
         </div>
       </header>
 
-      <div className="md:hidden border-b border-line px-space-3">
+      {reconnecting && (
+        <output className="border-b border-line bg-ink/5 px-space-4 py-space-2 text-center text-sm text-ink-muted">
+          Reconnecting…
+        </output>
+      )}
+
+      <div
+        inert={reconnecting}
+        className={`md:hidden border-b border-line px-space-3 ${reconnecting ? "opacity-60" : ""}`}
+      >
         <ParticipantList
           participants={roomState.participants}
           phase={roomState.phase}
@@ -370,7 +380,10 @@ export default function RoomPage({ id }: { id: string }) {
         />
       </div>
 
-      <div className="relative flex flex-1 overflow-hidden">
+      <div
+        inert={reconnecting}
+        className={`relative flex flex-1 overflow-hidden ${reconnecting ? "opacity-60" : ""}`}
+      >
         <PresenceNotices participants={roomState.participants} selfId={myId} />
 
         <aside className="hidden md:block w-64 shrink-0 p-space-5 border-r border-line overflow-y-auto">
