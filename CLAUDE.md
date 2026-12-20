@@ -8,7 +8,7 @@ The rules every sm_ repo shares are in [`docs/agents/sm-conventions.md`](docs/ag
 
 ## Definition of done
 
-`bun run check` passes: typecheck, `bun lint`, Biome (CSS), `bun fmt`, `bun test` and the build. CI runs the same gates in the required `ci` check, plus a dry run of the room server bundle (`bun --bun x wrangler deploy --dry-run`).
+`bun run check` passes: typecheck, `bun lint`, Biome (CSS), `bun fmt`, `bun test` and the build. It takes about 15 seconds locally and pre-push runs it too, so it's the one command to check your own PR. CI runs the same gates in the required `ci` check, plus a dry run of the room server bundle (`bun --bun x wrangler deploy --dry-run`).
 
 `bunfig.toml` gives jsdom to every test file without `@vitest-environment node`, registers the jest-dom matchers, and restores mocks, stubbed globals and environment variables before each test. Test files import from `vitest`, which Bun builds in. `test/vitest.d.ts` types `vi.mock` as returning nothing: Bun's types say it may return a promise, and wrapping the call in `void` stops Bun hoisting it.
 
@@ -16,8 +16,8 @@ Typecheck covers the app and `room-server`.
 
 ## Rules
 
-- Merging to `main` deploys the room server (`deploy-worker` in `ci.yml`). Auto-merge merges with the `SM_MERGE_TOKEN` secret, because a merge made with `GITHUB_TOKEN` starts no workflows; the daily run on `main` deploys too, which covers Dependabot merges.
-- Ask Scott before changing `wrangler.jsonc` or `.github/workflows/`, as well as the shared list in `sm-conventions.md`.
+- Merging to `main` deploys the room server (`deploy-worker` in `ci.yml`). The deploy job runs in the `production` GitHub environment, which only `main` can use and which holds `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`, so a workflow on any other branch can't read them. Auto-merge merges with the `SM_MERGE_TOKEN` secret, because a merge made with `GITHUB_TOKEN` starts no workflows; the daily run on `main` deploys too, which covers Dependabot merges.
+- Ask Scott before changing `wrangler.jsonc` or `.github/workflows/`, as well as the shared list in `sm-conventions.md`: they decide what deploys and what may merge. PRs that touch them get `hold` automatically.
 - `bun lint` also loads `@shadcn/lint` for Tailwind classes: unknown classes, raw palette colours and arbitrary values fail. When no scale step fits, name the value as a `--poker-*` token in `src/index.css` and use it as an arbitrary variable, like `text-(length:--poker-text-card)`; don't allow-list it.
 - One scale (`test/scale.test.ts`): margins, padding, gaps and offsets use only the `space-1` to `space-8` tokens; text is `text-xs`, `text-sm`, `text-base`, `text-2xl` or `text-4xl` (12, 14, 16, 24, 36px); the theme has five colours (`ground`, `ink`, `ink-muted`, `line`, `signal-ink`), with tints as opacity steps such as `bg-signal-ink/10`.
 - Space Grotesk and JetBrains Mono come as a small core file (ASCII and typographic punctuation, preloaded) and the full file behind `unicode-range` for anything else a user types. `test/fonts.test.ts` checks the split and the core file's coverage.

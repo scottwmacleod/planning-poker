@@ -19,7 +19,7 @@ jobs:
     with:
       package-manager: bun
       typecheck-command: bun run typecheck
-      skip-paths: '^(docs/|\.claude/|\.github/workflows/(auto-merge|audit|behind|dependabot-automerge)\.yml$|skills-lock\.json$|LICENSE$|[^/]+\.md$)'
+      skip-paths: '^(docs/|skills-lock\.json$|LICENSE$|[^/]+\.md$)'
 
   budgets:
     uses: ./.github/workflows/reusable-budgets.yml
@@ -58,6 +58,7 @@ jobs:
   deploy-worker:
     needs: ci
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    environment: production
     runs-on: ubuntu-latest
     timeout-minutes: 5
     concurrency: deploy-room-server
