@@ -42,6 +42,8 @@ The domain terms of planning-poker, as the code and UI use them. Where the two d
 
 **Round**: one cycle of voting, then revealing, for a single item being estimated. There is deliberately no round object or counter in the code: the phase cycle implies it, and a round is understood as defined here. A round starts when the room is created, when someone starts a **new round** (clears all votes, back to voting), or when the deck changes. Until someone votes again, anyone can **undo new round**: the cleared votes come back, revealed. The room keeps those votes as `lastRound` and forgets them at the first vote or a deck change.
 
+**Round name**: an optional label for what the room is estimating, such as a ticket title. Anyone in the room can set, change or clear it; the room trims it and keeps the first 80 characters. It stays through reveals, new rounds and deck changes until someone changes it, so a re-vote keeps its name. The code calls it `topic`.
+
 ## Results
 
 **Distribution**: the count of players per card value among revealed votes, shown as bars.

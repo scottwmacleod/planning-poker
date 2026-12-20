@@ -3,13 +3,14 @@ import { HIDDEN_VOTE } from "./types";
 import type { ClientMessage, Participant, RoomState } from "./types";
 
 const MAX_NAME_LENGTH = 24;
+const MAX_TOPIC_LENGTH = 80;
 
 function cleanName(value: string): string | null {
   return value.trim().slice(0, MAX_NAME_LENGTH) || null;
 }
 
 export function createRoom(): RoomState {
-  return { participants: {}, phase: "voting", deck: "fibonacci", lastRound: null };
+  return { participants: {}, phase: "voting", deck: "fibonacci", lastRound: null, topic: "" };
 }
 
 export function players(room: Pick<RoomState, "participants">): Participant[] {
@@ -43,7 +44,7 @@ function startRound(
   const participants = Object.fromEntries(
     Object.entries(room.participants).map(([id, p]) => [id, { ...p, vote: null }]),
   );
-  return { participants, phase: "voting", deck, lastRound };
+  return { ...room, participants, phase: "voting", deck, lastRound };
 }
 
 function votesOf(room: RoomState): RoomState["lastRound"] {
@@ -85,6 +86,17 @@ function takeVoteBack(room: RoomState, self: Participant | undefined): RoomState
   return autoReveal(withParticipant(room, { ...self, vote: null }));
 }
 
+function rename(room: RoomState, self: Participant | undefined, raw: string): RoomState {
+  const name = cleanName(raw);
+  if (!self || name === null || name === self.name) return room;
+  return withParticipant(room, { ...self, name });
+}
+
+function nameRound(room: RoomState, raw: string): RoomState {
+  const topic = raw.trim().slice(0, MAX_TOPIC_LENGTH);
+  return topic === room.topic ? room : { ...room, topic };
+}
+
 export function applyMessage(
   room: RoomState,
   participantId: string,
@@ -106,9 +118,7 @@ export function applyMessage(
       );
     }
     case "rename": {
-      const name = cleanName(message.name);
-      if (!self || name === null || name === self.name) return room;
-      return withParticipant(room, { ...self, name });
+      return rename(room, self, message.name);
     }
     case "setObserver": {
       if (!self || self.isObserver === message.isObserver) return room;
@@ -138,6 +148,9 @@ export function applyMessage(
     }
     case "changeDeck": {
       return startRound(room, message.deck);
+    }
+    case "setTopic": {
+      return self ? nameRound(room, message.topic) : room;
     }
     default: {
       return room;

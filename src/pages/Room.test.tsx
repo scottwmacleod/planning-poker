@@ -94,6 +94,7 @@ function state(overrides: Partial<RoomState> = {}): RoomState & { type: "state" 
     phase: "voting",
     deck: "fibonacci",
     lastRound: null,
+    topic: "",
     ...overrides,
   };
 }

@@ -32,6 +32,7 @@ function roomOf(...participants: Participant[]): RoomState {
     phase: "voting",
     deck: "fibonacci",
     lastRound: null,
+    topic: "",
   };
 }
 

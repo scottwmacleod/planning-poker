@@ -25,6 +25,7 @@ export type RoomState = {
   phase: Phase;
   deck: Deck;
   lastRound: Record<string, string> | null;
+  topic: string;
 };
 
 export type ClientMessage =
@@ -36,7 +37,8 @@ export type ClientMessage =
   | { type: "reveal" }
   | { type: "newRound" }
   | { type: "restoreRound" }
-  | { type: "changeDeck"; deck: Deck };
+  | { type: "changeDeck"; deck: Deck }
+  | { type: "setTopic"; topic: string };
 
 export type ServerMessage = { type: "state" } & RoomState;
 
