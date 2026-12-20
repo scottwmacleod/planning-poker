@@ -1,9 +1,9 @@
 import { type MouseEvent, type RefObject, useEffect, useRef, useState } from "react";
 
 import type { Participant } from "../../lib/types";
-import { HowItWorks } from "../components/HowItWorks";
 import ParticipantList from "../components/ParticipantList";
 import PresenceNotices from "../components/PresenceNotices";
+import { RoomStage } from "../components/RoomStage";
 import {
   Button,
   Checkbox,
@@ -304,6 +304,7 @@ export default function RoomPage({ id }: { id: string }) {
   }
 
   const myParticipant = roomState.participants[myId];
+  const company = Object.keys(roomState.participants).length > 1;
 
   return (
     <main className="flex min-h-dvh flex-col bg-ground text-ink">
@@ -395,16 +396,17 @@ export default function RoomPage({ id }: { id: string }) {
         </aside>
 
         <section className="flex-1 flex flex-col items-center justify-center gap-space-5 sm:gap-space-6 p-space-4 sm:p-space-5 overflow-y-auto">
-          {roomState.phase === "revealed" ? (
-            <VoteResults
-              participants={roomState.participants}
-              deck={roomState.deck}
-              onNewRound={() => send({ type: "newRound" })}
-            />
-          ) : (
-            <VotingPanel room={roomState} self={myParticipant} send={send} />
-          )}
-          <HowItWorks />
+          <RoomStage roomId={id} company={company}>
+            {roomState.phase === "revealed" ? (
+              <VoteResults
+                participants={roomState.participants}
+                deck={roomState.deck}
+                onNewRound={() => send({ type: "newRound" })}
+              />
+            ) : (
+              <VotingPanel room={roomState} self={myParticipant} send={send} />
+            )}
+          </RoomStage>
         </section>
       </div>
     </main>
