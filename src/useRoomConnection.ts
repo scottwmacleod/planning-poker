@@ -163,6 +163,7 @@ export function useRoomConnection(id: string, identity: Identity | null): RoomCo
     globalThis.addEventListener("online", backOnline);
     socketRef.current = socket;
     return () => {
+      socket.removeEventListener("close", socketClosed);
       stopTimer(unreachableTimer);
       stopTimer(reconnectingTimer);
       globalThis.removeEventListener("offline", wentOffline);

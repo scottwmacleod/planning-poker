@@ -32,6 +32,11 @@ const { FakeSocket, sockets } = vi.hoisted(() => {
       this.listeners[type].push(fn);
     }
 
+    public removeEventListener(type: string, fn: (e: unknown) => void) {
+      const listeners = this.listeners[type] ?? [];
+      if (listeners.includes(fn)) listeners.splice(listeners.indexOf(fn), 1);
+    }
+
     send(raw: string) {
       this.sent.push(JSON.parse(raw));
     }
