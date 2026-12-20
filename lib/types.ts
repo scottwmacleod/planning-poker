@@ -16,6 +16,8 @@ export type Phase = "voting" | "countdown" | "revealed";
 
 export const AUTO_REVEAL_DELAY_MS = 2000;
 
+export const HIDDEN_VOTE = "hidden";
+
 export type RoomState = {
   participants: Record<string, Participant>;
   phase: Phase;

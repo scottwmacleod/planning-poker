@@ -1,4 +1,5 @@
 import { isCard } from "./cards";
+import { HIDDEN_VOTE } from "./types";
 import type { ClientMessage, Participant, RoomState } from "./types";
 
 const MAX_NAME_LENGTH = 24;
@@ -18,6 +19,17 @@ export function players(room: Pick<RoomState, "participants">): Participant[] {
 
 export function votedCount(room: Pick<RoomState, "participants">): number {
   return players(room).filter((p) => p.vote !== null).length;
+}
+
+export function viewFor(room: RoomState, viewerId: string): RoomState {
+  if (room.phase === "revealed") return room;
+  const participants = Object.fromEntries(
+    Object.entries(room.participants).map(([id, p]) => [
+      id,
+      id === viewerId || p.vote === null ? p : { ...p, vote: HIDDEN_VOTE },
+    ]),
+  );
+  return { ...room, participants };
 }
 
 function withParticipant(room: RoomState, participant: Participant): RoomState {

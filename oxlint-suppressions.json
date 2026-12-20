@@ -24,7 +24,7 @@
       "count": 1
     },
     "typescript/explicit-member-accessibility": {
-      "count": 3
+      "count": 2
     },
     "typescript/no-confusing-void-expression": {
       "count": 2
@@ -42,7 +42,7 @@
       "count": 1
     },
     "typescript/unbound-method": {
-      "count": 15
+      "count": 11
     },
     "unicorn/consistent-function-scoping": {
       "count": 2
@@ -57,7 +57,7 @@
       "count": 2
     },
     "vitest/prefer-called-with": {
-      "count": 2
+      "count": 1
     },
     "vitest/prefer-describe-function-title": {
       "count": 1
@@ -78,7 +78,7 @@
       "count": 1
     },
     "vitest/require-mock-type-parameters": {
-      "count": 8
+      "count": 7
     },
     "vitest/valid-expect": {
       "count": 1
