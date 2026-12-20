@@ -7,7 +7,6 @@ const { routePartykitRequest, reportError } = vi.hoisted(() => ({
 }));
 vi.mock("partyserver", () => ({
   Server: class {
-    broadcast = vi.fn();
     getConnections = vi.fn((): Connection[] => []);
     constructor(public ctx: DurableObjectState) {}
   },
@@ -29,12 +28,33 @@ function send(room: PokerRoom, conn: Connection, msg: object) {
   room.onMessage(conn, JSON.stringify(msg));
 }
 
+const connections = new WeakMap<PokerRoom, Connection[]>();
+
+function connectedTo(room: PokerRoom): Connection[] {
+  const existing = connections.get(room);
+  if (existing) return existing;
+  const created: Connection[] = [];
+  connections.set(room, created);
+  vi.mocked(room.getConnections).mockReturnValue(created);
+  return created;
+}
+
 function join(room: PokerRoom, conn: Connection, name: string, isSpectator = false) {
+  const connected = connectedTo(room);
+  if (!connected.includes(conn)) connected.push(conn);
   send(room, conn, { type: "join", name, isSpectator });
 }
 
-function broadcasts(room: PokerRoom): unknown[][] {
-  return vi.mocked(room.broadcast).mock.calls;
+function sent(conn: Connection): unknown[][] {
+  return vi.mocked(conn.send).mock.calls;
+}
+
+function sentTo(room: PokerRoom): number {
+  return connectedTo(room).reduce((n, conn) => n + sent(conn).length, 0);
+}
+
+function stateOf(room: PokerRoom) {
+  return [JSON.stringify({ type: "state", ...room.state })];
 }
 
 describe("PokerRoom", () => {
@@ -44,36 +64,47 @@ describe("PokerRoom", () => {
     room = new PokerRoom({} as DurableObjectState, {} as Env);
   });
 
-  it("applies each message to the room and broadcasts the new state", () => {
+  it("applies each message to the room and sends everyone the new state", () => {
     const alice = makeConn("conn-1");
     join(room, alice, "Alice");
     send(room, alice, { type: "vote", value: "5" });
     expect(room.state.phase).toBe("countdown");
-    expect(broadcasts(room).at(-1)).toStrictEqual([
-      JSON.stringify({ type: "state", ...room.state }),
-    ]);
+    expect(sent(alice).at(-1)).toStrictEqual(stateOf(room));
   });
 
-  it("broadcasts nothing when a message changes nothing", () => {
+  it("keeps a vote out of other people's messages until the reveal", () => {
+    const alice = makeConn("conn-1");
+    const bob = makeConn("conn-2");
+    join(room, alice, "Alice");
+    join(room, bob, "Bob");
+    send(room, alice, { type: "vote", value: "5" });
+    expect(String(sent(bob).at(-1))).not.toContain('"vote":"5"');
+    expect(String(sent(bob).at(-1))).toContain('"vote":"hidden"');
+    expect(String(sent(alice).at(-1))).toContain('"vote":"5"');
+
+    send(room, bob, { type: "reveal" });
+    expect(String(sent(bob).at(-1))).toContain('"vote":"5"');
+  });
+
+  it("sends nothing when a message changes nothing", () => {
     const alice = makeConn("conn-1");
     join(room, alice, "Alice", true);
-    const before = broadcasts(room).length;
+    const before = sentTo(room);
     send(room, alice, { type: "vote", value: "5" });
-    expect(broadcasts(room)).toHaveLength(before);
+    expect(sentTo(room)).toBe(before);
   });
 
-  it("removes a closed connection and broadcasts", () => {
+  it("removes a closed connection and tells everyone left", () => {
     const alice = makeConn("conn-1");
     const bob = makeConn("conn-2");
     join(room, alice, "Alice");
     join(room, bob, "Bob");
     send(room, alice, { type: "vote", value: "3" });
+    connectedTo(room).pop();
     room.onClose(bob);
     expect(room.state.participants["conn-2"]).toBeUndefined();
     expect(room.state.phase).toBe("countdown");
-    expect(broadcasts(room).at(-1)).toStrictEqual([
-      JSON.stringify({ type: "state", ...room.state }),
-    ]);
+    expect(sent(alice).at(-1)).toStrictEqual(stateOf(room));
   });
 
   describe("auto-reveal countdown", () => {
@@ -91,9 +122,7 @@ describe("PokerRoom", () => {
       expect(room.state.phase).toBe("countdown");
       vi.advanceTimersByTime(1);
       expect(room.state.phase).toBe("revealed");
-      expect(broadcasts(room).at(-1)).toStrictEqual([
-        JSON.stringify({ type: "state", ...room.state }),
-      ]);
+      expect(sent(alice).at(-1)).toStrictEqual(stateOf(room));
     });
 
     it("doesn't reveal when a vote is taken back before the countdown runs out", () => {
@@ -166,14 +195,14 @@ describe("bad messages", () => {
     room = new PokerRoom({} as DurableObjectState, {} as Env);
     alice = makeConn("alice");
     join(room, alice, "Alice");
-    vi.mocked(room.broadcast).mockClear();
+    vi.clearAllMocks();
   });
 
   function expectIgnored(raw: string) {
     const before = JSON.stringify(room.state);
     expect(() => room.onMessage(alice, raw)).not.toThrow();
     expect(JSON.stringify(room.state)).toBe(before);
-    expect(room.broadcast).not.toHaveBeenCalled();
+    expect(sent(alice)).toHaveLength(0);
   }
 
   it.each([
@@ -206,7 +235,7 @@ describe("bad messages", () => {
     send(room, alice, { type: "vote", value: "3" });
     send(room, bob, { type: "vote", value: "5" });
     expect(room.state.phase).toBe("countdown");
-    expect(room.broadcast).toHaveBeenCalled();
+    expect(sent(alice).length).toBeGreaterThan(0);
   });
 
   describe("join", () => {
@@ -226,7 +255,7 @@ describe("bad messages", () => {
       const bob = makeConn("bob");
       joinRaw(bob, msg);
       expect(room.state.participants.bob).toBeUndefined();
-      expect(room.broadcast).not.toHaveBeenCalled();
+      expect(sent(alice)).toHaveLength(0);
     });
 
     it("trims the name", () => {
@@ -254,11 +283,12 @@ describe("errors", () => {
   });
 
   it("reports a failing message handler and keeps the room up", () => {
-    const boom = new Error("broadcast failed");
-    vi.mocked(room.broadcast).mockImplementationOnce(() => {
+    const boom = new Error("send failed");
+    const alice = makeConn("conn-1");
+    vi.spyOn(alice, "send").mockImplementationOnce(() => {
       throw boom;
     });
-    expect(() => join(room, makeConn("conn-1"), "Alice")).not.toThrow();
+    expect(() => join(room, alice, "Alice")).not.toThrow();
     expect(reportError).toHaveBeenCalledWith(boom, "PokerRoom.onMessage", expect.any(Function));
 
     const send = Promise.resolve();

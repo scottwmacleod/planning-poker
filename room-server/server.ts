@@ -1,7 +1,7 @@
 import { type Connection, routePartykitRequest, Server } from "partyserver";
 
 import { isDeck } from "../lib/cards";
-import { applyMessage, createRoom, leave } from "../lib/room";
+import { applyMessage, createRoom, leave, viewFor } from "../lib/room";
 import {
   AUTO_REVEAL_DELAY_MS,
   type ClientMessage,
@@ -71,7 +71,7 @@ export class PokerRoom extends Server {
         conn.close(ROOM_FULL_CODE, "Room is full");
         return;
       }
-      conn.send(this.stateMessage());
+      conn.send(this.stateMessage(conn.id));
     });
     if (!ok) conn.close(1011, "Server error");
   }
@@ -101,7 +101,7 @@ export class PokerRoom extends Server {
     if (next === this.state) return;
     const countdownStarted = next.phase === "countdown" && this.state.phase !== "countdown";
     this.state = next;
-    this.broadcast(this.stateMessage());
+    for (const conn of this.getConnections()) conn.send(this.stateMessage(conn.id));
     if (countdownStarted) this.startCountdown();
     if (next.phase !== "countdown") this.stopCountdown();
   }
@@ -122,8 +122,8 @@ export class PokerRoom extends Server {
     this.countdown = null;
   }
 
-  private stateMessage() {
-    const msg: ServerMessage = { type: "state", ...this.state };
+  private stateMessage(viewerId: string) {
+    const msg: ServerMessage = { type: "state", ...viewFor(this.state, viewerId) };
     return JSON.stringify(msg);
   }
 }
