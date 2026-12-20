@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { ROOM_FULL_CODE } from "../lib/limits";
 import type { ClientMessage, RoomState, ServerMessage } from "../lib/types";
 import { trackRoomJoined, trackSent } from "./analytics";
+import { roomServerHost } from "./roomServer";
 
 const UNREACHABLE_AFTER_MS = 8000;
 
@@ -32,14 +33,6 @@ export interface RoomConnection {
   send: (message: ClientMessage) => void;
 }
 
-function roomServerHost(): string {
-  return (
-    import.meta.env.NEXT_PUBLIC_ROOM_SERVER_HOST ??
-    import.meta.env.NEXT_PUBLIC_PARTYKIT_HOST ??
-    "localhost:1999"
-  );
-}
-
 function parseFrame(raw: string): unknown {
   try {
     const parsed: unknown = JSON.parse(raw);
@@ -60,7 +53,11 @@ interface SocketEvents {
 }
 
 function openRoomSocket(id: string, events: SocketEvents): PartySocket {
-  const socket = new PartySocket({ host: roomServerHost(), room: id });
+  const host = roomServerHost({
+    NEXT_PUBLIC_ROOM_SERVER_HOST: import.meta.env.NEXT_PUBLIC_ROOM_SERVER_HOST,
+    NEXT_PUBLIC_PARTYKIT_HOST: import.meta.env.NEXT_PUBLIC_PARTYKIT_HOST,
+  });
+  const socket = new PartySocket({ host, room: id });
 
   socket.addEventListener("open", () => {
     const join = events.onOpen(socket.id);

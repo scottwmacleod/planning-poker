@@ -1,8 +1,10 @@
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
+import { loadEnv } from "vite";
 import type { Plugin, UserConfig } from "vite";
 
 import { ROOM_PATH } from "./src/navigation";
+import { roomServerHost, roomServerPreconnect } from "./src/roomServer";
 
 function roomPreload(): Plugin {
   return {
@@ -22,6 +24,28 @@ function roomPreload(): Plugin {
             injectTo: "head-prepend",
             children: `if(${ROOM_PATH}.test(location.pathname))for(const h of ${hrefs}){const l=document.createElement("link");l.rel="modulepreload";l.href=h;document.head.append(l)}`,
           },
+        ];
+      },
+    },
+  };
+}
+
+function preconnectRoomServer(): Plugin {
+  let href: string | null = null;
+  return {
+    name: "preconnect-room-server",
+    apply: "build",
+    configResolved(config) {
+      href = roomServerPreconnect(
+        roomServerHost(loadEnv(config.mode, config.root, "NEXT_PUBLIC_")),
+      );
+    },
+    transformIndexHtml: {
+      order: "post",
+      handler() {
+        if (href === null) return [];
+        return [
+          { tag: "link", attrs: { rel: "preconnect", href }, injectTo: "head-prepend" as const },
         ];
       },
     },
@@ -64,7 +88,7 @@ function preloadCoreFonts(): Plugin {
 }
 
 export default {
-  plugins: [react(), tailwindcss(), roomPreload(), preloadCoreFonts()],
+  plugins: [react(), tailwindcss(), roomPreload(), preconnectRoomServer(), preloadCoreFonts()],
   envPrefix: ["VITE_", "NEXT_PUBLIC_"],
   build: { sourcemap: true },
 } satisfies UserConfig;
