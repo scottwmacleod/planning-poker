@@ -10,7 +10,7 @@ The rules every sm_ repo shares are in [`docs/agents/sm-conventions.md`](docs/ag
 
 `bun run check` passes: typecheck, `bun lint`, Biome (CSS), `bun fmt`, `bun test` and the build. It takes about 15 seconds locally and pre-push runs it too, so it's the one command to check your own PR. CI runs the same gates in the required `ci` check, plus a dry run of the room server bundle (`bun --bun x wrangler deploy --dry-run`).
 
-`test/bun-setup.ts` gives jsdom to every file without `@vitest-environment node`. Test files import from `vitest`; the setup hoists `vi.mock` and `vi.hoisted` above the imports, as Vitest does, and adds the `vi` and `expect` helpers Bun lacks.
+`bunfig.toml` gives jsdom to every test file without `@vitest-environment node`, registers the jest-dom matchers, and restores mocks, stubbed globals and environment variables before each test. Test files import from `vitest`, which Bun builds in. `test/vitest.d.ts` types `vi.mock` as returning nothing: Bun's types say it may return a promise, and wrapping the call in `void` stops Bun hoisting it.
 
 Typecheck covers the app and `room-server`.
 

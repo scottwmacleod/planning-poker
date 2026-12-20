@@ -54,6 +54,6 @@ describe("scripts", () => {
   it("run the local room server on Node, because wrangler dev under Bun answers every request with 503", () => {
     const { scripts } = packageJson;
     expect(scripts["dev:room-server"]).toBe("bun x wrangler dev");
-    expect(scripts.dev).toContain('"bun x wrangler dev"');
+    expect(scripts.dev).toBe("bun run --parallel dev:app dev:room-server");
   });
 });

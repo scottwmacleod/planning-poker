@@ -1,9 +1,8 @@
 {
   "extends": "./vendor/base/tooling/tsconfig.base.json",
   "compilerOptions": {
-    "paths": { "vitest": ["./test/vitest.d.ts"] },
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
-    "types": ["node"],
+    "types": ["node", "bun-types", "bun-types/vitest", "@testing-library/jest-dom/vitest"],
     "resolveJsonModule": true,
     "jsx": "react-jsx"
   },

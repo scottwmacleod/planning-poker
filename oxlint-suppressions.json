@@ -708,9 +708,6 @@
     "typescript/no-confusing-void-expression": {
       "count": 10
     },
-    "typescript/no-floating-promises": {
-      "count": 6
-    },
     "typescript/no-unsafe-argument": {
       "count": 1
     },
