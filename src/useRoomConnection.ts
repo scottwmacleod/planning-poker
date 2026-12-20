@@ -144,7 +144,12 @@ export function useRoomConnection(id: string, identity: Identity | null): RoomCo
       }
     }
     function backOnline() {
-      if (socket.readyState !== WebSocket.OPEN) socket.reconnect();
+      if (socket.readyState === WebSocket.OPEN) {
+        stopTimer(reconnectingTimer);
+        setReconnecting(false);
+      } else {
+        socket.reconnect();
+      }
     }
     function socketClosed() {
       openRef.current = false;

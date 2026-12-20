@@ -20,6 +20,7 @@ const { FakeSocket, sockets } = vi.hoisted(() => {
     id = "me";
     sent: ClientMessage[] = [];
     closed = false;
+    public readyState = 0;
     private listeners: Record<string, ((e: unknown) => void)[]> = {};
 
     constructor(public options: { host: string; room: string }) {
@@ -465,6 +466,22 @@ describe("RoomPage", () => {
           vi.advanceTimersByTime(1000);
         });
         expect(screen.getByText("Reconnecting…")).toBeInTheDocument();
+      });
+
+      it("keeps the cards live when the browser blips offline but the socket stays open", async () => {
+        expect.hasAssertions();
+        vi.useFakeTimers();
+        await renderInRoom();
+        const live = socket();
+        live.readyState = WebSocket.OPEN;
+        act(() => {
+          globalThis.dispatchEvent(new Event("offline"));
+          vi.advanceTimersByTime(1500);
+          globalThis.dispatchEvent(new Event("online"));
+        });
+        expect(screen.queryByText("Reconnecting…")).not.toBeInTheDocument();
+        expect(isPaused()).toBe(false);
+        expect(live.reconnects).toBe(0);
       });
 
       it("reconnects straight away when the browser comes back online", async () => {
