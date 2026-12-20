@@ -32,6 +32,11 @@ const { FakeSocket, sockets } = vi.hoisted(() => {
       this.listeners[type].push(fn);
     }
 
+    public removeEventListener(type: string, fn: (e: unknown) => void) {
+      const listeners = this.listeners[type] ?? [];
+      if (listeners.includes(fn)) listeners.splice(listeners.indexOf(fn), 1);
+    }
+
     send(raw: string) {
       this.sent.push(JSON.parse(raw));
     }
@@ -104,8 +109,9 @@ async function renameTo(user: ReturnType<typeof userEvent.setup>, keys: string) 
   await user.type(input, keys);
 }
 
-async function renderInRoom(roomState = state()) {
+async function renderInRoom(roomState = state(), { invitePassed = true } = {}) {
   localStorage.setItem("poker-name", "Alice");
+  if (invitePassed) sessionStorage.setItem("poker-invite-skipped:abc123", "true");
   render(<RoomPage id="abc123" />);
   await act(async () => {
     socket().open();
@@ -125,9 +131,14 @@ function isPaused(): boolean {
   return screen.getByRole("button", { name: "5" }).closest("[inert]") !== null;
 }
 
+async function renderAlone() {
+  await renderInRoom(state(), { invitePassed: false });
+}
+
 beforeEach(() => {
   sockets.length = 0;
   localStorage.clear();
+  sessionStorage.clear();
 });
 
 describe("RoomPage", () => {
@@ -400,6 +411,88 @@ describe("RoomPage", () => {
 
       expect(sentOf("setSpectator")).toStrictEqual([{ type: "setSpectator", isSpectator: false }]);
       expect(localStorage.getItem("poker-spectator")).toBe("false");
+    });
+  });
+
+  describe("inviting the team", () => {
+    const ROOM_LINK = `${globalThis.location.origin}/room/abc123`;
+    const bob: Participant = { id: "bob", name: "Bob", isSpectator: false, vote: null };
+
+    it("asks you to invite your team instead of showing the cards while you're alone", async () => {
+      expect.hasAssertions();
+      await renderAlone();
+      expect(screen.getByRole("heading", { name: "Invite your team" })).toBeInTheDocument();
+      expect(screen.getByText(ROOM_LINK.replace(/^https?:\/\//u, ""))).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "5" })).not.toBeInTheDocument();
+    });
+
+    it("shows the cards once someone else joins", async () => {
+      expect.hasAssertions();
+      await renderAlone();
+      act(() => {
+        socket().receive(state({ participants: { me: me(), bob } }));
+      });
+      expect(screen.queryByRole("heading", { name: "Invite your team" })).not.toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "5" })).toBeInTheDocument();
+    });
+
+    it("keeps the cards after the last teammate leaves", async () => {
+      expect.hasAssertions();
+      await renderAlone();
+      act(() => {
+        socket().receive(state({ participants: { me: me(), bob } }));
+      });
+      act(() => {
+        socket().receive(state());
+      });
+      expect(screen.getByRole("button", { name: "5" })).toBeInTheDocument();
+    });
+
+    it("lets you start voting on your own, and remembers that for the room", async () => {
+      expect.hasAssertions();
+      const user = userEvent.setup();
+      await renderAlone();
+      await user.click(screen.getByRole("button", { name: "Start voting on my own" }));
+      expect(screen.getByRole("button", { name: "5" })).toBeInTheDocument();
+      expect(sessionStorage.getItem("poker-invite-skipped:abc123")).toBe("true");
+    });
+
+    it("copies the room link without the rest of the address", async () => {
+      expect.hasAssertions();
+      const user = userEvent.setup();
+      const writeText = vi.fn<(text: string) => Promise<void>>(async () => {
+        await Promise.resolve();
+      });
+      Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+      await renderAlone();
+      const invite = within(screen.getByRole("region", { name: "Invite your team" }));
+      await user.click(invite.getByRole("button", { name: "Copy link" }));
+      expect(writeText).toHaveBeenCalledWith(ROOM_LINK);
+      expect(invite.getByRole("button", { name: "Copied" })).toBeInTheDocument();
+    });
+
+    it("opens the phone's share sheet when the browser has one", async () => {
+      expect.hasAssertions();
+      const user = userEvent.setup();
+      const share = vi.fn<(data: ShareData) => Promise<void>>(async () => {
+        await Promise.resolve();
+      });
+      vi.stubGlobal("navigator", Object.assign(Object.create(navigator), { share }));
+      await renderAlone();
+      await user.click(screen.getByRole("button", { name: "Share link" }));
+      expect(share).toHaveBeenCalledWith({ title: "Planning poker room", url: ROOM_LINK });
+    });
+
+    it("leaves out Share when the browser can't share", async () => {
+      expect.hasAssertions();
+      await renderAlone();
+      expect(screen.queryByRole("button", { name: "Share link" })).not.toBeInTheDocument();
+    });
+
+    it("has no accessibility violations", async () => {
+      expect.hasAssertions();
+      await renderAlone();
+      await expectNoAxeViolations(document.body);
     });
   });
 
