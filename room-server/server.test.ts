@@ -17,7 +17,12 @@ vi.mock("./telemetry", async (importOriginal) => ({
   reportError,
 }));
 
-import { AUTO_REVEAL_DELAY_MS, MAX_CONNECTIONS_PER_ROOM } from "../lib/types";
+import {
+  AUTO_REVEAL_DELAY_MS,
+  MAX_CONNECTIONS_PER_ROOM,
+  MAX_MESSAGE_LENGTH,
+  MAX_MESSAGES_PER_SECOND,
+} from "../lib/types";
 import worker, { PokerRoom } from "./server";
 
 function makeConn(id: string): Connection {
@@ -45,6 +50,14 @@ function join(room: PokerRoom, conn: Connection, name: string, isSpectator = fal
   send(room, conn, { type: "join", name, isSpectator });
 }
 
+function newRoom(): PokerRoom {
+  return new PokerRoom({} as DurableObjectState, {} as Env);
+}
+
+function closes(conn: Connection): unknown[][] {
+  return vi.mocked(conn.close).mock.calls;
+}
+
 function sent(conn: Connection): unknown[][] {
   return vi.mocked(conn.send).mock.calls;
 }
@@ -61,7 +74,7 @@ describe("PokerRoom", () => {
   let room: PokerRoom;
 
   beforeEach(() => {
-    room = new PokerRoom({} as DurableObjectState, {} as Env);
+    room = newRoom();
   });
 
   it("applies each message to the room and sends everyone the new state", () => {
@@ -171,7 +184,7 @@ describe("PokerRoom", () => {
       const conn = makeConn("conn-1");
       vi.mocked(room.getConnections).mockReturnValue(Array(MAX_CONNECTIONS_PER_ROOM).fill(conn));
       room.onConnect(conn);
-      expect(conn.close).not.toHaveBeenCalled();
+      expect(closes(conn)).toHaveLength(0);
       expect(conn.send).toHaveBeenCalled();
     });
 
@@ -181,7 +194,7 @@ describe("PokerRoom", () => {
         Array(MAX_CONNECTIONS_PER_ROOM + 1).fill(conn),
       );
       room.onConnect(conn);
-      expect(conn.close).toHaveBeenCalledWith(4000, "Room is full");
+      expect(closes(conn)).toStrictEqual([[4000, "Room is full"]]);
       expect(conn.send).not.toHaveBeenCalled();
     });
   });
@@ -192,7 +205,7 @@ describe("bad messages", () => {
   let alice: Connection;
 
   beforeEach(() => {
-    room = new PokerRoom({} as DurableObjectState, {} as Env);
+    room = newRoom();
     alice = makeConn("alice");
     join(room, alice, "Alice");
     vi.clearAllMocks();
@@ -272,6 +285,61 @@ describe("bad messages", () => {
   });
 });
 
+describe("message limits", () => {
+  let room: PokerRoom;
+  let alice: Connection;
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    room = newRoom();
+    alice = makeConn("alice");
+    join(room, alice, "Alice");
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  function flood(count: number) {
+    for (let i = 0; i < count; i++) {
+      send(room, alice, { type: i % 2 === 0 ? "vote" : "unvote", value: "5" });
+    }
+  }
+
+  it("lets a busy person through", () => {
+    flood(MAX_MESSAGES_PER_SECOND - 1);
+    expect(closes(alice)).toHaveLength(0);
+  });
+
+  it("disconnects a connection that floods the room", () => {
+    flood(MAX_MESSAGES_PER_SECOND + 1);
+    expect(closes(alice)).toStrictEqual([[1008, "Too many messages"]]);
+  });
+
+  it("ignores messages after disconnecting a flooder", () => {
+    flood(MAX_MESSAGES_PER_SECOND + 1);
+    const before = JSON.stringify(room.state);
+    send(room, alice, { type: "rename", name: "Mallory" });
+    expect(JSON.stringify(room.state)).toBe(before);
+  });
+
+  it("starts counting again each second", () => {
+    flood(MAX_MESSAGES_PER_SECOND - 1);
+    vi.advanceTimersByTime(1000);
+    flood(MAX_MESSAGES_PER_SECOND - 1);
+    expect(closes(alice)).toHaveLength(0);
+  });
+
+  it("ignores an oversized message", () => {
+    const before = JSON.stringify(room.state);
+    room.onMessage(
+      alice,
+      JSON.stringify({ type: "rename", name: "B", pad: "x".repeat(MAX_MESSAGE_LENGTH) }),
+    );
+    expect(JSON.stringify(room.state)).toBe(before);
+  });
+});
+
 describe("errors", () => {
   const waitUntil = vi.fn();
   let room: PokerRoom;
@@ -310,7 +378,7 @@ describe("errors", () => {
       "PokerRoom.onConnect",
       expect.any(Function),
     );
-    expect(conn.close).toHaveBeenCalledWith(1011, "Server error");
+    expect(closes(conn)).toStrictEqual([[1011, "Server error"]]);
   });
 });
 
