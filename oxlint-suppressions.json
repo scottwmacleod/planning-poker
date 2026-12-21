@@ -33,7 +33,7 @@
       "count": 1
     },
     "typescript/no-unsafe-type-assertion": {
-      "count": 9
+      "count": 7
     },
     "typescript/parameter-properties": {
       "count": 1
@@ -42,7 +42,7 @@
       "count": 1
     },
     "typescript/unbound-method": {
-      "count": 11
+      "count": 9
     },
     "unicorn/consistent-function-scoping": {
       "count": 2

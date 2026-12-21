@@ -38,6 +38,11 @@ export type ClientMessage =
 
 export type ServerMessage = { type: "state" } & RoomState;
 
-export { MAX_CONNECTIONS_PER_ROOM, ROOM_FULL_CODE } from "./limits";
+export {
+  MAX_CONNECTIONS_PER_ROOM,
+  MAX_MESSAGE_LENGTH,
+  MAX_MESSAGES_PER_SECOND,
+  ROOM_FULL_CODE,
+} from "./limits";
 
 export const POSTHOG_TOKEN = "phc_rKDLfEFrPFjYd4botU7tS9oy4MsNPHbjwsGqTSr4GLB5";

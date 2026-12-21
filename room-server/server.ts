@@ -6,6 +6,8 @@ import {
   AUTO_REVEAL_DELAY_MS,
   type ClientMessage,
   MAX_CONNECTIONS_PER_ROOM,
+  MAX_MESSAGE_LENGTH,
+  MAX_MESSAGES_PER_SECOND,
   ROOM_FULL_CODE,
   type RoomState,
   type ServerMessage,
@@ -60,9 +62,17 @@ function parseClientMessage(raw: string): ClientMessage | null {
   }
 }
 
+const POLICY_VIOLATION = 1008;
+
+interface MessageWindow {
+  startedAt: number;
+  count: number;
+}
+
 export class PokerRoom extends Server {
   state: RoomState = createRoom();
   private countdown: ReturnType<typeof setTimeout> | null = null;
+  private readonly windows = new Map<string, MessageWindow>();
 
   onConnect(conn: Connection) {
     const ok = this.report("onConnect", () => {
@@ -77,14 +87,33 @@ export class PokerRoom extends Server {
   }
 
   onClose(conn: Connection) {
+    this.windows.delete(conn.id);
     this.report("onClose", () => this.update(leave(this.state, conn.id)));
   }
 
   onMessage(sender: Connection, message: string) {
     this.report("onMessage", () => {
+      if (!this.withinRate(sender)) return;
+      if (message.length > MAX_MESSAGE_LENGTH) return;
       const data = parseClientMessage(message);
       if (data) this.update(applyMessage(this.state, sender.id, data));
     });
+  }
+
+  private withinRate(sender: Connection): boolean {
+    const now = Date.now();
+    const current = this.windows.get(sender.id);
+    const window =
+      current === undefined || now - current.startedAt >= 1000
+        ? { startedAt: now, count: 0 }
+        : current;
+    window.count += 1;
+    this.windows.set(sender.id, window);
+    if (window.count <= MAX_MESSAGES_PER_SECOND) return true;
+    if (window.count === MAX_MESSAGES_PER_SECOND + 1) {
+      sender.close(POLICY_VIOLATION, "Too many messages");
+    }
+    return false;
   }
 
   private report(handler: string, run: () => void): boolean {
