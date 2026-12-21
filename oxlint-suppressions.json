@@ -780,7 +780,7 @@
       "count": 1
     },
     "typescript/no-confusing-void-expression": {
-      "count": 7
+      "count": 6
     },
     "typescript/no-deprecated": {
       "count": 1
