@@ -23,13 +23,16 @@ describe("pre-commit hook", () => {
   const state = { tree: "" };
 
   beforeEach(async () => {
-    state.tree = `${root}/node_modules/.cache/pre-commit-${crypto.randomUUID()}`;
-    await run(root, "git", "worktree", "add", "--detach", state.tree, "HEAD");
+    const tree = `${root}/node_modules/.cache/pre-commit-${crypto.randomUUID()}`;
+    await run(root, "git", "worktree", "add", "--detach", tree, "HEAD");
+    state.tree = tree;
     await run(state.tree, "bun", "install", "--frozen-lockfile", "--ignore-scripts");
   });
 
   afterEach(async () => {
+    if (state.tree === "") return;
     await run(root, "git", "worktree", "remove", "--force", state.tree);
+    state.tree = "";
   });
 
   it("leaves suppressed lint findings alone in a file it commits", async () => {
@@ -37,6 +40,9 @@ describe("pre-commit hook", () => {
     const file = Bun.file(`${state.tree}/${room}`);
     const original = await file.text();
     const edited = original.replace("Room link copied to clipboard", "Room link copied");
+    expect(edited).not.toBe(original);
+    const suppressions = await Bun.file(`${root}/oxlint-suppressions.json`).text();
+    expect(suppressions).toContain(`"${room}"`);
     await Bun.write(file, edited);
     await run(state.tree, "git", "add", room);
 
