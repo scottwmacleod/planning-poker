@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -133,6 +133,10 @@ function isPaused(): boolean {
 
 async function renderAlone() {
   await renderInRoom(state(), { invitePassed: false });
+}
+
+function blocked(): never {
+  throw new DOMException("Access is denied for this document.", "SecurityError");
 }
 
 beforeEach(() => {
@@ -414,6 +418,38 @@ describe("RoomPage", () => {
     });
   });
 
+  describe("when the browser blocks storage", () => {
+    beforeEach(() => {
+      vi.spyOn(globalThis, "localStorage", "get").mockImplementation(blocked);
+      vi.spyOn(globalThis, "sessionStorage", "get").mockImplementation(blocked);
+    });
+
+    afterEach(() => vi.restoreAllMocks());
+
+    it("still lets you join, change your name and role, and start voting", async () => {
+      expect.hasAssertions();
+      const user = userEvent.setup();
+      render(<RoomPage id="abc123" />);
+      await user.type(screen.getByLabelText("Your name"), "Alice");
+      await user.click(screen.getByRole("button", { name: "Enter room" }));
+      act(() => {
+        socket().open();
+        socket().receive(state());
+      });
+
+      await user.click(screen.getByRole("button", { name: "Start voting on my own" }));
+      expect(screen.getByRole("button", { name: "5" })).toBeInTheDocument();
+
+      await renameTo(user, "Carol{Enter}");
+      await user.click(screen.getByRole("button", { name: "Observe" }));
+      expect(socket().sent).toStrictEqual([
+        { type: "join", name: "Alice", isSpectator: false },
+        { type: "rename", name: "Carol" },
+        { type: "setSpectator", isSpectator: true },
+      ]);
+    });
+  });
+
   describe("inviting the team", () => {
     const ROOM_LINK = `${globalThis.location.origin}/room/abc123`;
     const bob: Participant = { id: "bob", name: "Bob", isSpectator: false, vote: null };
@@ -455,6 +491,20 @@ describe("RoomPage", () => {
       await user.click(screen.getByRole("button", { name: "Start voting on my own" }));
       expect(screen.getByRole("button", { name: "5" })).toBeInTheDocument();
       expect(sessionStorage.getItem("poker-invite-skipped:abc123")).toBe("true");
+    });
+
+    it("keeps the cards on reload after a teammate has joined and left", async () => {
+      expect.hasAssertions();
+      await renderAlone();
+      act(() => {
+        socket().receive(state({ participants: { me: me(), bob } }));
+      });
+      act(() => {
+        socket().receive(state());
+      });
+      cleanup();
+      await renderAlone();
+      expect(screen.getByRole("button", { name: "5" })).toBeInTheDocument();
     });
 
     it("copies the room link without the rest of the address", async () => {

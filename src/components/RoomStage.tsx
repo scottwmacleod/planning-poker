@@ -1,35 +1,60 @@
-import type { ReactElement, ReactNode } from "react";
-import { useState } from "react";
+import type { ReactElement } from "react";
+import { useEffect, useState } from "react";
 
+import type { ClientMessage, RoomState } from "../../lib/types";
+import { readStored, writeStored } from "../storage";
 import { HowItWorks } from "./HowItWorks";
 import { InviteTeam } from "./InviteTeam";
+import VoteResults from "./VoteResults";
+import { VotingPanel } from "./VotingPanel";
 
-function inviteSkippedKey(roomId: string) {
+function inviteDoneKey(roomId: string) {
   return `poker-invite-skipped:${roomId}`;
 }
 
 export function RoomStage({
   roomId,
-  company,
-  children,
+  room,
+  selfId,
+  send,
 }: {
   roomId: string;
-  company: boolean;
-  children: ReactNode;
+  room: RoomState;
+  selfId: string;
+  send: (message: ClientMessage) => void;
 }): ReactElement {
   const [inviteDone, setInviteDone] = useState(
-    () => sessionStorage.getItem(inviteSkippedKey(roomId)) === "true",
+    () => readStored("sessionStorage", inviteDoneKey(roomId)) === "true",
   );
+  const company = Object.keys(room.participants).length > 1;
   if (company && !inviteDone) setInviteDone(true);
 
+  useEffect(() => {
+    if (inviteDone) writeStored("sessionStorage", inviteDoneKey(roomId), "true");
+  }, [inviteDone, roomId]);
+
   function skip() {
-    sessionStorage.setItem(inviteSkippedKey(roomId), "true");
     setInviteDone(true);
+  }
+
+  function round() {
+    if (room.phase === "revealed") {
+      return (
+        <VoteResults
+          participants={room.participants}
+          deck={room.deck}
+          onNewRound={() => {
+            send({ type: "newRound" });
+          }}
+        />
+      );
+    }
+    return <VotingPanel room={room} self={room.participants[selfId]} send={send} />;
   }
 
   return (
     <>
-      {inviteDone ? children : <InviteTeam roomId={roomId} onSkip={skip} />}
+      {inviteDone ? round() : <InviteTeam roomId={roomId} onSkip={skip} />}
       <HowItWorks />
     </>
   );

@@ -13,9 +13,8 @@ import {
   Toggle,
   ToggleGroup,
 } from "../components/ui";
-import VoteResults from "../components/VoteResults";
-import { VotingPanel } from "../components/VotingPanel";
 import { navigate } from "../navigation";
+import { readStored, writeStored } from "../storage";
 import { useRoomConnection } from "../useRoomConnection";
 
 const COPY_LABELS = { idle: "Copy link", copied: "Copied", failed: "Copy failed" };
@@ -26,11 +25,11 @@ const COPY_ANNOUNCEMENTS = {
 };
 
 function persistName(n: string) {
-  localStorage.setItem("poker-name", n);
+  writeStored("localStorage", "poker-name", n);
 }
 
 function persistSpectator(v: boolean) {
-  localStorage.setItem("poker-spectator", String(v));
+  writeStored("localStorage", "poker-spectator", String(v));
 }
 
 function NameEditor({
@@ -199,9 +198,9 @@ function waitingScreen({
 }
 
 export default function RoomPage({ id }: { id: string }) {
-  const [name, setName] = useState<string | null>(() => localStorage.getItem("poker-name"));
+  const [name, setName] = useState<string | null>(() => readStored("localStorage", "poker-name"));
   const [isSpectator, setIsSpectator] = useState(
-    () => localStorage.getItem("poker-spectator") === "true",
+    () => readStored("localStorage", "poker-spectator") === "true",
   );
   const [nameInput, setNameInput] = useState("");
   const [copyStatus, setCopyStatus] = useState<keyof typeof COPY_LABELS>("idle");
@@ -304,7 +303,6 @@ export default function RoomPage({ id }: { id: string }) {
   }
 
   const myParticipant = roomState.participants[myId];
-  const company = Object.keys(roomState.participants).length > 1;
 
   return (
     <main className="flex min-h-dvh flex-col bg-ground text-ink">
@@ -398,17 +396,7 @@ export default function RoomPage({ id }: { id: string }) {
         </aside>
 
         <section className="flex-1 flex flex-col items-center justify-center gap-space-5 sm:gap-space-6 p-space-4 sm:p-space-5 overflow-y-auto">
-          <RoomStage roomId={id} company={company}>
-            {roomState.phase === "revealed" ? (
-              <VoteResults
-                participants={roomState.participants}
-                deck={roomState.deck}
-                onNewRound={() => send({ type: "newRound" })}
-              />
-            ) : (
-              <VotingPanel room={roomState} self={myParticipant} send={send} />
-            )}
-          </RoomStage>
+          <RoomStage roomId={id} room={roomState} selfId={myId} send={send} />
         </section>
       </div>
     </main>
