@@ -5,3 +5,6 @@ randomize = true
 restoreMocks = true
 unstubEnvs = true
 unstubGlobals = true
+
+[install]
+minimumReleaseAge = "3d"
