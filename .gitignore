@@ -31,6 +31,3 @@ yarn-error.log*
 
 # typescript
 *.tsbuildinfo
-
-# skills CLI copy for other agents; Claude Code reads .claude/skills
-/.agents/

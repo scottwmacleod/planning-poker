@@ -9,11 +9,11 @@ Thanks for wanting to help with planning-poker. Bug reports, feature ideas and p
 - **Question or rough idea:** start a [discussion](https://github.com/scottwmacleod/planning-poker/discussions).
 - **Security problem:** follow [SECURITY.md](SECURITY.md). Don't open a public issue.
 
-New issues get the `needs-triage` label. The maintainer then relabels them: `needs-info` means we're waiting on you, `ready-for-agent` or `ready-for-human` means it's accepted and ready to build, and `wontfix` means it won't go ahead. The labels are described in [docs/agents/triage-labels.md](docs/agents/triage-labels.md).
+New issues get the `needs-triage` label. The maintainer replies on the issue to accept it, ask for more detail or say it won't go ahead.
 
 ## Before you write code
 
-Open an issue first, and wait until it's labelled `ready-for-agent` or `ready-for-human`. A pull request without an accepted issue may be closed, however good it is, because the change might not fit the project. Small fixes such as typos are the exception.
+Open an issue first, and wait until the maintainer accepts it. A pull request without an accepted issue may be closed, however good it is, because the change might not fit the project. Small fixes such as typos are the exception.
 
 Don't add a new dependency, change `wrangler.jsonc`, or change anything in `.github/workflows/` without agreeing it in the issue first.
 
@@ -44,7 +44,7 @@ Read [CONTEXT.md](CONTEXT.md) before naming anything, and use its terms in code,
 
 ## Opening the pull request
 
-- Fill in the pull request template, including `Closes #<issue>` and the browser test checklist.
+- Fill in the pull request template, including `Closes #<issue>`.
 - CI runs the same checks. On pull requests from forks it waits until the maintainer approves the run.
 - The maintainer reviews and merges outside contributions by hand.
 

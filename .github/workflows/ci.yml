@@ -19,7 +19,7 @@ jobs:
     with:
       package-manager: bun
       typecheck-command: bun run typecheck
-      skip-paths: '^(docs/|skills-lock\.json$|LICENSE$|[^/]+\.md$)'
+      skip-paths: '^(docs/|LICENSE$|[^/]+\.md$)'
 
   budgets:
     uses: ./.github/workflows/reusable-budgets.yml
