@@ -893,10 +893,10 @@
       "count": 1
     },
     "prefer-named-capture-group": {
-      "count": 2
+      "count": 1
     },
     "require-unicode-regexp": {
-      "count": 5
+      "count": 4
     },
     "typescript/prefer-regexp-exec": {
       "count": 1

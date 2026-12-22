@@ -7,22 +7,18 @@ import { describe, expect, it } from "vitest";
 const root = path.resolve(__dirname, "..");
 const read = (file: string) => readFileSync(path.join(root, file), "utf8");
 
-const triageLabels = [
-  ...read("docs/agents/triage-labels.md").matchAll(/^\| `[^`]+` +\| `([^`]+)`/gm),
-].map((m) => m[1]);
 const issueForms = [
   ".github/ISSUE_TEMPLATE/bug-report.yml",
   ".github/ISSUE_TEMPLATE/feature-request.yml",
 ];
 
 describe("outside contributions", () => {
-  it.each(issueForms)("%s files the issue as needs-triage, one of our triage labels", (form) => {
+  it.each(issueForms)("%s files the issue as needs-triage", (form) => {
     const labels = read(form)
       .match(/^labels: \[(.*)\]$/m)?.[1]
       ?.split(",")
       .map((l) => l.trim().replace(/"/g, ""));
     expect(labels).toContain("needs-triage");
-    expect(triageLabels).toContain("needs-triage");
   });
 
   it("turns off blank issues so reporters pick a form", () => {

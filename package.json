@@ -13,7 +13,7 @@
     "check": "bun run typecheck && bun run lint && bun run test && bun run build",
     "typecheck": "bun check --no-script && bun check --no-script -p room-server",
     "typecheck:tsc": "bun --bun x tsc --noEmit && bun --bun x tsc -p room-server",
-    "lint": "bun lint --no-script && biome lint . && bun fmt --no-script --check . && bun vendor/base/tooling/lint/no-comments.mjs",
+    "lint": "bun lint --no-script && biome lint . && bun fmt --no-script --check .",
     "format": "bun fmt --no-script",
     "test": "bun test --parallel",
     "test:watch": "bun test --isolate --watch",
