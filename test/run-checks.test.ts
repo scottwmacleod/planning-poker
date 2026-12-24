@@ -57,6 +57,7 @@ describe("running the checks", () => {
     await run(root, ["cp", "-R", "vendor", state.repo]);
     const scripts = {
       check: "bun vendor/base/tooling/run.mjs check",
+      lint: "bun vendor/base/tooling/run.mjs lint",
       "check:all": "printf x >> .git/ran && test ! -f broken && test ! -f .git/broken",
     };
     const packageManager = `bun@${Bun.version}`;
@@ -119,26 +120,33 @@ describe("running the checks", () => {
     await expect(timesChecked()).resolves.toBe(3);
   });
 
-  it("runs on the pinned Bun when the installed one is older", async () => {
-    expect.hasAssertions();
+  const usePinnedBun = async (body: string) => {
     const folder = `${state.repo}/home/.cache/sm-bun/99.0.0`;
     await run(state.repo, ["mkdir", "-p", folder]);
-    await Bun.write(
-      `${folder}/bun`,
-      `#!/bin/sh\nprintf x >> .git/pinned\nexec "${process.execPath}" "$@"\n`,
-    );
+    await Bun.write(`${folder}/bun`, `#!/bin/sh\n${body}\n`);
     await run(state.repo, ["chmod", "+x", `${folder}/bun`]);
     const pkg = await Bun.file(`${state.repo}/package.json`).text();
     await Bun.write(`${state.repo}/package.json`, pkg.replace(`bun@${Bun.version}`, "bun@99.0.0"));
-    const { code } = await run(state.repo, [
-      "env",
-      `HOME=${state.repo}/home`,
-      "bun",
-      "run",
-      "check",
-    ]);
-    expect(code).toBe(0);
+  };
+  const withPinnedBun = async (...args: string[]) => {
+    const result = await run(state.repo, ["env", `HOME=${state.repo}/home`, "bun", ...args]);
+    return result;
+  };
+
+  it("runs on the pinned Bun when the installed one is older", async () => {
+    expect.hasAssertions();
+    await usePinnedBun(`printf x >> .git/pinned\nexec "${process.execPath}" "$@"`);
+    await expect(withPinnedBun("run", "check")).resolves.toMatchObject({ code: 0 });
     await expect(Bun.file(`${state.repo}/.git/pinned`).exists()).resolves.toBe(true);
+  });
+
+  it("hands lint options to the linter of the pinned Bun", async () => {
+    expect.hasAssertions();
+    await usePinnedBun('echo "$@"');
+    await expect(withPinnedBun("run", "lint", "--no-script", "--fix")).resolves.toStrictEqual({
+      code: 0,
+      stdout: "lint --no-script --fix",
+    });
   });
 
   it("refuses options it would otherwise drop", async () => {
