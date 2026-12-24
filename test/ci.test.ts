@@ -28,7 +28,7 @@ describe("CI workflows", () => {
   it.each([
     ".github/scripts/bundle-size.sh dist",
     ".github/scripts/lighthouse.sh dist",
-    '.github/scripts/wait-for-jobs.sh "checks" 1',
+    ".github/scripts/wait-for-jobs.sh '^checks$' 1",
   ])("runs %s in the required ci check", (command) => {
     const [, ci] = read("ci.yml").split(/^ {2}(?:ci|deploy-worker):$/mu);
     expect(ci).toContain(command);
