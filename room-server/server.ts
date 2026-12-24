@@ -12,6 +12,8 @@ import {
   type RoomState,
   type ServerMessage,
 } from "../lib/types";
+import { putBack, readSaved, restoreRoom, saveFor } from "./savedRoom";
+import type { SavedConnection } from "./savedRoom";
 import { reportError } from "./telemetry";
 
 const ALLOWED_ORIGINS = [
@@ -63,6 +65,7 @@ function parseClientMessage(raw: string): ClientMessage | null {
 }
 
 const POLICY_VIOLATION = 1008;
+const SERVER_ERROR = 1011;
 
 interface MessageWindow {
   startedAt: number;
@@ -70,9 +73,24 @@ interface MessageWindow {
 }
 
 export class PokerRoom extends Server {
-  state: RoomState = createRoom();
+  public static options = { hibernate: true };
+  private readonly blank = createRoom();
+  state: RoomState = this.blank;
   private countdown: ReturnType<typeof setTimeout> | null = null;
   private readonly windows = new Map<string, MessageWindow>();
+
+  public onStart(): void {
+    this.report("onStart", () => {
+      const connections: SavedConnection[] = [];
+      for (const conn of this.getConnections()) {
+        const saved = readSaved(conn.state);
+        if (saved) connections.push({ id: conn.id, saved });
+        else conn.close(SERVER_ERROR, "Room state lost");
+      }
+      this.state = restoreRoom(connections) ?? this.blank;
+      if (this.state.phase === "countdown") this.startCountdown();
+    });
+  }
 
   onConnect(conn: Connection) {
     const ok = this.report("onConnect", () => {
@@ -81,14 +99,29 @@ export class PokerRoom extends Server {
         conn.close(ROOM_FULL_CODE, "Room is full");
         return;
       }
+      conn.setState(saveFor(this.state, conn.id));
       conn.send(this.stateMessage(conn.id));
     });
-    if (!ok) conn.close(1011, "Server error");
+    if (!ok) conn.close(SERVER_ERROR, "Server error");
   }
 
   onClose(conn: Connection) {
     this.windows.delete(conn.id);
-    this.report("onClose", () => this.update(leave(this.state, conn.id)));
+    this.report("onClose", () => this.removeParticipant(conn));
+  }
+
+  private removeParticipant(conn: Connection): void {
+    const reconnected = [...this.getConnections()].some((c) => c !== conn && c.id === conn.id);
+    if (!reconnected) this.update(leave(this.roomWith(conn), conn.id));
+  }
+
+  private roomWith(conn: Connection): RoomState {
+    if (Object.hasOwn(this.state.participants, conn.id)) return this.state;
+    const saved = readSaved(conn.state);
+    if (!saved) return this.state;
+    const connection = { id: conn.id, saved };
+    const room = this.state === this.blank ? restoreRoom([connection]) : null;
+    return room ?? putBack(this.state, connection);
   }
 
   onMessage(sender: Connection, message: string) {
@@ -130,9 +163,19 @@ export class PokerRoom extends Server {
     if (next === this.state) return;
     const countdownStarted = next.phase === "countdown" && this.state.phase !== "countdown";
     this.state = next;
+    this.save();
     for (const conn of this.getConnections()) conn.send(this.stateMessage(conn.id));
     if (countdownStarted) this.startCountdown();
     if (next.phase !== "countdown") this.stopCountdown();
+  }
+
+  private save() {
+    for (const conn of this.getConnections()) {
+      const ok = this.report("save", () => {
+        conn.setState(saveFor(this.state, conn.id));
+      });
+      if (!ok) conn.close(SERVER_ERROR, "Server error");
+    }
   }
 
   private startCountdown() {

@@ -4,7 +4,7 @@ The domain terms of planning-poker, as the code and UI use them. Where the two d
 
 ## Room
 
-**Room**: a shared session where a team estimates together. It has an id, a set of participants, a deck and a phase. State lives in memory on the room server and is gone once everyone leaves. Anyone in a room can reveal, start a new round or change the deck; there is no host role.
+**Room**: a shared session where a team estimates together. It has an id, a set of participants, a deck and a phase. State lives on the room server and is gone once everyone leaves. Anyone in a room can reveal, start a new round or change the deck; there is no host role.
 
 **Room id**: the short string in the room URL (`/room/<id>`). The home page generates one (8 characters); joining accepts any non-empty id, and a room exists as soon as someone connects to it.
 
