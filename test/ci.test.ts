@@ -19,12 +19,18 @@ describe("CI workflows", () => {
     "bun run typecheck",
     "bun run lint",
     "bun run test",
-    "bun run build",
     "bun --bun x wrangler deploy --dry-run",
+  ])("runs %s in the checks job", (command) => {
+    const [checks] = read("ci.yml").split("\n  ci:");
+    expect(checks).toContain(command);
+  });
+
+  it.each([
     ".github/scripts/bundle-size.sh dist",
     ".github/scripts/lighthouse.sh dist",
+    '.github/scripts/wait-for-jobs.sh "checks" 1',
   ])("runs %s in the required ci check", (command) => {
-    const ci = read("ci.yml").split("\n  ci:")[1]?.split("deploy-worker:")[0];
+    const [, ci] = read("ci.yml").split(/^ {2}(?:ci|deploy-worker):$/mu);
     expect(ci).toContain(command);
   });
 
