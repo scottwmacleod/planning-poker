@@ -57,7 +57,7 @@ describe("running the checks", () => {
     await run(root, ["cp", "-R", "vendor", state.repo]);
     const scripts = {
       check: "bun vendor/base/tooling/run.mjs check",
-      "check:all": "printf x >> .git/ran && test ! -f broken",
+      "check:all": "printf x >> .git/ran && test ! -f broken && test ! -f .git/broken",
     };
     const packageManager = `bun@${Bun.version}`;
     await Bun.write(`${state.repo}/package.json`, JSON.stringify({ packageManager, scripts }));
@@ -107,6 +107,16 @@ describe("running the checks", () => {
     await expect(check()).resolves.not.toBe(0);
     await expect(push()).resolves.not.toMatchObject({ code: 0 });
     await expect(timesChecked()).resolves.toBe(2);
+  });
+
+  it("forgets a pass when the same files fail later", async () => {
+    expect.hasAssertions();
+    await expect(check()).resolves.toBe(0);
+    await Bun.write(`${state.repo}/.git/broken`, "");
+    await expect(check()).resolves.not.toBe(0);
+    await Bun.file(`${state.repo}/.git/broken`).delete();
+    await expect(push()).resolves.toMatchObject({ code: 0 });
+    await expect(timesChecked()).resolves.toBe(3);
   });
 
   it("runs on the pinned Bun when the installed one is older", async () => {
