@@ -26,7 +26,7 @@ describe("pre-commit hook", () => {
     const tree = `${root}/node_modules/.cache/pre-commit-${crypto.randomUUID()}`;
     await run(root, "git", "worktree", "add", "--detach", tree, "HEAD");
     state.tree = tree;
-    await run(state.tree, "bun", "install", "--frozen-lockfile", "--ignore-scripts");
+    await run(root, "ln", "-s", `${root}/node_modules`, `${tree}/node_modules`);
   });
 
   afterEach(async () => {

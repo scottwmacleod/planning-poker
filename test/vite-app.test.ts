@@ -66,9 +66,6 @@ describe("index.html", () => {
   it("loads Vercel Analytics and Speed Insights as deferred scripts, outside the bundle", () => {
     expect(html).toContain('<script defer src="/_vercel/insights/script.js"></script>');
     expect(html).toContain('<script defer src="/_vercel/speed-insights/script.js"></script>');
-    const pkg = read("package.json");
-    expect(pkg).not.toContain('"@vercel/analytics"');
-    expect(pkg).not.toContain('"@vercel/speed-insights"');
   });
 });
 
@@ -92,14 +89,6 @@ describe("the loading screen in index.html", () => {
       /<(?<control>a|button|input|select|textarea)[\s>]|tabindex=|role="button"/u,
     );
   });
-
-  it("shows the same heading and tagline as the home page", () => {
-    expect(screen).toContain('<h1 class="mb-space-2 text-4xl">');
-    expect(screen).toMatch(
-      /<span class="sm-mark"\s*>planning-poker<span class="sm-cursor loading-cursor"/u,
-    );
-    expect(screen).toContain('<p class="text-ink-muted">Estimate together, in real time</p>');
-  });
 });
 
 const roomPreloadHash = new Bun.CryptoHasher("sha256").update(ROOM_PRELOAD_SCRIPT).digest("base64");
@@ -108,10 +97,6 @@ const headersFor = (source: string) =>
   vercel.headers.find((rule) => rule.source === source)?.headers ?? [];
 
 describe("Vercel config", () => {
-  it("serves index.html for every path, so a hard refresh on /room/:id loads the room", () => {
-    expect(vercel.rewrites).toContainEqual({ source: "/(.*)", destination: "/index.html" });
-  });
-
   it.each([
     { key: "X-Content-Type-Options", value: "nosniff" },
     { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },

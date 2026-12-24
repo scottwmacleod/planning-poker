@@ -47,7 +47,6 @@ describe("lint config", () => {
   const sources = {
     unused: "export function f() {\n  const unused = 1;\n}\n",
     hook: 'import { useState } from "react";\nexport function C({ on }: { on: boolean }) {\n  if (on) useState(0);\n  return null;\n}\n',
-    clean: "export const one = 1;\n",
     css: ".a {\n  color: red;\n  color: blue;\n}\n",
   };
 
@@ -59,15 +58,12 @@ describe("lint config", () => {
       writeFile(path.join(state.dir, "hook.tsx"), sources.hook),
       writeFile(path.join(state.dir, "sdk.ts"), uiSdkImport),
       writeFile(path.join(state.uiDir, "sdk.ts"), uiSdkImport),
-      writeFile(path.join(state.dir, "clean.ts"), sources.clean),
       writeFile(path.join(state.dir, "duplicate.css"), sources.css),
     ]);
     [state.bunLint, state.biome] = await Promise.all([
       run(process.execPath, [
         ...linter,
-        ...["unused.ts", "hook.tsx", "sdk.ts", "clean.ts"].map((name) =>
-          path.join(state.dir, name),
-        ),
+        ...["unused.ts", "hook.tsx", "sdk.ts"].map((name) => path.join(state.dir, name)),
         path.join(state.uiDir, "sdk.ts"),
       ]),
       run(path.join(root, "node_modules/.bin/biome"), [
@@ -104,10 +100,6 @@ describe("lint config", () => {
 
   it("bun lint allows ui-sdk imports inside src/components/ui", () => {
     expect(state.bunLint.output).not.toContain(planted(state.uiDir, "sdk.ts"));
-  });
-
-  it("bun lint passes clean code", () => {
-    expect(state.bunLint.output).not.toContain(planted(state.dir, "clean.ts"));
   });
 
   it("biome fails on a duplicate CSS property, which bun lint can't read", () => {

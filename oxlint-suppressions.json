@@ -27,7 +27,7 @@
       "count": 2
     },
     "typescript/no-confusing-void-expression": {
-      "count": 2
+      "count": 1
     },
     "typescript/no-unsafe-call": {
       "count": 1
@@ -179,7 +179,7 @@
       "count": 1
     },
     "require-unicode-regexp": {
-      "count": 5
+      "count": 4
     },
     "typescript/no-confusing-void-expression": {
       "count": 1
@@ -259,7 +259,7 @@
   },
   "src/components/CardDeck.test.tsx": {
     "react/jsx-props-no-spreading": {
-      "count": 26
+      "count": 22
     },
     "require-unicode-regexp": {
       "count": 2
@@ -268,13 +268,13 @@
       "count": 1
     },
     "unicorn/no-array-for-each": {
-      "count": 4
+      "count": 3
     },
     "vitest/prefer-describe-function-title": {
       "count": 1
     },
     "vitest/prefer-expect-assertions": {
-      "count": 13
+      "count": 11
     },
     "vitest/prefer-lowercase-title": {
       "count": 1
@@ -296,7 +296,7 @@
   },
   "src/components/ParticipantList.test.tsx": {
     "require-unicode-regexp": {
-      "count": 3
+      "count": 2
     },
     "vitest/prefer-describe-function-title": {
       "count": 1
@@ -358,16 +358,7 @@
     "typescript/no-unsafe-type-assertion": {
       "count": 2
     },
-    "typescript/strict-void-return": {
-      "count": 1
-    },
-    "vitest/prefer-called-times": {
-      "count": 1
-    },
     "vitest/prefer-describe-function-title": {
-      "count": 1
-    },
-    "vitest/prefer-expect-assertions": {
       "count": 1
     },
     "vitest/prefer-lowercase-title": {
@@ -375,9 +366,6 @@
     },
     "vitest/prefer-strict-equal": {
       "count": 2
-    },
-    "vitest/require-mock-type-parameters": {
-      "count": 1
     }
   },
   "src/components/VoteResults.tsx": {
@@ -405,7 +393,7 @@
       "count": 1
     },
     "require-unicode-regexp": {
-      "count": 2
+      "count": 1
     },
     "vitest/no-conditional-in-test": {
       "count": 1
@@ -618,7 +606,7 @@
       "count": 1
     },
     "typescript/no-confusing-void-expression": {
-      "count": 3
+      "count": 2
     },
     "typescript/promise-function-async": {
       "count": 1
@@ -627,10 +615,10 @@
       "count": 1
     },
     "vitest/prefer-called-with": {
-      "count": 3
+      "count": 2
     },
     "vitest/prefer-expect-assertions": {
-      "count": 6
+      "count": 5
     },
     "vitest/prefer-import-in-mock": {
       "count": 3
@@ -730,7 +718,7 @@
       "count": 3
     },
     "unicorn/no-useless-undefined": {
-      "count": 3
+      "count": 1
     },
     "unicorn/prefer-global-this": {
       "count": 1
@@ -742,7 +730,7 @@
       "count": 1
     },
     "vitest/prefer-expect-assertions": {
-      "count": 31
+      "count": 30
     },
     "vitest/prefer-import-in-mock": {
       "count": 2
@@ -959,7 +947,7 @@
       "count": 2
     },
     "node/no-sync": {
-      "count": 2
+      "count": 1
     },
     "unicorn/prefer-module": {
       "count": 1
@@ -1022,9 +1010,6 @@
       "count": 2
     },
     "vitest/prefer-strict-equal": {
-      "count": 1
-    },
-    "vitest/require-to-throw-message": {
       "count": 1
     },
     "vitest/valid-expect": {

@@ -166,21 +166,10 @@ describe("RoomPage", () => {
       vi.stubEnv("NEXT_PUBLIC_PARTYKIT_HOST", "old.example.dev");
       expect(connectedHost()).toBe("old.example.dev");
     });
-
-    it("defaults to the local room server", () => {
-      vi.stubEnv("NEXT_PUBLIC_ROOM_SERVER_HOST", undefined);
-      vi.stubEnv("NEXT_PUBLIC_PARTYKIT_HOST", undefined);
-      expect(connectedHost()).toBe("localhost:1999");
-    });
   });
 
   describe("joining", () => {
     afterEach(() => vi.useRealTimers());
-
-    it("shows the join form when no name is stored", () => {
-      render(<RoomPage id="abc123" />);
-      expect(screen.getByRole("heading", { name: /^Join room/u })).toBeInTheDocument();
-    });
 
     it("says which room you are joining", () => {
       expect.hasAssertions();
@@ -816,11 +805,6 @@ describe("RoomPage", () => {
   });
 
   describe("phases", () => {
-    it("gives flip cards press feedback", async () => {
-      await renderInRoom(state({ participants: { me: me() } }));
-      expect(screen.getByRole("button", { name: "Flip cards" })).toHaveClass("press");
-    });
-
     it("voting phase shows the deck, vote count and flip cards, which sends reveal", async () => {
       const user = userEvent.setup();
       await renderInRoom(

@@ -53,13 +53,10 @@ function covers(face: Face, point: number): boolean {
 }
 
 function overlapsOrGaps({ core, extended }: Pair): number[] {
-  const wrong: number[] = [];
-  for (let point = 0; point <= LAST_CODE_POINT; point += 1) {
-    if (covers(core, point) === covers(extended, point)) {
-      wrong.push(point);
-    }
-  }
-  return wrong;
+  const edges = [...core.ranges, ...extended.ranges].flatMap(([from, to]) => [from, to + 1]);
+  return [...new Set([0, ...edges])]
+    .filter((point) => point <= LAST_CODE_POINT)
+    .filter((point) => covers(core, point) === covers(extended, point));
 }
 
 async function missingFromCore({ core, extended }: Pair): Promise<number[]> {

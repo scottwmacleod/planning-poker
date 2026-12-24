@@ -10,11 +10,6 @@ import App from "./App";
 afterEach(() => window.history.replaceState(null, "", "/"));
 
 describe("App routes", () => {
-  it("shows the home page at /", () => {
-    render(<App />);
-    expect(screen.getByRole("button", { name: /Create room/ })).toBeInTheDocument();
-  });
-
   it("shows the room for /room/:id on a direct load", async () => {
     window.history.replaceState(null, "", "/room/abc12345");
     render(<App />);

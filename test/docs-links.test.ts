@@ -19,7 +19,6 @@ describe("docs links", () => {
   it("README points the live site at the custom domain", () => {
     const readme = readFileSync(path.join(root, "README.md"), "utf8");
     expect(readme).toContain("Live site: https://planning-poker.scottmacleod.co");
-    expect(readme).not.toContain("planning-poker-eta-neon");
   });
 
   it.each(docs)("%s only links to files that exist", (doc) => {

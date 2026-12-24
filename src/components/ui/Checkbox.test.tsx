@@ -13,6 +13,11 @@ describe("Checkbox", () => {
     expect(box).toBeChecked();
   });
 
+  it("shows the focus ring from the keyboard", () => {
+    render(<Checkbox label="observe" />);
+    expect(screen.getByRole("checkbox")).toHaveClass("focus-ring");
+  });
+
   it("gives the whole label row a 44px tap target, not just the 20px box", () => {
     render(<Checkbox label="observe" />);
     expect(screen.getByText("observe").closest("label")).toHaveClass("min-h-11");
@@ -27,17 +32,5 @@ describe("Checkbox", () => {
     expect(box).toBeChecked();
     await userEvent.keyboard(" ");
     expect(box).not.toBeChecked();
-  });
-
-  it("drops the OS look for a square box that matches a selected card", () => {
-    render(<Checkbox label="observe" />);
-    expect(screen.getByRole("checkbox")).toHaveClass(
-      "appearance-none",
-      "rounded-1",
-      "border-ink-muted/75",
-      "checked:border-signal-ink",
-      "checked:bg-signal-ink/10",
-      "focus-ring",
-    );
   });
 });

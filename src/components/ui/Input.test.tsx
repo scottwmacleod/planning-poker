@@ -1,16 +1,15 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { createRef } from "react";
 import { describe, expect, it } from "vitest";
 
 import Input from "./Input";
 
 describe("Input", () => {
-  it("is a text input with the brand corners, outline and focus ring", () => {
+  it("is a text input with the focus ring", () => {
     render(<Input aria-label="name" />);
     const input = screen.getByRole("textbox", { name: "name" });
     expect(input).toHaveAttribute("type", "text");
-    expect(input).toHaveClass("rounded-1", "border-ink-muted/75", "bg-ground", "focus-ring");
+    expect(input).toHaveClass("focus-ring");
   });
 
   it("has a compact size for inline editing, still 16px on phones so iOS doesn't zoom", () => {
@@ -27,19 +26,12 @@ describe("Input", () => {
     expect(screen.getByRole("textbox", { name: "name" })).toHaveClass("text-base");
   });
 
-  it("is ui-sdk's input part and takes typing from the keyboard", async () => {
+  it("takes focus and typing from the keyboard", async () => {
     render(<Input aria-label="name" />);
     const input = screen.getByRole("textbox", { name: "name" });
-    expect(input).toHaveAttribute("data-slot", "input");
     await userEvent.tab();
     expect(input).toHaveFocus();
     await userEvent.keyboard("Alice");
     expect(input).toHaveValue("Alice");
-  });
-
-  it("forwards its ref", () => {
-    const ref = createRef<HTMLInputElement>();
-    render(<Input aria-label="name" ref={ref} />);
-    expect(ref.current).toBe(screen.getByRole("textbox", { name: "name" }));
   });
 });

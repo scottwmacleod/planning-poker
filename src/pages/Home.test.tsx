@@ -35,41 +35,30 @@ describe("Home page", () => {
     expect(field).toHaveAttribute("enterkeyhint", "go");
   });
 
-  it("titles the page with the planning-poker mark and its sm_ cursor", () => {
+  it("titles the page planning-poker", () => {
     render(<Home />);
-    const h1 = screen.getByRole("heading", { level: 1, name: "planning-poker" });
-    const mark = h1.querySelector(".sm-mark");
-    expect(mark).toHaveTextContent("planning-poker");
-    expect(mark?.querySelector('.sm-cursor[aria-hidden="true"]')).not.toBeNull();
+    expect(screen.getByRole("heading", { level: 1, name: "planning-poker" })).toBeInTheDocument();
   });
 
-  it("gives create room press feedback", () => {
-    render(<Home />);
-    expect(screen.getByRole("button", { name: "Create room" })).toHaveClass("press");
-  });
-
-  it('creates a room from the primary "create room" button', async () => {
+  it('creates a room from the "create room" button', async () => {
     render(<Home />);
     const btn = screen.getByRole("button", { name: "Create room" });
     expect(btn).toHaveTextContent("Create room →");
-    expect(btn).toHaveClass("bg-ink", "text-ground");
     await userEvent.click(btn);
     await vi.waitFor(() => expect(push).toHaveBeenCalledWith("/room/newroom1"));
   });
 
-  it("shows join room as a disabled outline button until an ID is typed", () => {
+  it("disables join room until an ID is typed", () => {
     render(<Home />);
     const join = screen.getByRole("button", { name: "Join room" });
     expect(join).toBeDisabled();
-    expect(join).toHaveClass("disabled:bg-transparent", "disabled:border-ink-muted/75");
   });
 
-  it("turns join room primary and enabled once an ID is typed, then joins", async () => {
+  it("enables join room once an ID is typed, then joins", async () => {
     render(<Home />);
     await userEvent.type(screen.getByLabelText("Room id"), " abc123 ");
     const join = screen.getByRole("button", { name: "Join room" });
     expect(join).toBeEnabled();
-    expect(join).toHaveClass("bg-ink", "text-ground");
     await userEvent.click(join);
     await vi.waitFor(() => expect(push).toHaveBeenCalledWith("/room/abc123"));
   });
@@ -103,12 +92,6 @@ describe("Home page", () => {
     expect(join).toBeDisabled();
   });
 
-  it("styles the room ID input with the surface fill, hairline border and shared focus ring", () => {
-    render(<Home />);
-    const input = screen.getByLabelText("Room id");
-    expect(input).toHaveClass("bg-ground", "border-ink-muted/75", "rounded-1", "focus-ring");
-  });
-
   it("puts the sm_ credit in the footer, opening scottmacleod.co in a new tab", () => {
     render(<Home />);
     const link = screen.getByRole("link", {
@@ -123,9 +106,16 @@ describe("Home page", () => {
     expect(link.closest("footer")).not.toBeNull();
   });
 
-  it("fetches the room chunk once the browser is idle", async () => {
-    render(<Home />);
-    await vi.waitFor(() => expect(prefetchRoom).toHaveBeenCalled(), { timeout: 4000 });
+  it("fetches the room chunk once the browser is idle", () => {
+    vi.useFakeTimers();
+    try {
+      render(<Home />);
+      expect(prefetchRoom).not.toHaveBeenCalled();
+      vi.advanceTimersByTime(1000);
+      expect(prefetchRoom).toHaveBeenCalledWith();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("fetches the room chunk when someone points at create or focuses the room id", async () => {

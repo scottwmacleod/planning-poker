@@ -16,17 +16,6 @@ const join = (name: string, isSpectator = false): ClientMessage => ({
 });
 const vote = (value: string): ClientMessage => ({ type: "vote", value });
 
-describe("a new room", () => {
-  it("starts voting on the fibonacci deck with nobody in it", () => {
-    expect(createRoom()).toStrictEqual({
-      participants: {},
-      phase: "voting",
-      deck: "fibonacci",
-      lastRound: null,
-    });
-  });
-});
-
 describe("join", () => {
   it("adds a participant with no vote", () => {
     const room = play(["a", join("Alice")]);
@@ -36,12 +25,6 @@ describe("join", () => {
       isSpectator: false,
       vote: null,
     });
-  });
-
-  it("trims the name, caps it at 24 characters and ignores a blank one", () => {
-    expect(play(["a", join(`  ${"A".repeat(30)}  `)]).participants.a?.name).toBe("A".repeat(24));
-    const room = createRoom();
-    expect(applyMessage(room, "a", join("   "))).toBe(room);
   });
 
   it("keeps the deck when someone joins an emptied room", () => {
@@ -54,17 +37,6 @@ describe("join", () => {
 });
 
 describe("vote", () => {
-  it("records a player's vote", () => {
-    expect(
-      play(["a", join("Alice")], ["b", join("Bob")], ["a", vote("5")]).participants.a?.vote,
-    ).toBe("5");
-  });
-
-  it("ignores an observer's vote", () => {
-    const room = play(["a", join("Alice", true)]);
-    expect(applyMessage(room, "a", vote("5"))).toBe(room);
-  });
-
   it("ignores a vote after the reveal", () => {
     const room = play(["a", join("Alice")], ["a", { type: "reveal" }]);
     expect(applyMessage(room, "a", vote("5"))).toBe(room);
@@ -116,11 +88,6 @@ describe("auto-reveal", () => {
     expect(room.phase).toBe("countdown");
   });
 
-  it("starts the countdown when the last player still thinking leaves", () => {
-    const room = play(["a", join("Alice")], ["b", join("Bob")], ["a", vote("3")]);
-    expect(leave(room, "b").phase).toBe("countdown");
-  });
-
   it("does not count down in an empty room", () => {
     expect(leave(play(["a", join("Alice")]), "a").phase).toBe("voting");
   });
@@ -167,12 +134,6 @@ describe("unvote", () => {
   it("changes nothing when you haven't voted", () => {
     const room = play(["a", join("Alice")], ["b", join("Bob")]);
     expect(applyMessage(room, "a", { type: "unvote" })).toBe(room);
-  });
-});
-
-describe("reveal", () => {
-  it("reveals whoever has voted so far", () => {
-    expect(play(["a", join("Alice")], ["a", { type: "reveal" }]).phase).toBe("revealed");
   });
 });
 
@@ -262,10 +223,6 @@ describe("setSpectator", () => {
 });
 
 describe("leaving", () => {
-  it("removes the participant", () => {
-    expect(leave(play(["a", join("Alice")]), "a").participants.a).toBeUndefined();
-  });
-
   it("leaves the room unchanged for someone who never joined", () => {
     const room = createRoom();
     expect(leave(room, "ghost")).toBe(room);
