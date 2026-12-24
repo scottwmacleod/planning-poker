@@ -54,7 +54,7 @@ describe("running the checks", () => {
   beforeEach(async () => {
     const { stdout } = await run(root, ["mktemp", "-d"]);
     state.repo = stdout;
-    await run(root, ["cp", "-R", "--parents", "vendor/base/tooling", state.repo]);
+    await run(root, ["cp", "-R", "vendor", state.repo]);
     const scripts = {
       check: "bun vendor/base/tooling/run.mjs check",
       "check:all": "printf x >> .git/ran && test ! -f broken",
@@ -107,5 +107,34 @@ describe("running the checks", () => {
     await expect(check()).resolves.not.toBe(0);
     await expect(push()).resolves.not.toMatchObject({ code: 0 });
     await expect(timesChecked()).resolves.toBe(2);
+  });
+
+  it("runs on the pinned Bun when the installed one is older", async () => {
+    expect.hasAssertions();
+    const folder = `${state.repo}/home/.cache/sm-bun/99.0.0`;
+    await run(state.repo, ["mkdir", "-p", folder]);
+    await Bun.write(
+      `${folder}/bun`,
+      `#!/bin/sh\nprintf x >> .git/pinned\nexec "${process.execPath}" "$@"\n`,
+    );
+    await run(state.repo, ["chmod", "+x", `${folder}/bun`]);
+    const pkg = await Bun.file(`${state.repo}/package.json`).text();
+    await Bun.write(`${state.repo}/package.json`, pkg.replace(`bun@${Bun.version}`, "bun@99.0.0"));
+    const { code } = await run(state.repo, [
+      "env",
+      `HOME=${state.repo}/home`,
+      "bun",
+      "run",
+      "check",
+    ]);
+    expect(code).toBe(0);
+    await expect(Bun.file(`${state.repo}/.git/pinned`).exists()).resolves.toBe(true);
+  });
+
+  it("refuses options it would otherwise drop", async () => {
+    expect.hasAssertions();
+    await expect(run(state.repo, ["bun", "run", "check", "--fix"])).resolves.toMatchObject({
+      code: 1,
+    });
   });
 });
