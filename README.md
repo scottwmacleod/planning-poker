@@ -56,7 +56,7 @@ The only setting is where the frontend finds the room server. Copy [`.env.exampl
 | `bun run preview`    | Serve the production build locally                                                 |
 | `bun run cf-typegen` | Regenerate `room-server/worker-configuration.d.ts` after changing `wrangler.jsonc` |
 
-CI runs the same gates through the repo's reusable workflows, plus a dry run of the room server bundle, on every pull request. They roll up into one required check, `ci`, which must pass before a PR can merge.
+CI runs the same gates, plus a dry run of the room server bundle, a bundle size check and Lighthouse, on every pull request. They are one required check, `ci`, which must pass before a PR can merge.
 
 ## Deployment
 
