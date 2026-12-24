@@ -60,7 +60,7 @@ function openRoomSocket(id: string, events: SocketEvents): PartySocket {
     NEXT_PUBLIC_ROOM_SERVER_HOST: import.meta.env.NEXT_PUBLIC_ROOM_SERVER_HOST,
     NEXT_PUBLIC_PARTYKIT_HOST: import.meta.env.NEXT_PUBLIC_PARTYKIT_HOST,
   });
-  const socket = new PartySocket({ host, room: id });
+  const socket = new PartySocket({ host, room: id, minReconnectionDelay: 300 });
 
   socket.addEventListener("open", () => {
     const join = events.onOpen(socket.id);

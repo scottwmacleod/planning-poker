@@ -19,6 +19,7 @@ How browsers reach a room and stay in it. Moved here from code comments on 21 No
 
 - **A full room stops the retries.** The server closes with `ROOM_FULL_CODE` (4000) once a room has 50 connections. A full room would turn every reconnect away too, so the client closes the socket for good and shows the room-full state.
 - **A reconnect rejoins with the latest values.** PartySocket reconnects on the same instance and re-runs the `open` handler. The handler reads the name and observer setting from a ref that tracks what was last sent to the server, so a reconnect doesn't rejoin with the values the page started with.
+- **The first retry comes after 300 ms**, because PartySocket's default wait of 3 seconds left people on "Reconnecting…" long after a brief drop was over.
 - **The stored name is read on the first render**, so a returning visitor's socket opens on mount and the name form never flashes up.
 - **Editing your name hands focus back.** Saving with Enter or cancelling with Escape unmounts the input, so focus returns to the name button. A blur from clicking elsewhere leaves focus where the click put it.
 - **Copying the link can fail.** `navigator.clipboard` is missing on non-HTTPS pages, and `writeText` rejects when the browser denies permission, so the button says "copy failed". A second click restarts the 2 s window instead of stacking timers.
