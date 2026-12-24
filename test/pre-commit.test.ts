@@ -3,9 +3,14 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 const root = `${import.meta.dir}/..`;
 const room = "src/pages/Room.tsx";
 
+function envWithoutGit() {
+  return Object.fromEntries(Object.entries(Bun.env).filter(([name]) => !name.startsWith("GIT_")));
+}
+
 async function run(cwd: string, command: string, ...args: string[]): Promise<string> {
   const child = Bun.spawn([command, ...args], {
     cwd,
+    env: envWithoutGit(),
     stdout: "pipe",
     stderr: "pipe",
     windowsHide: true,

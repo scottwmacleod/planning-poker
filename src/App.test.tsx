@@ -26,6 +26,7 @@ describe("App routes", () => {
   it("follows the back button", async () => {
     render(<App />);
     await userEvent.click(screen.getByRole("button", { name: /Create room/ }));
+    await screen.findByText("room newroom1");
     act(() => {
       window.history.replaceState(null, "", "/");
       window.dispatchEvent(new PopStateEvent("popstate"));

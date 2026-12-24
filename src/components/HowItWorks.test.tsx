@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
@@ -18,7 +18,9 @@ describe("how it works", () => {
     expect(screen.getByRole("list", { name: "steps" })).toHaveTextContent(
       "Share the room link with your team.",
     );
-    expect(screen.getByRole("list", { name: "keyboard shortcuts" })).toHaveTextContent("F");
+    expect(
+      within(screen.getByRole("list", { name: "keyboard shortcuts" })).getByText("F"),
+    ).toBeInTheDocument();
     await expectNoAxeViolations(container);
   });
 

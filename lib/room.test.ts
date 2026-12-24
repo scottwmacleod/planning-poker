@@ -244,10 +244,10 @@ describe("players and votedCount", () => {
 
 describe("state is never changed in place", () => {
   it("returns a new room and leaves the old one as it was", () => {
-    const before = play(["a", join("Alice")], ["b", join("Bob")]);
+    const before = play(["a", join("Alice")], ["b", join("Bob")], ["a", vote("3")]);
     const snapshot = structuredClone(before);
     applyMessage(before, "a", vote("5"));
-    applyMessage(before, "a", { type: "newRound" });
+    applyMessage(before, "a", { type: "changeDeck", deck: "tshirt" });
     leave(before, "b");
     expect(before).toStrictEqual(snapshot);
   });

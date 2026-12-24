@@ -89,6 +89,14 @@ describe("the loading screen in index.html", () => {
       /<(?<control>a|button|input|select|textarea)[\s>]|tabindex=|role="button"/u,
     );
   });
+
+  it("shows the same heading and tagline as the home page", () => {
+    expect(screen).toContain('<h1 class="mb-space-2 text-4xl">');
+    expect(screen).toMatch(
+      /<span class="sm-mark"\s*>planning-poker<span class="sm-cursor loading-cursor"/u,
+    );
+    expect(screen).toContain('<p class="text-ink-muted">Estimate together, in real time</p>');
+  });
 });
 
 const roomPreloadHash = new Bun.CryptoHasher("sha256").update(ROOM_PRELOAD_SCRIPT).digest("base64");

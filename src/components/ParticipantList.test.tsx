@@ -59,6 +59,7 @@ describe("ParticipantList", () => {
       const long = { id: "l", name: "Alexandria Montgomery", isSpectator: false, vote: null };
       render(<ParticipantList participants={{ l: long }} phase="voting" myId="x" />);
       const name = screen.getByText("Alexandria Montgomery");
+      expect(name).toHaveClass("truncate");
       expect(name).toHaveAttribute("title", "Alexandria Montgomery");
     });
   });
@@ -77,6 +78,13 @@ describe("ParticipantList", () => {
       const r = row("Player a");
       expect(within(r).getByText("~")).toHaveAttribute("aria-hidden", "true");
       expect(within(r).getByText("still thinking")).toHaveClass("sr-only");
+    });
+
+    it("observer shows · with text for screen readers", () => {
+      render(<ParticipantList participants={{ s: spectator("s") }} phase="voting" myId="x" />);
+      const r = row("Spectator s");
+      expect(within(r).getByText("·")).toHaveAttribute("aria-hidden", "true");
+      expect(within(r).getByText("Observing")).toBeInTheDocument();
     });
 
     it("voted card values stay hidden while voting", () => {

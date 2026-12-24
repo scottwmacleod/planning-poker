@@ -920,14 +920,11 @@
     }
   },
   "test/env-example.test.ts": {
-    "bun/no-console-window-flash": {
-      "count": 1
-    },
     "import/no-nodejs-modules": {
-      "count": 3
+      "count": 2
     },
     "node/no-sync": {
-      "count": 5
+      "count": 4
     },
     "oxc/no-map-spread": {
       "count": 1
@@ -972,7 +969,7 @@
       "count": 1
     },
     "require-unicode-regexp": {
-      "count": 10
+      "count": 9
     },
     "unicorn/prefer-module": {
       "count": 1

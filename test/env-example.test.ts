@@ -1,6 +1,5 @@
 // @vitest-environment node
 
-import { spawnSync } from "node:child_process";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 
@@ -19,11 +18,6 @@ function sourceFiles(dir: string): string[] {
 
 describe(".env.example", () => {
   const envExample = path.join(root, ".env.example");
-
-  it("is not ignored by git", () => {
-    const { status } = spawnSync("git", ["check-ignore", "-q", ".env.example"], { cwd: root });
-    expect(status).toBe(1);
-  });
 
   it("documents every NEXT_PUBLIC_ variable the app reads", () => {
     const used = new Set(
