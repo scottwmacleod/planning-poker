@@ -3,6 +3,7 @@ import { PartySocket } from "partysocket";
 import { PING, ROOM_FULL_CODE } from "../lib/types";
 import type { ClientMessage, RoomState, ServerMessage } from "../lib/types";
 import { startConnectionCheck } from "./connectionCheck";
+import { OpeningLimit } from "./openingLimit";
 import { roomServerHost } from "./roomServer";
 
 interface RoomSocketEvents {
@@ -31,6 +32,7 @@ function isStateMessage(data: unknown): data is ServerMessage {
 export class RoomSocket {
   private readonly room: string;
   private readonly events: RoomSocketEvents;
+  private readonly openingLimit = new OpeningLimit();
   private readonly check = startConnectionCheck({
     ping: () => {
       this.socket.send(PING);
@@ -88,9 +90,24 @@ export class RoomSocket {
       NEXT_PUBLIC_ROOM_SERVER_HOST: import.meta.env.NEXT_PUBLIC_ROOM_SERVER_HOST,
       NEXT_PUBLIC_PARTYKIT_HOST: import.meta.env.NEXT_PUBLIC_PARTYKIT_HOST,
     });
-    const socket = new PartySocket({ host, room: this.room, id, minReconnectionDelay: 300 });
+    const connectionTimeout = this.openingLimit.next();
+    const startedAt = performance.now();
+    const socket = new PartySocket({
+      host,
+      room: this.room,
+      id,
+      minReconnectionDelay: 300,
+      connectionTimeout,
+    });
+
+    function gaveUpOpening(): boolean {
+      const elapsed = performance.now() - startedAt;
+      return socket.readyState === WebSocket.CLOSING && elapsed >= connectionTimeout;
+    }
 
     socket.addEventListener("open", () => {
+      const isFirstTry = socket.retryCount === 0;
+      this.openingLimit.opened(isFirstTry ? performance.now() - startedAt : null);
       if (socket === this.spare) this.swapTo(socket);
       for (const message of this.events.onOpen(socket.id)) socket.send(JSON.stringify(message));
       this.check.opened();
@@ -101,6 +118,12 @@ export class RoomSocket {
         socket.close();
         this.refused = true;
         this.events.onFull();
+      }
+      if (gaveUpOpening()) {
+        this.openingLimit.timedOut();
+        if (socket === this.spare) this.restartSpare();
+        else if (socket === this.socket) this.replace();
+        return;
       }
       if (socket !== this.socket) return;
       if (this.spare) this.swapTo(this.spare);

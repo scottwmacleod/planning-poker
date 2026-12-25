@@ -1,6 +1,6 @@
 export const OPEN = 1;
 export const CLOSED = 3;
-const CLOSING = 2;
+export const CLOSING = 2;
 
 interface FarEnd {
   receive: (raw: string) => void;
