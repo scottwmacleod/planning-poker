@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { RETURN_VISITS } from "../src/returnVisits";
 import { removeReturnVisits, serveReturnVisits, workerSource } from "../src/returnVisitWorker";
 import { buildSite } from "./browser/builtSite";
 import { fakeBrowser } from "./browser/worker";
@@ -45,6 +46,10 @@ async function visited(version: string) {
   const browser = fakeBrowser(deployed(version));
   await deploy(browser, version);
   return browser;
+}
+
+function whileOn<Saved, None>(saved: Saved, otherwise: None): Saved | None {
+  return RETURN_VISITS.on ? saved : otherwise;
 }
 
 describe("a return visit", () => {
@@ -153,6 +158,15 @@ describe("a new version", () => {
     expect([...browser.saved.keys()]).toStrictEqual(["poker-b", "poker-c"]);
   });
 
+  it("keeps the version open tabs are using after a rollback", async () => {
+    expect.assertions(1);
+    const browser = await visited("a");
+    await deploy(browser, "b");
+    await deploy(browser, "a");
+    await deploy(browser, "c");
+    expect([...browser.saved.keys()]).toStrictEqual(["poker-a", "poker-c"]);
+  });
+
   it.each([
     { what: "a page where a script should be", broken: () => deployed("b")("/") },
     { what: "a missing file", broken: () => new Response("", { status: 404 }) },
@@ -232,14 +246,18 @@ describe("the off switch", () => {
 });
 
 describe("the built site", () => {
-  it("installs, then opens a room without the network", async () => {
+  it("installs, then opens a room without the network unless it's switched off", async () => {
     expect.assertions(4);
     const site = await buildSite();
     const browser = fakeBrowser(site.respond);
     await expect(browser.install(site.text("/sw.js"))).resolves.toBe(true);
-    expect(browser.savedFiles()).toStrictEqual(expect.arrayContaining(["/", ...site.scripts]));
+    expect(browser.savedFiles()).toStrictEqual(
+      whileOn(expect.arrayContaining(["/", ...site.scripts]), []),
+    );
     browser.fetched.length = 0;
-    await expect(browser.open("/room/abc12345")).resolves.toBe(site.text("/index.html"));
+    await expect(browser.open("/room/abc12345")).resolves.toBe(
+      whileOn(site.text("/index.html"), null),
+    );
     expect(browser.fetched).toStrictEqual([]);
   });
 });
