@@ -26,9 +26,9 @@ Nobody should have to know that a reload fixes it. The worker deletes the saved 
 
 - **the page hasn't said it started within 10 seconds.** The app says so when it first draws (on a room link, once the room's code has loaded), which took under 0.3 seconds with the processor slowed 6 times and 2.3 seconds at worst with it slowed 20 times. This is in the worker so that it also works when none of our scripts can run, such as after a mistake in the security policy.
 - **the browser finds a new version before the page has started.** Then it doesn't wait the 10 seconds, so a fix arrives by itself.
-- **the page crashes and goes blank**, at any time. React removes everything on screen when that happens, so there's nothing left to interrupt. The page sends the address it's at, because the worker only knows the one it was first opened with. If the crashed page is an older version than the one saved, the worker opens the saved one and keeps it.
+- **the page crashes and goes blank**, at any time. React removes everything on screen when that happens, so there's nothing left to interrupt. The page sends the address it's at, because the worker only knows the one it was first opened with. If the crashed page is an older version than the one saved, the worker opens the saved one and keeps it, but only the first time.
 
-It can't loop, because it only acts while there's a saved page, a crash of that page deletes it, and it isn't saved again until the next version. A tab in the background is left alone if it hasn't started, because the browser may be holding it back.
+It can't loop. It only acts while there's a saved page, and that page is deleted after a crash of its own version or a second crash of any other. The second case matters because the network can answer instead of the saved page, such as after 15 days, with a version that also crashes. A tab in the background is left alone if it hasn't started, because the browser may be holding it back.
 
 **"Try again" on "Can't reach this room" reloads if a newer version has arrived** since the page opened. Otherwise, or if the browser is offline, it reconnects in place. So an app that's too old for the room server gets out by itself.
 

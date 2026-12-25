@@ -16,7 +16,7 @@ interface OpenPage {
 }
 
 interface PageNewsEvent extends WorkerEvent {
-  data: PageNews;
+  data: PageNews | "stopped";
   source: OpenPage;
 }
 
@@ -51,6 +51,7 @@ export function serveReturnVisits(scope: WorkerScope, build: Build): void {
   const { caches } = scope;
   const cacheName = build.prefix + build.version;
   const savedAt = "x-saved-at";
+  const openedAfterCrash = "x-opened-after-crash";
   const startWithinMs = 10_000;
   const starting = new Map<string, (hasStarted: boolean) => void>();
 
@@ -153,12 +154,18 @@ export function serveReturnVisits(scope: WorkerScope, build: Build): void {
   }
 
   async function openAfterCrash(page: OpenPage, url: string, script: string) {
-    if (build.files.includes(new URL(script).pathname)) {
+    const saved = await findSaved("/", { cacheName });
+    if (saved === null) return;
+    const isFromThisBuild = build.files.includes(new URL(script).pathname);
+    if (isFromThisBuild || saved.headers.has(openedAfterCrash)) {
       await openFromNetwork(page, url);
       return;
     }
-    const saved = await findSaved("/", { cacheName });
-    if (saved !== null) await page.navigate(url);
+    const headers = new Headers(saved.headers);
+    headers.set(openedAfterCrash, "yes");
+    const cache = await caches.open(cacheName);
+    await cache.put("/", new Response(saved.body, { headers }));
+    await page.navigate(url);
   }
 
   async function makeSureItStarts(id: string) {
@@ -208,6 +215,7 @@ export function serveReturnVisits(scope: WorkerScope, build: Build): void {
   scope.addEventListener("message", (event) => {
     const { data, source } = event;
     if (data === "started") starting.get(source.id)?.(true);
+    else if (data === "stopped") event.waitUntil(openFromNetwork(source, source.url));
     else event.waitUntil(openAfterCrash(source, data.crashedAt, data.script));
   });
 

@@ -148,22 +148,17 @@ describe("saving the site for the next visit", () => {
     },
   );
 
-  it("reloads on request only once a newer version has taken over", () => {
+  it("reloads on request only once a newer version has taken over, and not while offline", () => {
     const { worker, reload } = openPage();
+    const onLine = vi.spyOn(navigator, "onLine", "get").mockReturnValue(true);
     startReturnVisits(true);
     expect(reloadIfOutdated()).toBe(false);
-    expect(reload).not.toHaveBeenCalled();
     worker.dispatchEvent(new Event("controllerchange"));
+    onLine.mockReturnValue(false);
+    expect(reloadIfOutdated()).toBe(false);
+    expect(reload).not.toHaveBeenCalled();
+    onLine.mockReturnValue(true);
     expect(reloadIfOutdated()).toBe(true);
     expect(reload.mock.calls).toStrictEqual([[]]);
-  });
-
-  it("doesn't reload while offline, so the page isn't lost", () => {
-    const { worker, reload } = openPage();
-    startReturnVisits(true);
-    worker.dispatchEvent(new Event("controllerchange"));
-    vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
-    expect(reloadIfOutdated()).toBe(false);
-    expect(reload).not.toHaveBeenCalled();
   });
 });
