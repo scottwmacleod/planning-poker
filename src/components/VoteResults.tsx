@@ -94,7 +94,14 @@ export default function VoteResults({ participants, deck, onNewRound }: VoteResu
         </ul>
       )}
 
-      <Button variant="primary" size="md" aria-keyshortcuts="N" onClick={onNewRound}>
+      <Button
+        variant="primary"
+        size="md"
+        aria-keyshortcuts="N"
+        onClick={({ detail: clicksInARow }) => {
+          if (clicksInARow <= 1) onNewRound();
+        }}
+      >
         New round
         <kbd aria-hidden="true" className="ml-space-2 font-mono text-xs max-sm:hidden">
           N

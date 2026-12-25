@@ -2119,6 +2119,18 @@ describe("RoomPage", () => {
       expect(sentOf("restoreRound")).toHaveLength(1);
     });
 
+    it("doesn't start another round with the second half of a double click on undo", async () => {
+      expect.assertions(7);
+      await renderInRoom(nextRound);
+      fireEvent.click(screen.getByRole("button", { name: "Undo new round" }), { detail: 1 });
+      const newRound = screen.getByRole("button", { name: "New round" });
+      fireEvent.click(newRound, { detail: 2 });
+      expect(newRound).toBeInTheDocument();
+      expect(sentOf("newRound")).toStrictEqual([]);
+      fireEvent.click(newRound, { detail: 1 });
+      expect(sentOf("newRound")).toHaveLength(1);
+    });
+
     it("shows a new deck at once, with nothing left to undo", async () => {
       expect.assertions(6);
       await renderInRoom(nextRound);
