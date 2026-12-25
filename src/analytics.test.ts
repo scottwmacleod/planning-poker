@@ -9,6 +9,7 @@ import {
   trackRoomJoined,
   trackSent,
 } from "./analytics";
+import { NOTHING_YET, ownVoteReducer } from "./ownVote";
 
 const { capture, startPostHog } = vi.hoisted(() => ({
   capture: vi.fn(),
@@ -32,6 +33,14 @@ function roomOf(...participants: Participant[]): RoomState {
     deck: "fibonacci",
     lastRound: null,
   };
+}
+
+function shownAfterVote(room: RoomState, value: string): RoomState {
+  const joined = ownVoteReducer(NOTHING_YET, { type: "received", room });
+  const message = { type: "vote", value } as const;
+  const { shown } = ownVoteReducer(joined, { type: "sent", selfId: "me", message });
+  if (shown === null) throw new Error("No room to show");
+  return shown;
 }
 
 describe("goal events", () => {
@@ -108,6 +117,17 @@ describe("goal events", () => {
     });
     trackSent(roomOf(player("them", null)), "me", { type: "vote", value: "3" });
     expect(capture).not.toHaveBeenCalled();
+  });
+
+  it("counts one automatic reveal when the last voter changes card before the server answers", () => {
+    const room = roomOf(player("me", null), player("them", "hidden"));
+    trackSent(room, "me", { type: "vote", value: "3" });
+    trackSent(shownAfterVote(room, "3"), "me", { type: "vote", value: "5" });
+    expect(capture.mock.calls).toStrictEqual([
+      ["vote_cast", { deck: "fibonacci" }],
+      ["votes_revealed", { voters: 2, auto: true }],
+      ["vote_cast", { deck: "fibonacci" }],
+    ]);
   });
 
   it("sends no reveal once the cards are already showing", () => {

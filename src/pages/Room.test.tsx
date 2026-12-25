@@ -156,6 +156,14 @@ function isPaused(): boolean {
   return screen.getByRole("button", { name: "5" }).closest("[inert]") !== null;
 }
 
+function card(name: string) {
+  return within(screen.getByRole("group", { name: "Cards" })).getByRole("button", { name });
+}
+
+function tap(name: string) {
+  fireEvent.click(card(name));
+}
+
 async function renderAlone() {
   await renderInRoom(state(), { invitePassed: false });
 }
@@ -908,6 +916,86 @@ describe("RoomPage", () => {
       );
       await renameTo(user, "Ann8");
       expect(sentOf("vote")).toStrictEqual([]);
+    });
+  });
+
+  describe("your vote before the server answers", () => {
+    const bob = me({ id: "bob", name: "Bob" });
+    const waitingRoom = state({ participants: { me: me(), bob } });
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it("shows the card, the count and your row as voted straight away", async () => {
+      expect.hasAssertions();
+      await renderInRoom(waitingRoom);
+      tap("5");
+      expect(card("5")).toHaveAttribute("aria-pressed", "true");
+      expect(screen.getByText(/of 2 voted/u)).toHaveTextContent("1 of 2 voted");
+      expect(screen.getAllByText("voted", { selector: "li .sr-only" })).not.toHaveLength(0);
+      expect(screen.getByText(/You voted 5/u)).toBeInTheDocument();
+
+      tap("5");
+      expect(card("5")).toHaveAttribute("aria-pressed", "false");
+      expect(screen.getByText(/of 2 voted/u)).toHaveTextContent("0 of 2 voted");
+      expect(sentOf("vote")).toHaveLength(1);
+      expect(sentOf("unvote")).toHaveLength(1);
+    });
+
+    it("keeps the last card you tapped while the answer to an earlier one comes in", async () => {
+      expect.hasAssertions();
+      await renderInRoom(waitingRoom);
+      tap("3");
+      tap("5");
+      act(() => {
+        socket().receive(state({ participants: { me: me({ vote: "3" }), bob } }));
+      });
+      expect(card("3")).toHaveAttribute("aria-pressed", "false");
+      expect(card("5")).toHaveAttribute("aria-pressed", "true");
+    });
+
+    it("says once that everyone has voted when yours is the last vote", async () => {
+      expect.hasAssertions();
+      const voted = { ...bob, vote: "hidden" };
+      await renderInRoom(state({ participants: { me: me(), bob: voted } }));
+      tap("3");
+      const announcement = screen.getByText(/Everyone’s voted/u);
+      act(() => {
+        socket().receive(
+          state({ phase: "countdown", participants: { me: me({ vote: "3" }), bob: voted } }),
+        );
+      });
+      expect(screen.getByText(/Everyone’s voted/u)).toBe(announcement);
+      expect(card("3")).toBeInTheDocument();
+    });
+
+    it("lets go of a vote the server never answers", async () => {
+      expect.hasAssertions();
+      vi.useFakeTimers();
+      await renderInRoom(waitingRoom);
+      tap("5");
+      act(() => {
+        vi.advanceTimersByTime(4900);
+      });
+      expect(card("5")).toHaveAttribute("aria-pressed", "true");
+      act(() => {
+        vi.advanceTimersByTime(200);
+      });
+      expect(card("5")).toHaveAttribute("aria-pressed", "false");
+      expect(screen.getByText(/of 2 voted/u)).toHaveTextContent("0 of 2 voted");
+    });
+
+    it("lets go of an unanswered vote when the connection drops, and shows none while it's down", async () => {
+      expect.hasAssertions();
+      await renderInRoom(waitingRoom);
+      tap("5");
+      act(() => {
+        socket().serverClose(1006);
+      });
+      expect(card("5")).toHaveAttribute("aria-pressed", "false");
+      tap("8");
+      expect(card("8")).toHaveAttribute("aria-pressed", "false");
     });
   });
 
