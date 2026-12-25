@@ -15,10 +15,23 @@ describe("CI workflows", () => {
     }
   });
 
-  it("requires the room server bundle in the ci check", () => {
-    const ci = read("ci.yml");
-    expect(ci).toMatch(/needs: \[web, budgets, room-server\]/);
-    expect(ci).toContain("bun --bun x wrangler deploy --dry-run");
+  it.each([
+    "bun run typecheck",
+    "bun run lint",
+    "bun run test",
+    "bun --bun x wrangler deploy --dry-run",
+  ])("runs %s in the checks job", (command) => {
+    const [checks] = read("ci.yml").split("\n  ci:");
+    expect(checks).toContain(command);
+  });
+
+  it.each([
+    ".github/scripts/bundle-size.sh dist",
+    ".github/scripts/lighthouse.sh dist",
+    ".github/scripts/wait-for-jobs.sh '^checks$' 1",
+  ])("runs %s in the required ci check", (command) => {
+    const [, ci] = read("ci.yml").split(/^ {2}(?:ci|deploy-worker):$/mu);
+    expect(ci).toContain(command);
   });
 
   it("deploys the room server from main only, after ci passes", () => {
