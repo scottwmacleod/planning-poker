@@ -7,6 +7,7 @@ interface CheckEvents {
   ping: () => void;
   onAnswer: () => void;
   onSilent: () => void;
+  onShown: () => void;
 }
 
 export interface ConnectionCheck {
@@ -21,7 +22,12 @@ function shouldCheck(): boolean {
   return document.visibilityState === "visible" && navigator.onLine;
 }
 
-export function startConnectionCheck({ ping, onAnswer, onSilent }: CheckEvents): ConnectionCheck {
+export function startConnectionCheck({
+  ping,
+  onAnswer,
+  onSilent,
+  onShown,
+}: CheckEvents): ConnectionCheck {
   let serverAnswers = false;
   let deadline: ReturnType<typeof setTimeout> | undefined;
 
@@ -52,6 +58,7 @@ export function startConnectionCheck({ ping, onAnswer, onSilent }: CheckEvents):
   }
 
   function visibilityChanged() {
+    if (shouldCheck()) onShown();
     if (!checkNow()) stopWaiting();
   }
 

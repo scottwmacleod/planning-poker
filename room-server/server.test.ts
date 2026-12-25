@@ -134,6 +134,23 @@ describe("PokerRoom", () => {
     expect(room.state.participants["conn-1"]?.vote).toBe("5");
   });
 
+  it("ignores a tap that was waiting for the connection to come back until you've rejoined", () => {
+    const old = makeConn("conn-1");
+    const bob = makeConn("conn-2");
+    join(room, old, "Alice");
+    join(room, bob, "Bob");
+    send(room, bob, { type: "vote", value: "3" });
+    const back = makeConn("conn-1");
+    connectedTo(room).splice(0, 1, back);
+    room.onConnect(back);
+    send(room, back, { type: "vote", value: "8" });
+    join(room, back, "Alice");
+    expect(room.state.phase).toBe("voting");
+    expect(room.state.participants["conn-1"]?.vote).toBeNull();
+    send(room, back, { type: "vote", value: "5" });
+    expect(room.state.participants["conn-1"]?.vote).toBe("5");
+  });
+
   it("sends nothing when a message changes nothing", () => {
     const alice = makeConn("conn-1");
     join(room, alice, "Alice", true);

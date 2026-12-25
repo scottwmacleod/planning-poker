@@ -41,6 +41,9 @@ export class RoomSocket {
       this.events.onSilent();
       this.spare ??= this.open(this.socket.id);
     },
+    onShown: () => {
+      this.restartSpare();
+    },
   });
   private socket: PartySocket;
   private spare: PartySocket | undefined;
@@ -64,8 +67,12 @@ export class RoomSocket {
 
   public backOnline(): void {
     if (this.refused) return;
-    if (this.socket.readyState !== WebSocket.OPEN) this.replace();
-    else if (!this.check.checkNow()) this.events.onAnswer();
+    if (this.socket.readyState !== WebSocket.OPEN) {
+      this.replace();
+      return;
+    }
+    this.restartSpare();
+    if (!this.check.checkNow()) this.events.onAnswer();
   }
 
   public close(): void {
@@ -115,12 +122,17 @@ export class RoomSocket {
     this.spare = undefined;
     old.close();
     this.lost();
-    for (const message of old.drainQueuedMessages()) next.send(message);
   }
 
   private lost(): void {
     this.check.closed();
     this.events.onLost();
+  }
+
+  private restartSpare(): void {
+    if (!this.spare || this.refused) return;
+    this.dropSpare();
+    this.spare = this.open(this.socket.id);
   }
 
   private dropSpare(): void {
