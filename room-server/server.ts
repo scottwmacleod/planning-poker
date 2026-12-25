@@ -12,6 +12,7 @@ import {
   type RoomState,
   type ServerMessage,
 } from "../lib/types";
+import { readObserving, withBothWords } from "./observerWords";
 import { putBack, readSaved, restoreRoom, saveFor } from "./savedRoom";
 import type { SavedConnection } from "./savedRoom";
 import { reportError } from "./telemetry";
@@ -27,6 +28,11 @@ function isAllowedOrigin(origin: string | null): boolean {
   return origin !== null && ALLOWED_ORIGINS.some((re) => re.test(origin));
 }
 
+function setSpectatorMessage(msg: Record<string, unknown>): ClientMessage | null {
+  const isSpectator = readObserving(msg);
+  return isSpectator === undefined ? null : { type: "setSpectator", isSpectator };
+}
+
 function parseClientMessage(raw: string): ClientMessage | null {
   let data: unknown;
   try {
@@ -39,8 +45,9 @@ function parseClientMessage(raw: string): ClientMessage | null {
 
   switch (msg.type) {
     case "join": {
-      if (typeof msg.name !== "string" || typeof msg.isSpectator !== "boolean") return null;
-      return { type: "join", name: msg.name, isSpectator: msg.isSpectator };
+      const isSpectator = readObserving(msg);
+      if (typeof msg.name !== "string" || isSpectator === undefined) return null;
+      return { type: "join", name: msg.name, isSpectator };
     }
     case "rename": {
       if (typeof msg.name !== "string") return null;
@@ -48,10 +55,9 @@ function parseClientMessage(raw: string): ClientMessage | null {
     }
     case "vote":
       return typeof msg.value === "string" ? { type: "vote", value: msg.value } : null;
+    case "setObserver":
     case "setSpectator":
-      return typeof msg.isSpectator === "boolean"
-        ? { type: "setSpectator", isSpectator: msg.isSpectator }
-        : null;
+      return setSpectatorMessage(msg);
     case "changeDeck":
       return isDeck(msg.deck) ? { type: "changeDeck", deck: msg.deck } : null;
     case "unvote":
@@ -203,7 +209,7 @@ export class PokerRoom extends Server {
   }
 
   private stateMessage(viewerId: string) {
-    const msg: ServerMessage = { type: "state", ...viewFor(this.state, viewerId) };
+    const msg: ServerMessage = { type: "state", ...withBothWords(viewFor(this.state, viewerId)) };
     return JSON.stringify(msg);
   }
 }
