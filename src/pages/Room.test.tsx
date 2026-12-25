@@ -518,7 +518,22 @@ describe("RoomPage", () => {
       );
     });
 
-    it("sends a flip and a deck change once the room answers", () => {
+    it("sends your card, then the flip, once the room answers", () => {
+      expect.hasAssertions();
+      const { self } = renderNewRoom();
+      tap("5");
+      fireEvent.click(screen.getByRole("button", { name: /^Flip cards/u }));
+      act(() => {
+        socket().open();
+      });
+      answerWith(self);
+      expect(socket().sent.slice(1)).toStrictEqual([
+        { type: "vote", value: "5", round: 700 },
+        { type: "reveal", round: 700 },
+      ]);
+    });
+
+    it("drops the flip when a deck change has cleared your card", () => {
       expect.hasAssertions();
       const { self } = renderNewRoom();
       fireEvent.click(screen.getByRole("button", { name: "T-shirt" }));
@@ -532,11 +547,10 @@ describe("RoomPage", () => {
       expect(socket().sent.slice(1)).toStrictEqual([
         { type: "vote", value: "5", round: 700 },
         { type: "changeDeck", deck: "tshirt", round: 700 },
-        { type: "reveal", round: 700 },
       ]);
     });
 
-    it("sends only your card when a teammate got there first", () => {
+    it("drops your card and flip when a teammate got there first", () => {
       expect.hasAssertions();
       const { self } = renderNewRoom();
       tap("5");
@@ -547,12 +561,39 @@ describe("RoomPage", () => {
       });
       expect(card("5")).toHaveAttribute("aria-pressed", "true");
       answerWith(self, {}, { participants: bob, topic: "Login page" });
-      expect(socket().sent.slice(1)).toStrictEqual([{ type: "vote", value: "5", round: 700 }]);
+      expect(socket().sent.slice(1)).toStrictEqual([]);
+      expect(card("5")).toHaveAttribute("aria-pressed", "false");
       expect(screen.getByRole("textbox", { name: "Round name" })).toHaveValue("Login page");
       expect(screen.getByRole("log")).toHaveTextContent("Bob joined");
-      expect(screen.getByText("1", { selector: "span" }).parentElement).toHaveTextContent(
-        "1 of 2 voted",
+      expect(screen.getByText("0", { selector: "span" }).parentElement).toHaveTextContent(
+        "0 of 2 voted",
       );
+    });
+
+    it("drops a flip when you take your card back", () => {
+      expect.hasAssertions();
+      const { self } = renderNewRoom();
+      tap("5");
+      fireEvent.click(screen.getByRole("button", { name: /^Flip cards/u }));
+      tap("5");
+      act(() => {
+        socket().open();
+      });
+      answerWith(self);
+      expect(socket().sent.slice(1)).toStrictEqual([]);
+    });
+
+    it("drops a flip when you start observing after it", () => {
+      expect.hasAssertions();
+      const { self } = renderNewRoom();
+      tap("5");
+      fireEvent.click(screen.getByRole("button", { name: /^Flip cards/u }));
+      fireEvent.click(screen.getByRole("button", { name: "Observe" }));
+      act(() => {
+        socket().open();
+      });
+      answerWith(self);
+      expect(socket().sent.slice(1)).toStrictEqual([{ type: "setObserver", isObserver: true }]);
     });
 
     it("asks for a name first, then shows the room as soon as you enter it", async () => {

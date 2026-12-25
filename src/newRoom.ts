@@ -1,7 +1,7 @@
 import { nanoid } from "nanoid";
 import { useCallback, useRef, useState } from "react";
 
-import { applyMessage, createRoom } from "../lib/room";
+import { applyMessage, createRoom, votedCount } from "../lib/room";
 import type { ClientMessage, RoomState } from "../lib/types";
 
 export interface NewRoom {
@@ -44,10 +44,15 @@ export function changesSinceJoin({ selfId, room }: NewRoom, joined: RoomState): 
 }
 
 export function tapsToSend({ selfId, room, held }: NewRoom, joined: RoomState): ClientMessage[] {
-  const alone = Object.keys(joined.participants).length === 1;
+  if (Object.keys(joined.participants).length > 1) return [];
   const value = room.participants[selfId]?.vote ?? null;
   const vote: ClientMessage[] = value === null ? [] : [{ type: "vote", value }];
-  return alone ? [...vote, ...held] : vote;
+  let latest = joined;
+  return [...vote, ...held].filter((message) => {
+    if (message.type === "reveal" && votedCount(latest) === 0) return false;
+    latest = applyMessage(latest, selfId, message);
+    return true;
+  });
 }
 
 export function useNewRoom(

@@ -70,10 +70,10 @@ export class FlakyNetwork {
     else if (value !== null) this.votesTapped.add(`${this.roundOnScreen} ${value}`);
   }
 
-  public shown(round: number, includesPage: boolean): void {
-    if (this.roundOnScreen === null && !includesPage) return;
+  public shown(round: number, people: string[], page: string): void {
+    if (this.roundOnScreen === null && !people.includes(page)) return;
     this.roundOnScreen = round;
-    if (this.earlyVote !== null) this.tapped(this.earlyVote);
+    if (this.earlyVote !== null && people.length === 1) this.tapped(this.earlyVote);
     this.earlyVote = null;
   }
 
