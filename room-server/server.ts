@@ -110,23 +110,27 @@ export class PokerRoom extends Server {
 
   onConnect(conn: Connection) {
     const ok = this.report("onConnect", () => {
-      this.closeEarlier(conn);
-      if ([...this.getConnections()].length > MAX_CONNECTIONS_PER_ROOM) {
+      for (const other of this.othersLike(conn)) {
+        if (!hasJoined(other.state)) other.close(NORMAL_CLOSURE, "Reconnected");
+      }
+      if (this.peopleConnected() > MAX_CONNECTIONS_PER_ROOM) {
         console.info({ message: "room full", limit: MAX_CONNECTIONS_PER_ROOM });
         conn.close(ROOM_FULL_CODE, "Room is full");
         return;
       }
       conn.setState({ ...saveFor(this.state, conn.id), joined: false });
       conn.send(PONG);
-      conn.send(this.stateMessage(conn.id));
+      this.sendRoom(conn);
     });
     if (!ok) conn.close(SERVER_ERROR, "Server error");
   }
 
-  private closeEarlier(conn: Connection): void {
-    for (const earlier of this.getConnections()) {
-      if (earlier !== conn && earlier.id === conn.id) earlier.close(NORMAL_CLOSURE, "Reconnected");
-    }
+  private othersLike(conn: Connection): Connection[] {
+    return [...this.getConnections()].filter((other) => other !== conn && other.id === conn.id);
+  }
+
+  private peopleConnected(): number {
+    return new Set(Array.from(this.getConnections(), ({ id }) => id)).size;
   }
 
   onClose(conn: Connection) {
@@ -135,8 +139,7 @@ export class PokerRoom extends Server {
   }
 
   private removeParticipant(conn: Connection): void {
-    const reconnected = [...this.getConnections()].some((c) => c !== conn && c.id === conn.id);
-    if (!reconnected) this.update(leave(this.roomWith(conn), conn.id));
+    if (this.othersLike(conn).length === 0) this.update(leave(this.roomWith(conn), conn.id));
   }
 
   private roomWith(conn: Connection): RoomState {
@@ -155,7 +158,10 @@ export class PokerRoom extends Server {
       if (message.length > MAX_MESSAGE_LENGTH) return;
       const data = parseClientMessage(message);
       if (!data) return;
-      if (data.type === "join") this.saveTo(sender, true);
+      if (data.type === "join") {
+        for (const other of this.othersLike(sender)) other.close(NORMAL_CLOSURE, "Reconnected");
+        this.saveTo(sender, true);
+      }
       if (hasJoined(sender.state)) this.update(applyMessage(this.state, sender.id, data));
     });
   }
@@ -191,7 +197,7 @@ export class PokerRoom extends Server {
     const countdownStarted = next.phase === "countdown" && this.state.phase !== "countdown";
     this.state = next;
     this.save();
-    for (const conn of this.getConnections()) conn.send(this.stateMessage(conn.id));
+    for (const conn of this.getConnections()) this.sendRoom(conn);
     if (countdownStarted) this.startCountdown();
     if (next.phase !== "countdown") this.stopCountdown();
   }
@@ -223,9 +229,12 @@ export class PokerRoom extends Server {
     this.countdown = null;
   }
 
-  private stateMessage(viewerId: string) {
-    const msg: ServerMessage = { type: "state", ...viewFor(this.state, viewerId) };
-    return JSON.stringify(msg);
+  private sendRoom(conn: Connection): void {
+    const isWaitingToTakeOver =
+      !hasJoined(conn.state) && Object.hasOwn(this.state.participants, conn.id);
+    if (isWaitingToTakeOver) return;
+    const msg: ServerMessage = { type: "state", ...viewFor(this.state, conn.id) };
+    conn.send(JSON.stringify(msg));
   }
 }
 

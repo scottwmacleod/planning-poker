@@ -156,6 +156,30 @@ async function dropConnection() {
   });
 }
 
+function leaveAndComeBack() {
+  const visibility = vi.spyOn(document, "visibilityState", "get");
+  act(() => {
+    visibility.mockReturnValue("hidden");
+    document.dispatchEvent(new Event("visibilitychange"));
+    vi.advanceTimersByTime(60_000);
+    visibility.mockReturnValue("visible");
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+}
+
+async function comeBackToOpenRoom() {
+  vi.useFakeTimers();
+  await renderInRoom();
+  const first = socket();
+  first.readyState = WebSocket.OPEN;
+  act(() => {
+    first.pong();
+  });
+  leaveAndComeBack();
+  expect(sockets).toHaveLength(2);
+  return { first, spare: sockets[1]! };
+}
+
 function isPaused(): boolean {
   return screen.getByRole("button", { name: "5" }).closest("[inert]") !== null;
 }
@@ -1185,6 +1209,50 @@ describe("RoomPage", () => {
         });
       });
 
+      describe("when you come back to a tab after a while", () => {
+        it("tries a second connection at once, and moves to it if it opens first", async () => {
+          expect.assertions(12);
+          const { first, spare } = await comeBackToOpenRoom();
+          expect(first.closed).toBe(false);
+          act(() => {
+            spare.open();
+          });
+          expect(expectReplaced(first)).toBe(spare);
+        });
+
+        it("drops the second connection when the first one answers", async () => {
+          expect.assertions(8);
+          const { first, spare } = await comeBackToOpenRoom();
+          act(() => {
+            first.pong();
+            vi.advanceTimersByTime(4000);
+          });
+          expect(spare.closed).toBe(true);
+          expect(socket()).toBe(first);
+          expect(screen.queryByText("Reconnecting…")).not.toBeInTheDocument();
+        });
+
+        it("connects again at once if the connection had already closed", async () => {
+          expect.assertions(10);
+          await dropConnection();
+          const first = socket();
+          first.readyState = WebSocket.CLOSED;
+          leaveAndComeBack();
+          expectReplaced(first);
+        });
+
+        it("stays out of a full room", async () => {
+          expect.assertions(4);
+          vi.useFakeTimers();
+          await renderInRoom();
+          act(() => {
+            socket().serverClose(4000);
+          });
+          leaveAndComeBack();
+          expect(sockets).toHaveLength(1);
+        });
+      });
+
       it("reconnects straight away when the browser comes back online", async () => {
         expect.hasAssertions();
         await renderInRoom();
@@ -1456,10 +1524,12 @@ describe("RoomPage", () => {
       expectPicked("1");
       expect(count).toHaveTextContent("0 of 2 voted");
       expect(screen.queryByText("voted", { selector: "li .sr-only" })).not.toBeInTheDocument();
+      expect(screen.queryByText(/You voted/u)).not.toBeInTheDocument();
       expect(votesSent()).toStrictEqual([]);
 
       wait(1);
       expectPicked("1");
+      expect(screen.getByText(/You voted 1/u)).toBeInTheDocument();
       expect(count).toHaveTextContent("1 of 2 voted");
       expect(votesSent()).toStrictEqual(["1"]);
       expect(eventsSent("vote_cast")).toHaveLength(1);
@@ -1482,6 +1552,22 @@ describe("RoomPage", () => {
       expect(votesSent()).toStrictEqual([c]);
       expect(eventsSent("vote_cast")).toHaveLength(1);
       expect(eventsSent("votes_revealed")).toHaveLength(1);
+    });
+
+    it("doesn't flip an empty round if the connection drops while asking", async () => {
+      expect.assertions(7);
+      await renderInRoom(state({ participants: { me: me(), bob } }));
+      press("1");
+      press("f");
+      act(() => {
+        socket().serverClose(1006);
+      });
+      act(() => {
+        screen.getByRole("button", { name: "Flip anyway" }).click();
+      });
+      expect(screen.queryByText(/Flip now/u)).not.toBeInTheDocument();
+      expect(sentOf("reveal")).toStrictEqual([]);
+      expect(eventsSent("votes_revealed")).toHaveLength(0);
     });
 
     it("goes to the last key when two different cards are typed quickly", async () => {

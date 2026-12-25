@@ -44,6 +44,10 @@ function send(room: PokerRoom, conn: Connection, msg: object) {
   room.onMessage(conn, JSON.stringify(msg));
 }
 
+function roomOf(size: number, last: Connection): Connection[] {
+  return [...Array.from({ length: size - 1 }, (_, i) => makeConn(`other-${i}`)), last];
+}
+
 const connections = new WeakMap<PokerRoom, Connection[]>();
 
 function connectedTo(room: PokerRoom): Connection[] {
@@ -241,7 +245,7 @@ describe("PokerRoom", () => {
 
     it("lets the last person in when the room is at the cap", () => {
       const conn = makeConn("conn-1");
-      vi.mocked(room.getConnections).mockReturnValue(Array(MAX_CONNECTIONS_PER_ROOM).fill(conn));
+      vi.mocked(room.getConnections).mockReturnValue(roomOf(MAX_CONNECTIONS_PER_ROOM, conn));
       room.onConnect(conn);
       expect(closes(conn)).toHaveLength(0);
       expect(conn.send).toHaveBeenCalled();
@@ -249,9 +253,7 @@ describe("PokerRoom", () => {
 
     it("turns away a connection once the room is full", () => {
       const conn = makeConn("conn-1");
-      vi.mocked(room.getConnections).mockReturnValue(
-        Array(MAX_CONNECTIONS_PER_ROOM + 1).fill(conn),
-      );
+      vi.mocked(room.getConnections).mockReturnValue(roomOf(MAX_CONNECTIONS_PER_ROOM + 1, conn));
       room.onConnect(conn);
       expect(closes(conn)).toStrictEqual([[4000, "Room is full"]]);
       expect(conn.send).not.toHaveBeenCalled();
@@ -463,6 +465,51 @@ describe("waking after a sleep", () => {
     enter(again, "Cara");
     expect(closes(again)).toHaveLength(0);
     expect(Object.keys(room.state.participants)).toHaveLength(MAX_CONNECTIONS_PER_ROOM);
+  });
+
+  it("keeps someone's first connection working until their second one joins", () => {
+    const second = makeConn("bob");
+    enter(second);
+    send(room, bob, { type: "vote", value: "3" });
+    expect(closes(bob)).toHaveLength(0);
+    drop(second);
+    room.onClose(second);
+    send(room, bob, { type: "vote", value: "5" });
+    const everSeen = sent(alice).slice(-2).join("");
+    expect(everSeen.match(/"name":"Bob"/gu)).toHaveLength(2);
+    expect(votesIn(room)).toStrictEqual([
+      ["Alice", null],
+      ["Bob", "5"],
+    ]);
+  });
+
+  it("never shows someone's vote to a second connection that hasn't joined", () => {
+    const second = makeConn("bob");
+    enter(second);
+    send(room, bob, { type: "vote", value: "3" });
+    drop(bob);
+    room.onClose(bob);
+    send(room, alice, { type: "setTopic", topic: "Login page" });
+    expect(sent(second)).toStrictEqual([["pong"]]);
+    send(room, second, { type: "join", name: "Bob", isObserver: false });
+    expect(sent(second).at(-1)?.[0]).toContain('"vote":"3"');
+  });
+
+  it("closes someone's first connection at once when it never joined", () => {
+    const first = makeClosable("cara");
+    enter(first);
+    enter(makeConn("cara"));
+    expect(closes(first)).toStrictEqual([[1000, "Reconnected"]]);
+  });
+
+  it("holds a second connection for everyone in a full room", () => {
+    for (let i = 2; i < MAX_CONNECTIONS_PER_ROOM; i++) enter(makeConn(`p${i}`), `P${i}`);
+    const seconds = connectedTo(room).map(({ id }) => makeConn(id));
+    for (const second of seconds) enter(second);
+    expect(seconds.flatMap((second) => closes(second))).toHaveLength(0);
+    const extra = makeConn("extra");
+    enter(extra);
+    expect(closes(extra)).toStrictEqual([[4000, "Room is full"]]);
   });
 
   const saved = {

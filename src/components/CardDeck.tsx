@@ -5,6 +5,7 @@ import { segmentClass, Toggle, ToggleGroup } from "./ui";
 interface CardDeckProps {
   deck: Deck;
   selectedCard: string | null;
+  votedCard: string | null;
   onVote: (value: string) => void;
   onUnvote: () => void;
   onChangeDeck: (deck: Deck) => void;
@@ -15,6 +16,7 @@ const DECK_NAMES: Deck[] = ["fibonacci", "tshirt"];
 export default function CardDeck({
   deck,
   selectedCard,
+  votedCard,
   onVote,
   onUnvote,
   onChangeDeck,
@@ -71,12 +73,12 @@ export default function CardDeck({
           );
         })}
       </ToggleGroup>
-      {selectedCard !== null && (
+      {votedCard !== null && (
         <p className="text-sm text-ink-muted">
           <span aria-hidden="true" className="text-signal-ink">
             +{" "}
           </span>
-          You voted {selectedCard}. Tap it again to take it back.
+          You voted {votedCard}. Tap it again to take it back.
         </p>
       )}
     </div>

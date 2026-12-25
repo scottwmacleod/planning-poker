@@ -18,12 +18,12 @@ export class BrowserSocket {
     this.lifespan = net.lifespan;
     net.sockets.push(this);
     this.arrive(() => {
+      this.arrive(() => {
+        if (this.readyState !== 0) return;
+        this.readyState = OPEN;
+        this.emit("open", {});
+      });
       net.connect(this.line);
-    });
-    this.arrive(() => {
-      if (this.readyState !== 0) return;
-      this.readyState = OPEN;
-      this.emit("open", {});
     });
   }
 
