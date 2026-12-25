@@ -110,15 +110,15 @@ function returnVisits(): Plugin {
           .filter((file) => /\.(?:js|css)$/u.test(file) || CORE_FONTS.some((f) => f.test(file)))
           .map((file) => `/${file}`);
         files.sort();
+        const build = { prefix, files, keepForMs: KEEP_FOR_MS };
         const version = createHash("sha256")
           .update(html.source)
-          .update(files.join(","))
-          .update(String(serveReturnVisits))
+          .update(workerSource(serveReturnVisits, { ...build, version: "" }))
           .update(JSON.stringify(vercel.headers))
           .digest("hex")
           .slice(0, 12);
         const source = RETURN_VISITS.on
-          ? workerSource(serveReturnVisits, { prefix, version, files, keepForMs: KEEP_FOR_MS })
+          ? workerSource(serveReturnVisits, { ...build, version })
           : workerSource(removeReturnVisits, { prefix });
         this.emitFile({ type: "asset", fileName: "sw.js", source });
       },

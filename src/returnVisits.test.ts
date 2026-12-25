@@ -53,11 +53,11 @@ async function show(tab: EventTarget) {
 describe("saving the site for the next visit", () => {
   beforeEach(() => {
     vi.useFakeTimers();
+    RETURN_VISITS.on = true;
   });
 
   afterEach(() => {
     vi.useRealTimers();
-    RETURN_VISITS.on = true;
     Reflect.deleteProperty(navigator, "serviceWorker");
   });
 

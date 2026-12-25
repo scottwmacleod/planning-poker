@@ -43,7 +43,7 @@ The `/_sm/` addresses in `vercel.json` need the same care.
 
 ## Turning it off
 
-Change `RETURN_VISITS` in `src/returnVisits.ts` to `{ on: false }` and deploy. `sw.js` then deletes the saved copies and unregisters itself, and the page does the same. Each browser is clear after its next visit, and that one visit may still open the saved copy. **Don't delete `sw.js` instead:** browsers keep the worker they have when its file goes missing. If that did happen, they'd ask the network first after 15 days.
+Change `RETURN_VISITS` in `src/returnVisits.ts` to `{ on: false }` and deploy. The checks pass either way. `sw.js` then deletes the saved copies and unregisters itself, and the page does the same. Each browser is clear after its next visit, and that one visit may still open the saved copy. **Don't delete `sw.js` instead:** browsers keep the worker they have when its file goes missing. If that did happen, they'd ask the network first after 15 days.
 
 ## Browsers
 

@@ -64,6 +64,7 @@ export function serveReturnVisits(scope: WorkerScope, build: Build): void {
   async function saveBuild() {
     const [page, ...files] = await Promise.all([fetchPage(), ...build.files.map(fileToSave)]);
     try {
+      await caches.delete(cacheName);
       const cache = await caches.open(cacheName);
       await Promise.all(
         files.map(async (response, i) => {
