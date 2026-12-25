@@ -166,6 +166,17 @@ describe("running the checks", () => {
     expect(stdout).not.toContain("a.ts:1:1");
   });
 
+  it("tidies files in a check but never while pushing", async () => {
+    expect.hasAssertions();
+    const pkg = await Bun.file(`${state.repo}/package.json`).text();
+    const tidies = '"scripts":{"format:all":"touch .git/tidied",';
+    await Bun.write(`${state.repo}/package.json`, pkg.replace('"scripts":{', tidies));
+    await expect(push()).resolves.toMatchObject({ code: 0 });
+    await expect(Bun.file(`${state.repo}/.git/tidied`).exists()).resolves.toBe(false);
+    await expect(check()).resolves.toBe(0);
+    await expect(Bun.file(`${state.repo}/.git/tidied`).exists()).resolves.toBe(true);
+  });
+
   it("refuses options it would otherwise drop", async () => {
     expect.hasAssertions();
     await expect(run(state.repo, ["bun", "run", "check", "--fix"])).resolves.toMatchObject({
