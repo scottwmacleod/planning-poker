@@ -7,9 +7,14 @@ const HOUR_MS = 60 * 60 * 1000;
 interface Page {
   host?: string;
   isEmbedded?: boolean;
+  readyState?: DocumentReadyState;
 }
 
-function openPage({ host = "planning-poker.scottmacleod.co", isEmbedded = false }: Page = {}) {
+function openPage({
+  host = "planning-poker.scottmacleod.co",
+  isEmbedded = false,
+  readyState = "complete",
+}: Page = {}) {
   const update = vi.fn<() => Promise<void>>().mockResolvedValue();
   const unregister = vi.fn<() => Promise<boolean>>().mockResolvedValue(true);
   const registration = { active: null as object | null, update, unregister };
@@ -24,6 +29,7 @@ function openPage({ host = "planning-poker.scottmacleod.co", isEmbedded = false 
       getRegistration: vi.fn<() => Promise<typeof registration>>().mockResolvedValue(registration),
     },
   });
+  vi.spyOn(document, "readyState", "get").mockReturnValue(readyState);
   const tab = new EventTarget();
   vi.spyOn(document, "addEventListener").mockImplementation(tab.addEventListener.bind(tab));
   return { register, registration, update, unregister, tab };
@@ -57,8 +63,11 @@ describe("saving the site for the next visit", () => {
 
   it("starts three seconds after the page has loaded", async () => {
     expect.hasAssertions();
-    const { register, update } = openPage();
+    const { register, update } = openPage({ readyState: "interactive" });
     startReturnVisits(true);
+    await settle();
+    expect(register).not.toHaveBeenCalled();
+    globalThis.dispatchEvent(new Event("load"));
     await settle(2999);
     expect(register).not.toHaveBeenCalled();
     await settle(1);
