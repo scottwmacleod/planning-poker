@@ -14,6 +14,8 @@ const cleanEnv = [
   "GIT_WORK_TREE",
   "-u",
   "GIT_INDEX_FILE",
+  "-u",
+  "SM_PUSHING",
 ];
 
 async function run(cwd: string, command: string[], stdin = "") {
@@ -58,7 +60,9 @@ describe("running the checks", () => {
     const scripts = {
       check: "bun vendor/base/tooling/run.mjs check",
       lint: "bun vendor/base/tooling/run.mjs lint",
-      "check:all": "printf x >> .git/ran && test ! -f broken && test ! -f .git/broken",
+      "lint:all": "bun lint --no-script",
+      "check:all":
+        "bun --version && printf x >> .git/ran && test ! -f broken && test ! -f .git/broken",
     };
     const packageManager = `bun@${Bun.version}`;
     await Bun.write(`${state.repo}/package.json`, JSON.stringify({ packageManager, scripts }));
@@ -145,8 +149,58 @@ describe("running the checks", () => {
     await usePinnedBun('echo "$@"');
     await expect(withPinnedBun("run", "lint", "--no-script", "--fix")).resolves.toStrictEqual({
       code: 0,
-      stdout: "lint --no-script --fix",
+      stdout: "pass  bun lint --no-script --fix",
     });
+  });
+
+  it("lists only lint findings on changed lines when older ones share the rule", async () => {
+    expect.assertions(3);
+    await Bun.write(`${state.repo}/a.ts`, "old\n");
+    await git("add", "--all");
+    await git("commit", "-q", "--no-verify", "-m", "second");
+    await Bun.write(`${state.repo}/a.ts`, "old\nnew\n");
+    await usePinnedBun(
+      'echo "a.ts:1:1: error x(y): old"; echo "a.ts:2:1: error x(y): new"; exit 1',
+    );
+    const { code, stdout } = await withPinnedBun("run", "lint");
+    expect(code).toBe(1);
+    expect(stdout).toContain("a.ts:2:1");
+    expect(stdout).not.toContain("a.ts:1:1");
+  });
+
+  it("tidies files in a check but never while pushing", async () => {
+    expect.assertions(4);
+    const pkg = await Bun.file(`${state.repo}/package.json`).text();
+    const tidies = '"scripts":{"format:all":"touch .git/tidied",';
+    await Bun.write(`${state.repo}/package.json`, pkg.replace('"scripts":{', tidies));
+    await expect(push()).resolves.toMatchObject({ code: 0 });
+    await expect(Bun.file(`${state.repo}/.git/tidied`).exists()).resolves.toBe(false);
+    await expect(check()).resolves.toBe(0);
+    await expect(Bun.file(`${state.repo}/.git/tidied`).exists()).resolves.toBe(true);
+  });
+
+  it("keeps lint allowances when a file can't be formatted", async () => {
+    expect.assertions(2);
+    await Bun.write(`${state.repo}/oxlint-suppressions.json`, "{}");
+    await run(state.repo, ["mkdir", "node_modules"]);
+    await usePinnedBun('echo "$@" >> .git/calls');
+    const pkg = await Bun.file(`${state.repo}/package.json`).text();
+    const broken = '"scripts":{"format:all":"false",';
+    await Bun.write(`${state.repo}/package.json`, pkg.replace('"scripts":{', broken));
+    await expect(withPinnedBun("run", "lint")).resolves.toMatchObject({ code: 0 });
+    await expect(Bun.file(`${state.repo}/.git/calls`).text()).resolves.not.toContain("prune");
+  });
+
+  it("keeps lint allowances until packages are installed", async () => {
+    expect.assertions(4);
+    await Bun.write(`${state.repo}/oxlint-suppressions.json`, "{}");
+    await usePinnedBun('echo "$@" >> .git/calls');
+    const calls = Bun.file(`${state.repo}/.git/calls`);
+    await expect(withPinnedBun("run", "lint")).resolves.toMatchObject({ code: 0 });
+    await expect(calls.text()).resolves.not.toContain("prune");
+    await run(state.repo, ["mkdir", "node_modules"]);
+    await expect(withPinnedBun("run", "lint")).resolves.toMatchObject({ code: 0 });
+    await expect(calls.text()).resolves.toContain("prune");
   });
 
   it("refuses options it would otherwise drop", async () => {

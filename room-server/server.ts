@@ -13,7 +13,6 @@ import {
   ROOM_FULL_CODE,
 } from "../lib/types";
 import type { ClientMessage, RoomState, ServerMessage } from "../lib/types";
-import { readObserving, withBothWords } from "./observerWords";
 import { hasJoined, putBack, readSaved, restoreRoom, saveFor } from "./savedRoom";
 import type { SavedConnection } from "./savedRoom";
 import { reportError } from "./telemetry";
@@ -30,8 +29,8 @@ function isAllowedOrigin(origin: string | null): boolean {
 }
 
 function setObserverMessage(msg: Record<string, unknown>): ClientMessage | null {
-  const isObserver = readObserving(msg);
-  return isObserver === undefined ? null : { type: "setObserver", isObserver };
+  const { isObserver } = msg;
+  return typeof isObserver === "boolean" ? { type: "setObserver", isObserver } : null;
 }
 
 const BARE_MESSAGE_TYPES = ["unvote", "reveal", "newRound", "restoreRound"] as const;
@@ -54,9 +53,8 @@ function parseClientMessage(raw: string): ClientMessage | null {
   if (isBareMessageType(msg.type)) return { type: msg.type, ...round };
   switch (msg.type) {
     case "join": {
-      const isObserver = readObserving(msg);
-      if (typeof msg.name !== "string" || isObserver === undefined) return null;
-      return { type: "join", name: msg.name, isObserver };
+      if (typeof msg.name !== "string" || typeof msg.isObserver !== "boolean") return null;
+      return { type: "join", name: msg.name, isObserver: msg.isObserver };
     }
     case "rename": {
       if (typeof msg.name !== "string") return null;
@@ -65,8 +63,7 @@ function parseClientMessage(raw: string): ClientMessage | null {
     case "vote": {
       return typeof msg.value === "string" ? { type: "vote", value: msg.value, ...round } : null;
     }
-    case "setObserver":
-    case "setSpectator": {
+    case "setObserver": {
       return setObserverMessage(msg);
     }
     case "changeDeck": {
@@ -236,7 +233,7 @@ export class PokerRoom extends Server {
     const isWaitingToTakeOver =
       !hasJoined(conn.state) && Object.hasOwn(this.state.participants, conn.id);
     if (isWaitingToTakeOver) return;
-    const msg: ServerMessage = { type: "state", ...withBothWords(viewFor(this.state, conn.id)) };
+    const msg: ServerMessage = { type: "state", ...viewFor(this.state, conn.id) };
     conn.send(JSON.stringify(msg));
   }
 }

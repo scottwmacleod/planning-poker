@@ -56,9 +56,6 @@
     "vitest/prefer-called-with": {
       "count": 1
     },
-    "vitest/prefer-describe-function-title": {
-      "count": 1
-    },
     "vitest/prefer-expect-assertions": {
       "count": 5
     },
@@ -122,9 +119,6 @@
     },
     "vitest/prefer-called-once": {
       "count": 1
-    },
-    "vitest/prefer-describe-function-title": {
-      "count": 4
     },
     "vitest/prefer-expect-assertions": {
       "count": 2
@@ -212,9 +206,6 @@
     "unicorn/prefer-global-this": {
       "count": 2
     },
-    "vitest/prefer-describe-function-title": {
-      "count": 1
-    },
     "vitest/prefer-import-in-mock": {
       "count": 1
     },
@@ -258,9 +249,6 @@
     "unicorn/no-array-for-each": {
       "count": 1
     },
-    "vitest/prefer-describe-function-title": {
-      "count": 1
-    },
     "vitest/prefer-expect-assertions": {
       "count": 9
     },
@@ -282,9 +270,6 @@
   "src/components/ParticipantList.test.tsx": {
     "require-unicode-regexp": {
       "count": 2
-    },
-    "vitest/prefer-describe-function-title": {
-      "count": 1
     },
     "vitest/prefer-lowercase-title": {
       "count": 1
@@ -334,9 +319,6 @@
     "typescript/no-unsafe-type-assertion": {
       "count": 2
     },
-    "vitest/prefer-describe-function-title": {
-      "count": 1
-    },
     "vitest/prefer-lowercase-title": {
       "count": 2
     },
@@ -365,12 +347,6 @@
     "react/jsx-boolean-value": {
       "count": 1
     },
-    "vitest/prefer-called-times": {
-      "count": 1
-    },
-    "vitest/prefer-describe-function-title": {
-      "count": 1
-    },
     "vitest/prefer-expect-assertions": {
       "count": 3
     },
@@ -393,9 +369,6 @@
     }
   },
   "src/components/ui/Checkbox.test.tsx": {
-    "vitest/prefer-describe-function-title": {
-      "count": 1
-    },
     "vitest/prefer-expect-assertions": {
       "count": 2
     },
@@ -415,9 +388,6 @@
     }
   },
   "src/components/ui/Field.test.tsx": {
-    "vitest/prefer-describe-function-title": {
-      "count": 1
-    },
     "vitest/prefer-expect-assertions": {
       "count": 1
     },
@@ -437,9 +407,6 @@
     }
   },
   "src/components/ui/Input.test.tsx": {
-    "vitest/prefer-describe-function-title": {
-      "count": 1
-    },
     "vitest/prefer-expect-assertions": {
       "count": 1
     },
@@ -519,12 +486,6 @@
     },
     "unicorn/prefer-global-this": {
       "count": 4
-    },
-    "vitest/prefer-called-times": {
-      "count": 1
-    },
-    "vitest/prefer-describe-function-title": {
-      "count": 1
     },
     "vitest/require-mock-type-parameters": {
       "count": 1
@@ -648,9 +609,6 @@
     "no-shadow": {
       "count": 2
     },
-    "require-await": {
-      "count": 5
-    },
     "require-unicode-regexp": {
       "count": 9
     },
@@ -692,9 +650,6 @@
     },
     "vitest/expect-expect": {
       "count": 3
-    },
-    "vitest/prefer-describe-function-title": {
-      "count": 1
     },
     "vitest/prefer-expect-assertions": {
       "count": 30
@@ -751,9 +706,6 @@
     }
   },
   "src/presence.test.ts": {
-    "vitest/prefer-describe-function-title": {
-      "count": 1
-    },
     "vitest/prefer-strict-equal": {
       "count": 4
     }
