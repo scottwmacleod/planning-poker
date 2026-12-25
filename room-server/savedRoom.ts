@@ -1,5 +1,6 @@
 import { isCard, isDeck } from "../lib/cards";
 import type { Deck, Participant, Phase, RoomState } from "../lib/types";
+import { readObserving } from "./observerWords";
 
 export interface SavedRoom {
   phase: Phase;
@@ -30,8 +31,9 @@ function isVote(deck: Deck, value: unknown): value is string | null {
 function readParticipant(deck: Deck, value: unknown): SavedRoom["participant"] | undefined {
   if (value === null) return null;
   if (!isObject(value)) return undefined;
-  const { name, isSpectator, vote } = value;
-  if (typeof name !== "string" || typeof isSpectator !== "boolean") return undefined;
+  const { name, vote } = value;
+  const isSpectator = readObserving(value);
+  if (typeof name !== "string" || isSpectator === undefined) return undefined;
   return isVote(deck, vote) ? { name, isSpectator, vote } : undefined;
 }
 

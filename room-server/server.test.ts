@@ -77,7 +77,10 @@ function sentTo(room: PokerRoom): number {
 }
 
 function stateOf(room: PokerRoom) {
-  return [JSON.stringify({ type: "state", ...room.state })];
+  const participants = Object.fromEntries(
+    Object.values(room.state.participants).map((p) => [p.id, { ...p, isObserver: p.isSpectator }]),
+  );
+  return [JSON.stringify({ type: "state", ...room.state, participants })];
 }
 
 describe("PokerRoom", () => {
@@ -485,6 +488,7 @@ describe("bad messages", () => {
       "setSpectator with a non-boolean",
       JSON.stringify({ type: "setSpectator", isSpectator: "yes" }),
     ],
+    ["setObserver with a non-boolean", JSON.stringify({ type: "setObserver", isObserver: "yes" })],
     ["changeDeck to an unknown deck", JSON.stringify({ type: "changeDeck", deck: "emoji" })],
     ["changeDeck without a deck", JSON.stringify({ type: "changeDeck" })],
   ])("ignores %s", (_label, raw) => {
@@ -532,6 +536,64 @@ describe("bad messages", () => {
       joinRaw(bob, { name: "B".repeat(100) });
       expect(room.state.participants.bob!.name).toBe("B".repeat(24));
     });
+  });
+});
+
+describe("spectator and observer, while both words are in use", () => {
+  let room: PokerRoom;
+  let alice: Connection;
+
+  beforeEach(() => {
+    room = newRoom();
+    alice = makeConn("alice");
+    join(room, alice, "Alice");
+  });
+
+  it.each([
+    ["isSpectator", { isSpectator: true }],
+    ["isObserver", { isObserver: true }],
+  ])("lets someone join as an observer with %s", (_label, word) => {
+    const bob = makeConn("bob");
+    connectedTo(room).push(bob);
+    send(room, bob, { type: "join", name: "Bob", ...word });
+    expect(room.state.participants.bob!.isSpectator).toBe(true);
+  });
+
+  it.each([
+    ["setSpectator", { type: "setSpectator", isSpectator: true }],
+    ["setObserver", { type: "setObserver", isObserver: true }],
+  ])("switches a player to an observer with %s", (_label, message) => {
+    send(room, alice, message);
+    expect(room.state.participants.alice!.isSpectator).toBe(true);
+  });
+
+  it("tells every app who is observing in both words", () => {
+    send(room, alice, { type: "setObserver", isObserver: true });
+    const latest = String(sent(alice).at(-1));
+    expect(latest).toContain('"isSpectator":true');
+    expect(latest).toContain('"isObserver":true');
+  });
+
+  it("wakes from a copy saved in either word", () => {
+    const woken = newRoom();
+    const copies = [{ isSpectator: true }, { isObserver: true }].map((word, position) => {
+      const conn = makeConn(`p${position}`);
+      conn.setState({
+        phase: "voting",
+        deck: "fibonacci",
+        canUndoRound: false,
+        lastVote: null,
+        position,
+        participant: { name: `P${position}`, vote: null, ...word },
+      });
+      return conn;
+    });
+    connectedTo(woken).push(...copies);
+    woken.onStart();
+    expect(Object.values(woken.state.participants).map((p) => p.isSpectator)).toStrictEqual([
+      true,
+      true,
+    ]);
   });
 });
 
