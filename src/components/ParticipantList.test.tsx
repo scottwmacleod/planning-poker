@@ -142,5 +142,10 @@ describe("ParticipantList", () => {
       render(<ParticipantList participants={{ a: player("a") }} phase="voting" myId="a" compact />);
       expect(screen.getByText("You")).toBeInTheDocument();
     });
+
+    it("keeps the hidden status words inside the strip, so they can't widen the page", () => {
+      render(<ParticipantList participants={{ a: player("a") }} phase="voting" myId="x" compact />);
+      expect(screen.getByRole("list")).toHaveClass("relative", "overflow-x-auto");
+    });
   });
 });

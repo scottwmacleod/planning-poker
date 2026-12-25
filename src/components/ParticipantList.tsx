@@ -34,7 +34,7 @@ export default function ParticipantList({
 
   if (compact) {
     return (
-      <ul className="flex items-center gap-space-2 overflow-x-auto py-space-2 px-space-1">
+      <ul className="relative flex items-center gap-space-2 overflow-x-auto py-space-2 px-space-1">
         {list.map((p) => {
           const status = statusOf(p, phase);
           return (
