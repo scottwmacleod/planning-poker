@@ -18,6 +18,7 @@ export class FlakyNetwork {
   public room: RoomServer;
   public delay = 25;
   public lifespan = Infinity;
+  public pageCreatedRoom = false;
   public readonly sockets: BrowserSocket[] = [];
   public readonly strayVotes: string[] = [];
   private round = 0;
@@ -71,7 +72,7 @@ export class FlakyNetwork {
   }
 
   public shown(round: number, people: string[], page: string): void {
-    if (this.roundOnScreen === null && !people.includes(page)) return;
+    if (this.pageCreatedRoom && this.roundOnScreen === null && !people.includes(page)) return;
     this.roundOnScreen = round;
     if (this.earlyVote !== null && people.length === 1) this.tapped(this.earlyVote);
     this.earlyVote = null;
