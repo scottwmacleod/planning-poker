@@ -46,6 +46,7 @@ const { FakeSocket, sockets } = vi.hoisted(() => {
     }
 
     send(raw: string) {
+      if (raw === "ping") return;
       this.sent.push(JSON.parse(raw));
     }
 
@@ -75,6 +76,10 @@ const { FakeSocket, sockets } = vi.hoisted(() => {
       this.listeners.message?.forEach((fn) => {
         fn({ data: JSON.stringify(data) });
       });
+    }
+
+    public pong() {
+      for (const fn of this.listeners.message ?? []) fn({ data: "pong" });
     }
   }
 
@@ -163,6 +168,21 @@ function card(name: string) {
 
 function tap(name: string) {
   fireEvent.click(card(name));
+}
+
+async function tapInSilence() {
+  vi.useFakeTimers();
+  await renderInRoom();
+  const quiet = socket();
+  act(() => {
+    quiet.pong();
+  });
+  tap("5");
+  act(() => {
+    vi.advanceTimersByTime(2500);
+  });
+  expect(sockets).toHaveLength(2);
+  return { quiet, spare: sockets[1]! };
 }
 
 async function renderAlone() {
@@ -726,6 +746,80 @@ describe("RoomPage", () => {
         expect(isPaused()).toBe(false);
         expect(live.reconnects).toBe(0);
         expect(socket()).toBe(live);
+      });
+
+      it("keeps saying it's reconnecting after wifi returns until the room answers", async () => {
+        expect.hasAssertions();
+        vi.useFakeTimers();
+        await renderInRoom();
+        const live = socket();
+        live.readyState = WebSocket.OPEN;
+        act(() => {
+          live.pong();
+          globalThis.dispatchEvent(new Event("offline"));
+          vi.advanceTimersByTime(1500);
+          globalThis.dispatchEvent(new Event("online"));
+        });
+        expect(screen.getByText("Reconnecting…")).toBeInTheDocument();
+        act(() => {
+          live.pong();
+        });
+        expect(screen.queryByText("Reconnecting…")).not.toBeInTheDocument();
+        expect(socket()).toBe(live);
+      });
+
+      describe("when a tap goes unanswered", () => {
+        it("tries a second connection, moves to it once it opens and lets the vote go", async () => {
+          expect.hasAssertions();
+          const { quiet, spare } = await tapInSilence();
+          expect(quiet.closed).toBe(false);
+          expect(card("5")).toHaveAttribute("aria-pressed", "true");
+          act(() => {
+            spare.open();
+          });
+          expect(expectReplaced(quiet).sent).toStrictEqual([
+            { type: "join", name: "Alice", isObserver: false },
+          ]);
+          expect(card("5")).toHaveAttribute("aria-pressed", "false");
+        });
+
+        it("says it's reconnecting if nothing answers for another second", async () => {
+          expect.hasAssertions();
+          await tapInSilence();
+          expect(screen.queryByText("Reconnecting…")).not.toBeInTheDocument();
+          act(() => {
+            vi.advanceTimersByTime(1000);
+          });
+          expect(screen.getByText("Reconnecting…")).toBeInTheDocument();
+        });
+
+        it("stays on the first connection if its answer was only slow", async () => {
+          expect.hasAssertions();
+          const { quiet, spare } = await tapInSilence();
+          act(() => {
+            quiet.pong();
+            vi.advanceTimersByTime(1500);
+          });
+          expect(spare.closed).toBe(true);
+          expect(socket()).toBe(quiet);
+          expect(screen.queryByText("Reconnecting…")).not.toBeInTheDocument();
+        });
+
+        it("moves to the second connection if the server closes the first", async () => {
+          expect.hasAssertions();
+          const { quiet, spare } = await tapInSilence();
+          act(() => {
+            quiet.serverClose(1000);
+          });
+          expect(expectReplaced(quiet)).toBe(spare);
+        });
+
+        it("closes both connections when you leave the room", async () => {
+          expect.hasAssertions();
+          const { quiet, spare } = await tapInSilence();
+          cleanup();
+          expect([quiet.closed, spare.closed]).toStrictEqual([true, true]);
+        });
       });
 
       it("reconnects straight away when the browser comes back online", async () => {
