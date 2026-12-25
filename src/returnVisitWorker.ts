@@ -20,7 +20,7 @@ interface PageNewsEvent extends WorkerEvent {
   source: OpenPage;
 }
 
-export type PageNews = "started" | "stopped";
+export type PageNews = "started" | { crashedAt: string; script: string };
 
 export interface WorkerScope {
   caches: CacheStorage;
@@ -146,10 +146,19 @@ export function serveReturnVisits(scope: WorkerScope, build: Build): void {
     }
   }
 
-  async function openFromNetwork(page: OpenPage) {
+  async function openFromNetwork(page: OpenPage, url: string) {
     const cache = await caches.open(cacheName);
     const wasSaved = await cache.delete("/");
-    if (wasSaved) await page.navigate(page.url);
+    if (wasSaved) await page.navigate(url);
+  }
+
+  async function openAfterCrash(page: OpenPage, url: string, script: string) {
+    if (build.files.includes(new URL(script).pathname)) {
+      await openFromNetwork(page, url);
+      return;
+    }
+    const saved = await findSaved("/", { cacheName });
+    if (saved !== null) await page.navigate(url);
   }
 
   async function makeSureItStarts(id: string) {
@@ -162,7 +171,7 @@ export function serveReturnVisits(scope: WorkerScope, build: Build): void {
     starting.delete(id);
     if (hasStarted) return;
     const page = await scope.clients.get(id);
-    if (page?.visibilityState === "visible") await openFromNetwork(page);
+    if (page?.visibilityState === "visible") await openFromNetwork(page, page.url);
   }
 
   async function answerPage(event: PageRequestEvent) {
@@ -197,8 +206,9 @@ export function serveReturnVisits(scope: WorkerScope, build: Build): void {
   });
 
   scope.addEventListener("message", (event) => {
-    if (event.data === "started") starting.get(event.source.id)?.(true);
-    if (event.data === "stopped") event.waitUntil(openFromNetwork(event.source));
+    const { data, source } = event;
+    if (data === "started") starting.get(source.id)?.(true);
+    else event.waitUntil(openAfterCrash(source, data.crashedAt, data.script));
   });
 
   scope.addEventListener("fetch", (event) => {

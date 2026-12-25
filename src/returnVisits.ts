@@ -8,8 +8,12 @@ const CHECK_EVERY_MS = 60 * 60 * 1000;
 
 const openVersion = { isOutdated: false };
 
-export function tellWorker(news: PageNews): void {
+function tellWorker(news: PageNews) {
   if ("serviceWorker" in navigator) navigator.serviceWorker.controller?.postMessage(news);
+}
+
+export function reportCrash(): void {
+  tellWorker({ crashedAt: globalThis.location.href, script: import.meta.url });
 }
 
 function noticeNewVersion() {
@@ -20,8 +24,9 @@ function noticeNewVersion() {
 }
 
 export function reloadIfOutdated(): boolean {
-  if (openVersion.isOutdated) globalThis.location.reload();
-  return openVersion.isOutdated;
+  const canReload = openVersion.isOutdated && navigator.onLine;
+  if (canReload) globalThis.location.reload();
+  return canReload;
 }
 
 async function saveLatestBuild() {

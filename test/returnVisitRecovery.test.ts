@@ -8,6 +8,11 @@ async function finishPromises(ticks = 40): Promise<void> {
   if (ticks > 1) await finishPromises(ticks - 1);
 }
 
+function crash(version: string, path: string) {
+  const site = "https://poker.test";
+  return { crashedAt: site + path, script: `${site}/assets/index-${version}.js` };
+}
+
 async function wait(ms: number) {
   vi.advanceTimersByTime(ms);
   await finishPromises();
@@ -45,16 +50,29 @@ describe("a saved page that doesn't work", () => {
     expect(tab).toMatchObject({ loads: 2, shown: pageOf("b") });
   });
 
-  it("is opened from the network, once, when it crashes later", async () => {
-    expect.assertions(2);
+  it("is opened from the network, once and where you were, when it crashes later", async () => {
+    expect.assertions(3);
     const browser = await visited("a");
-    const tab = await browser.visit("/room/abc12345");
+    const tab = await browser.visit("/");
     await browser.hear(tab, "started");
     browser.state.site = deployed("b");
-    await browser.hear(tab, "stopped");
+    const navigate = vi.spyOn(tab, "navigate");
+    await browser.hear(tab, crash("a", "/room/abc12345"));
     expect(tab).toMatchObject({ loads: 2, shown: pageOf("b") });
-    await browser.hear(tab, "stopped");
+    await browser.hear(tab, crash("b", "/room/abc12345"));
     expect(tab.loads).toBe(2);
+    expect(navigate.mock.calls).toStrictEqual([["https://poker.test/room/abc12345"]]);
+  });
+
+  it("moves to the new saved version, and keeps it, when it crashes after an update", async () => {
+    expect.assertions(2);
+    const browser = await visited("a");
+    const tab = await browser.visit("/");
+    await browser.hear(tab, "started");
+    await deploy(browser, "b");
+    await browser.hear(tab, crash("a", "/"));
+    expect(tab).toMatchObject({ loads: 2, shown: pageOf("b") });
+    expect(browser.savedFiles()).toContain("/");
   });
 
   it("is left alone once it has started, even when a new version is found", async () => {

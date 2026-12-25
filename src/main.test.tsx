@@ -1,16 +1,18 @@
 import { describe, expect, it, vi } from "vitest";
 
-const { broken, told, tellWorker } = vi.hoisted(() => {
-  const heard = Promise.withResolvers<string>();
+const { broken, told, reportCrash } = vi.hoisted(() => {
+  const heard = Promise.withResolvers<boolean>();
   return {
     broken: new Error("broken release"),
     told: heard.promise,
-    tellWorker: vi.fn<(news: string) => void>(heard.resolve),
+    reportCrash: vi.fn<() => void>(() => {
+      heard.resolve(true);
+    }),
   };
 });
 
 vi.mock(import("./analytics"), () => ({ startAnalytics: vi.fn<() => void>() }));
-vi.mock(import("./returnVisits"), () => ({ tellWorker }));
+vi.mock(import("./returnVisits"), () => ({ reportCrash }));
 vi.mock(import("./App"), () => ({
   default: () => {
     throw broken;
@@ -25,7 +27,7 @@ describe("a crash that empties the page", () => {
     vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", false);
     document.body.innerHTML = '<div id="root"></div>';
     await import("./main");
-    await expect(told).resolves.toBe("stopped");
+    await expect(told).resolves.toBe(true);
     expect(reported.mock.calls).toStrictEqual([[broken]]);
   });
 });

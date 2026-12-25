@@ -4,7 +4,7 @@ import { createRoot } from "react-dom/client";
 import { startAnalytics } from "./analytics";
 import App from "./App";
 import { roomIdFrom } from "./navigation";
-import { tellWorker } from "./returnVisits";
+import { reportCrash } from "./returnVisits";
 import { prefetchRoom } from "./roomChunk";
 
 import "./index.css";
@@ -19,7 +19,7 @@ const ready = roomIdFrom(window.location.pathname) ? prefetchRoom() : null;
 const app = createRoot(root, {
   onUncaughtError(error) {
     reportError(error);
-    tellWorker("stopped");
+    reportCrash();
   },
 });
 const render = () =>
