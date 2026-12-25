@@ -17,14 +17,22 @@ const { FakeSocket, sockets } = vi.hoisted(() => {
   const sockets: InstanceType<typeof FakeSocket>[] = [];
 
   class FakeSocket {
-    id = "me";
+    id: string;
     sent: ClientMessage[] = [];
+    public queued: string[] = [];
     closed = false;
     public readyState = 0;
     private listeners: Record<string, ((e: unknown) => void)[]> = {};
 
-    constructor(public options: { host: string; room: string; minReconnectionDelay?: number }) {
+    constructor(
+      public options: { host: string; room: string; id?: string; minReconnectionDelay?: number },
+    ) {
+      this.id = options.id ?? "me";
       sockets.push(this);
+    }
+
+    public drainQueuedMessages() {
+      return this.queued.splice(0);
     }
 
     addEventListener(type: string, fn: (e: unknown) => void) {
@@ -117,6 +125,23 @@ async function renderInRoom(roomState = state(), { invitePassed = true } = {}) {
     socket().open();
     socket().receive(roomState);
   });
+}
+
+function comeBackOnline() {
+  act(() => {
+    globalThis.dispatchEvent(new Event("offline"));
+    globalThis.dispatchEvent(new Event("online"));
+  });
+}
+
+function expectReplaced(first: InstanceType<typeof FakeSocket>) {
+  expect(first.closed).toBe(true);
+  expect(first.reconnects).toBe(0);
+  expect(sockets).toHaveLength(2);
+  const replacement = socket();
+  expect(replacement).not.toBe(first);
+  expect(replacement.options).toStrictEqual({ ...first.options, id: first.id });
+  return replacement;
 }
 
 async function dropConnection() {
@@ -636,17 +661,76 @@ describe("RoomPage", () => {
         expect(screen.queryByText("Reconnecting…")).not.toBeInTheDocument();
         expect(isPaused()).toBe(false);
         expect(live.reconnects).toBe(0);
+        expect(socket()).toBe(live);
       });
 
       it("reconnects straight away when the browser comes back online", async () => {
         expect.hasAssertions();
         await renderInRoom();
-        const before = socket().reconnects;
+        const first = socket();
+        comeBackOnline();
+        const replacement = expectReplaced(first);
         act(() => {
-          globalThis.dispatchEvent(new Event("offline"));
-          globalThis.dispatchEvent(new Event("online"));
+          replacement.open();
         });
-        expect(socket().reconnects).toBe(before + 1);
+        expect(replacement.sent).toStrictEqual([
+          { type: "join", name: "Alice", isSpectator: false },
+        ]);
+      });
+
+      it("sends messages still waiting on the old connection over the new one", async () => {
+        expect.hasAssertions();
+        await dropConnection();
+        const vote: ClientMessage = { type: "vote", value: "5" };
+        socket().queued.push(JSON.stringify(vote));
+        comeBackOnline();
+        expect(sentOf("vote")).toStrictEqual([vote]);
+      });
+
+      it("ignores a late close from the connection it replaced", async () => {
+        expect.hasAssertions();
+        await dropConnection();
+        const first = socket();
+        comeBackOnline();
+        const replacement = expectReplaced(first);
+        act(() => {
+          replacement.open();
+          replacement.receive(state());
+          first.serverClose(1006);
+          vi.advanceTimersByTime(1500);
+        });
+        expect(screen.queryByText("Reconnecting…")).not.toBeInTheDocument();
+        expect(isPaused()).toBe(false);
+      });
+
+      it("joins once when a name is entered before the new connection opens", async () => {
+        expect.hasAssertions();
+        const user = userEvent.setup();
+        render(<RoomPage id="abc123" />);
+        const first = socket();
+        act(() => {
+          first.open();
+        });
+        comeBackOnline();
+        const replacement = expectReplaced(first);
+        await user.type(screen.getByRole("textbox"), "Alice{Enter}");
+        expect(replacement.sent).toStrictEqual([]);
+        act(() => {
+          replacement.open();
+        });
+        expect(sentOf("join")).toHaveLength(1);
+      });
+
+      it("closes the new connection when you leave the room", async () => {
+        expect.hasAssertions();
+        await dropConnection();
+        const first = socket();
+        comeBackOnline();
+        const replacement = expectReplaced(first);
+        cleanup();
+        expect(replacement.closed).toBe(true);
+        comeBackOnline();
+        expect(sockets).toHaveLength(2);
       });
     });
   });
@@ -685,12 +769,12 @@ describe("RoomPage", () => {
       });
 
       fireEvent.click(screen.getByRole("button", { name: "Try again" }));
-      expect(first.reconnects).toBe(1);
+      const replacement = expectReplaced(first);
       expect(screen.getByRole("status")).toHaveTextContent("Connecting…");
 
       act(() => {
-        socket().open();
-        socket().receive(state());
+        replacement.open();
+        replacement.receive(state());
       });
       expect(screen.queryByRole("button", { name: "Try again" })).not.toBeInTheDocument();
       expect(screen.getByText("abc123")).toBeInTheDocument();
@@ -718,6 +802,21 @@ describe("RoomPage", () => {
       expect(screen.getByRole("status")).toHaveTextContent(
         "This room is full. Try again later, or start a new room.",
       );
+    });
+
+    it("stays out when the browser comes back online", () => {
+      expect.hasAssertions();
+      localStorage.setItem("poker-name", "Alice");
+      render(<RoomPage id="abc123" />);
+      const refused = socket();
+      act(() => {
+        refused.serverClose(4000);
+      });
+      comeBackOnline();
+      expect(sockets).toStrictEqual([refused]);
+      expect(refused.closed).toBe(true);
+      expect(refused.reconnects).toBe(0);
+      expect(screen.getByRole("status")).toHaveTextContent("This room is full.");
     });
 
     it("offers a way out of a full room", async () => {
