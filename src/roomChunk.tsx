@@ -1,5 +1,7 @@
 import { type ComponentProps, lazy } from "react";
 
+import { RoomNotLoaded } from "./components/RoomNotLoaded";
+
 type RoomPage = typeof import("./pages/Room").default;
 
 let loaded: RoomPage | null = null;
@@ -19,7 +21,16 @@ function loadRoom() {
   return loading;
 }
 
-const LazyRoom = lazy(loadRoom);
+async function loadRoomOrNotice(): Promise<{ default: RoomPage | typeof RoomNotLoaded }> {
+  try {
+    return await loadRoom();
+  } catch (error) {
+    reportError(error);
+    return { default: RoomNotLoaded };
+  }
+}
+
+const LazyRoom = lazy(loadRoomOrNotice);
 
 export function Room(props: ComponentProps<RoomPage>) {
   const Page = loaded ?? LazyRoom;

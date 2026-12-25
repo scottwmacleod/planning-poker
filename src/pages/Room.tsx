@@ -1,6 +1,7 @@
 import { type MouseEvent, type RefObject, useEffect, useRef, useState } from "react";
 
 import type { Participant } from "../../lib/types";
+import { CantReachRoom } from "../components/CantReachRoom";
 import ParticipantList from "../components/ParticipantList";
 import PresenceNotices from "../components/PresenceNotices";
 import { RoomStage } from "../components/RoomStage";
@@ -184,18 +185,7 @@ function waitingScreen({
       </main>
     );
   }
-  if (unreachable) {
-    return (
-      <main className="flex min-h-dvh flex-col items-center justify-center gap-space-4 bg-ground p-space-5 text-ink">
-        <output className="max-w-sm text-center text-ink-muted">
-          Can’t reach this room. Check your connection or VPN, then try again.
-        </output>
-        <Button variant="primary" size="md" onClick={retry}>
-          Try again
-        </Button>
-      </main>
-    );
-  }
+  if (unreachable) return <CantReachRoom onRetry={retry} />;
   return (
     <main className="flex min-h-dvh items-center justify-center bg-ground text-ink">
       <output className="text-ink-muted">Connecting…</output>
