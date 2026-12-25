@@ -97,6 +97,7 @@ export class RoomSocket {
       room: this.room,
       id,
       minReconnectionDelay: 300,
+      maxReconnectionDelay: 2000,
       connectionTimeout,
     });
 
