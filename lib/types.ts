@@ -10,7 +10,7 @@ export const DECK_LABELS: Record<Deck, string> = { fibonacci: "Fibonacci", tshir
 export type Participant = {
   id: string;
   name: string;
-  isSpectator: boolean;
+  isObserver: boolean;
   vote: string | null;
 };
 
@@ -28,11 +28,11 @@ export type RoomState = {
 };
 
 export type ClientMessage =
-  | { type: "join"; name: string; isSpectator: boolean }
+  | { type: "join"; name: string; isObserver: boolean }
   | { type: "vote"; value: string }
   | { type: "unvote" }
   | { type: "rename"; name: string }
-  | { type: "setSpectator"; isSpectator: boolean }
+  | { type: "setObserver"; isObserver: boolean }
   | { type: "reveal" }
   | { type: "newRound" }
   | { type: "restoreRound" }

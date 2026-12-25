@@ -5,7 +5,7 @@ import { presenceChanges } from "./presence";
 
 function people(...names: string[]): Record<string, Participant> {
   return Object.fromEntries(
-    names.map((name) => [name, { id: name, name, isSpectator: false, vote: null }]),
+    names.map((name) => [name, { id: name, name, isObserver: false, vote: null }]),
   );
 }
 
@@ -19,7 +19,7 @@ describe("presenceChanges", () => {
 
   it("ignores votes, renames and observer changes", () => {
     const next = people("me", "Bob");
-    next.Bob = { ...next.Bob!, name: "Robert", vote: "5", isSpectator: true };
+    next.Bob = { ...next.Bob!, name: "Robert", vote: "5", isObserver: true };
     expect(presenceChanges(people("me", "Bob"), next, "me")).toEqual([]);
   });
 

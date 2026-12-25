@@ -32,9 +32,9 @@ function readParticipant(deck: Deck, value: unknown): SavedRoom["participant"] |
   if (value === null) return null;
   if (!isObject(value)) return undefined;
   const { name, vote } = value;
-  const isSpectator = readObserving(value);
-  if (typeof name !== "string" || isSpectator === undefined) return undefined;
-  return isVote(deck, vote) ? { name, isSpectator, vote } : undefined;
+  const isObserver = readObserving(value);
+  if (typeof name !== "string" || isObserver === undefined) return undefined;
+  return isVote(deck, vote) ? { name, isObserver, vote } : undefined;
 }
 
 export function readSaved(value: unknown): SavedRoom | null {
@@ -61,7 +61,7 @@ export function saveFor(room: RoomState, id: string): SavedRoom {
     position: Object.keys(room.participants).indexOf(id),
     participant: participant && {
       name: participant.name,
-      isSpectator: participant.isSpectator,
+      isObserver: participant.isObserver,
       vote: participant.vote,
     },
   };

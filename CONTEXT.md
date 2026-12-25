@@ -16,7 +16,7 @@ The domain terms of planning-poker, as the code and UI use them. Where the two d
 
 **Player**: a participant who is not an observer. Only players vote, and only players count towards "x of y voted" and auto-reveal.
 
-**Observer**: a participant who watches without voting; the adjective is _observing_, which is what the UI says. A participant can switch between player and observer at any time; becoming an observer discards their vote. The code still says `isSpectator` until #64 renames it. _Avoid_: spectator (the old term), viewer.
+**Observer**: a participant who watches without voting; the adjective is _observing_, which is what the UI says. A participant can switch between player and observer at any time; becoming an observer discards their vote. _Avoid_: spectator (the old term), viewer.
 
 **Connection**: one open WebSocket from one browser tab. A participant is identified by their connection id, so a second tab is a second participant. A dropped connection removes the participant; a reconnect of the same socket rejoins under the same id with the latest name and observer setting.
 
@@ -54,5 +54,5 @@ The domain terms of planning-poker, as the code and UI use them. Where the two d
 
 ## Naming work still to do
 
-- **Spectator to observer** in code, protocol, tests and docs: #64. Decided.
+- **Spectator to observer** is done except in the room server, which still accepts and sends the old word for tabs opened before the switch (#64). Removing `room-server/observerWords.ts` finishes it.
 - **PartyKit names**: the `party/` folder is now `room-server/`, `dev:party` is `dev:room-server`, and `NEXT_PUBLIC_PARTYKIT_HOST` is `NEXT_PUBLIC_ROOM_SERVER_HOST` (#65). The old variable is still read as a fallback until it is removed from Vercel and the fallback is dropped. The `/parties/main/` URL path is set by the `partyserver` library and stays.

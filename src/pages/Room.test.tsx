@@ -84,7 +84,7 @@ const { FakeSocket, sockets } = vi.hoisted(() => {
 vi.mock("partysocket", () => ({ PartySocket: FakeSocket }));
 
 function me(overrides: Partial<Participant> = {}): Participant {
-  return { id: "me", name: "Alice", isSpectator: false, vote: null, ...overrides };
+  return { id: "me", name: "Alice", isObserver: false, vote: null, ...overrides };
 }
 
 function state(overrides: Partial<RoomState> = {}): RoomState & { type: "state" } {
@@ -108,7 +108,7 @@ function sentOf(type: ClientMessage["type"]) {
   return socket().sent.filter((m) => m.type === type);
 }
 
-const observerState = () => state({ participants: { me: me({ isSpectator: true }) } });
+const observerState = () => state({ participants: { me: me({ isObserver: true }) } });
 
 async function renameTo(user: ReturnType<typeof userEvent.setup>, keys: string) {
   await user.click(screen.getByRole("button", { name: /edit your name/i }));
@@ -226,10 +226,10 @@ describe("RoomPage", () => {
       await user.click(screen.getByRole("button", { name: "Enter room" }));
 
       expect(localStorage.getItem("poker-name")).toBe("Bob");
-      expect(localStorage.getItem("poker-spectator")).toBe("true");
+      expect(localStorage.getItem("poker-observer")).toBe("true");
 
       act(() => socket().open());
-      expect(socket().sent).toStrictEqual([{ type: "join", name: "Bob", isSpectator: true }]);
+      expect(socket().sent).toStrictEqual([{ type: "join", name: "Bob", isObserver: true }]);
     });
 
     it("does not let you join with a blank name", async () => {
@@ -270,7 +270,7 @@ describe("RoomPage", () => {
 
       await user.click(screen.getByRole("button", { name: "Enter room" }));
       expect(sockets).toHaveLength(1);
-      expect(socket().sent).toStrictEqual([{ type: "join", name: "Bob", isSpectator: false }]);
+      expect(socket().sent).toStrictEqual([{ type: "join", name: "Bob", isObserver: false }]);
     });
 
     it("doesn't say the room is unreachable while you are still typing your name", () => {
@@ -289,16 +289,37 @@ describe("RoomPage", () => {
       expect(screen.getByRole("status")).toHaveTextContent("Connecting…");
     });
 
-    it("connects straight away with a stored name and shows connecting… until the first state", async () => {
+    it("still knows an observer whose choice was stored under the old name", () => {
       localStorage.setItem("poker-name", "Alice");
       localStorage.setItem("poker-spectator", "true");
+      render(<RoomPage id="abc123" />);
+      act(() => {
+        socket().open();
+      });
+      expect(socket().sent).toStrictEqual([{ type: "join", name: "Alice", isObserver: true }]);
+    });
+
+    it("goes by the new setting when both are stored", () => {
+      localStorage.setItem("poker-name", "Alice");
+      localStorage.setItem("poker-spectator", "true");
+      localStorage.setItem("poker-observer", "false");
+      render(<RoomPage id="abc123" />);
+      act(() => {
+        socket().open();
+      });
+      expect(socket().sent).toStrictEqual([{ type: "join", name: "Alice", isObserver: false }]);
+    });
+
+    it("connects straight away with a stored name and shows connecting… until the first state", async () => {
+      localStorage.setItem("poker-name", "Alice");
+      localStorage.setItem("poker-observer", "true");
       render(<RoomPage id="abc123" />);
 
       expect(screen.queryByRole("heading", { name: /^Join room/u })).not.toBeInTheDocument();
       expect(screen.getByRole("status")).toHaveTextContent("Connecting…");
 
       act(() => socket().open());
-      expect(socket().sent).toStrictEqual([{ type: "join", name: "Alice", isSpectator: true }]);
+      expect(socket().sent).toStrictEqual([{ type: "join", name: "Alice", isObserver: true }]);
       expect(screen.getByRole("status")).toHaveTextContent("Connecting…");
 
       act(() => socket().receive(observerState()));
@@ -420,24 +441,24 @@ describe("RoomPage", () => {
   });
 
   describe("observer toggle", () => {
-    it("sends setSpectator and saves the choice", async () => {
+    it("sends setObserver and saves the choice", async () => {
       const user = userEvent.setup();
       await renderInRoom();
 
       await user.click(screen.getByRole("button", { name: "Observe" }));
 
-      expect(sentOf("setSpectator")).toStrictEqual([{ type: "setSpectator", isSpectator: true }]);
-      expect(localStorage.getItem("poker-spectator")).toBe("true");
+      expect(sentOf("setObserver")).toStrictEqual([{ type: "setObserver", isObserver: true }]);
+      expect(localStorage.getItem("poker-observer")).toBe("true");
     });
 
-    it("switching back to playing sends isSpectator false", async () => {
+    it("switching back to playing sends isObserver false", async () => {
       const user = userEvent.setup();
       await renderInRoom(observerState());
 
       await user.click(screen.getByRole("button", { name: "Vote" }));
 
-      expect(sentOf("setSpectator")).toStrictEqual([{ type: "setSpectator", isSpectator: false }]);
-      expect(localStorage.getItem("poker-spectator")).toBe("false");
+      expect(sentOf("setObserver")).toStrictEqual([{ type: "setObserver", isObserver: false }]);
+      expect(localStorage.getItem("poker-observer")).toBe("false");
     });
   });
 
@@ -466,16 +487,16 @@ describe("RoomPage", () => {
       await renameTo(user, "Carol{Enter}");
       await user.click(screen.getByRole("button", { name: "Observe" }));
       expect(socket().sent).toStrictEqual([
-        { type: "join", name: "Alice", isSpectator: false },
+        { type: "join", name: "Alice", isObserver: false },
         { type: "rename", name: "Carol" },
-        { type: "setSpectator", isSpectator: true },
+        { type: "setObserver", isObserver: true },
       ]);
     });
   });
 
   describe("inviting the team", () => {
     const ROOM_LINK = `${globalThis.location.origin}/room/abc123`;
-    const bob: Participant = { id: "bob", name: "Bob", isSpectator: false, vote: null };
+    const bob: Participant = { id: "bob", name: "Bob", isObserver: false, vote: null };
 
     it("asks you to invite your team instead of showing the cards while you're alone", async () => {
       expect.hasAssertions();
@@ -593,7 +614,7 @@ describe("RoomPage", () => {
 
       const joins = sentOf("join");
       expect(joins).toHaveLength(2);
-      expect(joins[1]).toStrictEqual({ type: "join", name: "Carol", isSpectator: true });
+      expect(joins[1]).toStrictEqual({ type: "join", name: "Carol", isObserver: true });
     });
 
     describe("when the connection drops", () => {
@@ -682,7 +703,7 @@ describe("RoomPage", () => {
           replacement.open();
         });
         expect(replacement.sent).toStrictEqual([
-          { type: "join", name: "Alice", isSpectator: false },
+          { type: "join", name: "Alice", isObserver: false },
         ]);
       });
 
@@ -1042,7 +1063,7 @@ describe("RoomPage", () => {
             me: me({ vote: "5" }),
             bob: me({ id: "bob", name: "Bob" }),
             cat: me({ id: "cat", name: "Cat" }),
-            obs: me({ id: "obs", name: "Olly", isSpectator: true }),
+            obs: me({ id: "obs", name: "Olly", isObserver: true }),
           },
         }),
       );
@@ -1302,7 +1323,7 @@ describe("RoomPage", () => {
   });
 
   describe("join and leave notices", () => {
-    const bob: Participant = { id: "bob", name: "Bob", isSpectator: false, vote: null };
+    const bob: Participant = { id: "bob", name: "Bob", isObserver: false, vote: null };
     const notices = () => screen.getByRole("log", { name: "Who joined or left" });
 
     afterEach(() => vi.useRealTimers());

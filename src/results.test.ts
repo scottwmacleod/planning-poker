@@ -4,11 +4,11 @@ import type { Deck, Participant } from "../lib/types";
 import { summariseRound } from "./results";
 
 function player(id: string, vote: string | null): Participant {
-  return { id, name: id, isSpectator: false, vote };
+  return { id, name: id, isObserver: false, vote };
 }
 
 function observer(id: string): Participant {
-  return { id, name: id, isSpectator: true, vote: null };
+  return { id, name: id, isObserver: true, vote: null };
 }
 
 function summarise(people: Participant[], deck: Deck = "fibonacci") {

@@ -16,7 +16,7 @@ const UNVOTE: ClientMessage = { type: "unvote" };
 function roomWith(...ids: string[]): RoomState {
   let room = createRoom();
   for (const id of ids) {
-    room = applyMessage(room, id, { type: "join", name: id, isSpectator: false });
+    room = applyMessage(room, id, { type: "join", name: id, isObserver: false });
   }
   return room;
 }
@@ -151,7 +151,7 @@ describe("your own vote before the server answers", () => {
 
   it("drops the card once you are observing", () => {
     const line = new Line(roomWith(ME, "bob"));
-    line.tap({ type: "setSpectator", isSpectator: true });
+    line.tap({ type: "setObserver", isObserver: true });
     line.tap(vote("5"));
     line.settle();
     expect(line.card).toBeNull();
