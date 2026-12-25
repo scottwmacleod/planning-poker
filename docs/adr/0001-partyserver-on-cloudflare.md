@@ -27,4 +27,10 @@ Scott approved the changes this needs under CLAUDE.md: adding `partyserver` and 
 ## Consequences
 
 - The project needs a Cloudflare account and `CLOUDFLARE_API_TOKEN` / `CLOUDFLARE_ACCOUNT_ID` secrets in GitHub.
-- Room state stays in memory, with no persistence, as before. If usage outgrows the free plan's duration allowance, the next step is WebSocket hibernation (which needs room state saved to storage) or the Workers Paid plan.
+- Room state stays in memory, with no persistence, as before. If usage outgrows the free plan's duration allowance, the next step is WebSocket hibernation or the Workers Paid plan.
+
+## Update, 24 December 2026: rooms hibernate
+
+Rooms now use WebSocket hibernation. Without it, one open tab bills a room for as long as it stays open: 24 hours is about 11,059 GB-s of the free plan's 13,000 GB-s a day, and past that rooms fail until 00:00 UTC. A quiet room now leaves memory after about 10 seconds while everyone stays connected, and Cloudflare doesn't bill the time it sleeps.
+
+State is saved on the connections themselves, not in storage as this ADR first expected. That needs no clean-up, and the state still disappears when everyone leaves. [ADR-0007](0007-room-connections.md) says how it works.

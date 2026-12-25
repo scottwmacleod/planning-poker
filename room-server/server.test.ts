@@ -26,7 +26,17 @@ import {
 import worker, { PokerRoom } from "./server";
 
 function makeConn(id: string): Connection {
-  return { id, send: vi.fn(), close: vi.fn() } as unknown as Connection;
+  const conn = {
+    id,
+    state: null as unknown,
+    send: vi.fn(),
+    close: vi.fn(),
+    setState(next: unknown) {
+      conn.state = structuredClone(next);
+      return conn.state;
+    },
+  };
+  return conn as unknown as Connection;
 }
 
 function send(room: PokerRoom, conn: Connection, msg: object) {
@@ -197,6 +207,209 @@ describe("PokerRoom", () => {
       expect(closes(conn)).toStrictEqual([[4000, "Room is full"]]);
       expect(conn.send).not.toHaveBeenCalled();
     });
+  });
+});
+
+function votesIn(room: PokerRoom) {
+  return Object.values(room.state.participants).map((p) => [p.name, p.vote]);
+}
+
+describe("waking after a sleep", () => {
+  let room: PokerRoom;
+  let alice: Connection;
+  let bob: Connection;
+
+  function enter(conn: Connection, name?: string) {
+    connectedTo(room).push(conn);
+    room.onConnect(conn);
+    if (name !== undefined) join(room, conn, name);
+  }
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    room = newRoom();
+    alice = makeConn("alice");
+    bob = makeConn("bob");
+    enter(alice, "Alice");
+    enter(bob, "Bob");
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  function sleepAndWake(open: Connection[] = connectedTo(room)): PokerRoom {
+    vi.clearAllTimers();
+    const woken = newRoom();
+    connectedTo(woken).push(...open);
+    woken.onStart();
+    return woken;
+  }
+
+  it("opts in to hibernation", () => {
+    expect(PokerRoom.options.hibernate).toBe(true);
+  });
+
+  it("comes back exactly as it was, whatever order the connections are listed in", () => {
+    const zed = makeConn("0");
+    enter(zed, "Zed");
+    const carol = makeConn("carol");
+    enter(carol, "Carol");
+    send(room, alice, { type: "changeDeck", deck: "tshirt" });
+    send(room, alice, { type: "vote", value: "XL" });
+    const woken = sleepAndWake([carol, bob, zed, alice]);
+    expect(JSON.stringify(woken.state)).toBe(JSON.stringify(room.state));
+  });
+
+  it("starts empty when nobody is connected", () => {
+    expect(sleepAndWake([]).state).toStrictEqual(newRoom().state);
+  });
+
+  it("keeps votes hidden from other people", () => {
+    send(room, alice, { type: "vote", value: "5" });
+    const woken = sleepAndWake();
+    send(woken, bob, { type: "rename", name: "Rob" });
+    expect(String(sent(bob).at(-1))).toContain('"vote":"hidden"');
+    expect(String(sent(bob).at(-1))).not.toContain('"vote":"5"');
+    expect(String(sent(alice).at(-1))).toContain('"vote":"5"');
+  });
+
+  it("can still undo a new round", () => {
+    send(room, alice, { type: "vote", value: "5" });
+    send(room, bob, { type: "reveal" });
+    send(room, bob, { type: "newRound" });
+    const woken = sleepAndWake();
+    expect(woken.state.lastRound).toStrictEqual({ alice: "5" });
+    send(woken, bob, { type: "restoreRound" });
+    expect(woken.state.phase).toBe("revealed");
+    expect(votesIn(woken)).toStrictEqual([
+      ["Alice", "5"],
+      ["Bob", null],
+    ]);
+  });
+
+  it("removes the person whose leaving woke it, and reveals if they were the last to vote", () => {
+    send(room, alice, { type: "vote", value: "5" });
+    const woken = sleepAndWake([alice]);
+    woken.onClose(bob);
+    expect(woken.state.phase).toBe("countdown");
+    expect(sent(alice).at(-1)).toStrictEqual(stateOf(woken));
+    vi.advanceTimersByTime(AUTO_REVEAL_DELAY_MS);
+    expect(woken.state.phase).toBe("revealed");
+    expect(votesIn(woken)).toStrictEqual([["Alice", "5"]]);
+  });
+
+  it("gives a leaver their last vote back if they return before an undo", () => {
+    send(room, bob, { type: "vote", value: "3" });
+    send(room, alice, { type: "reveal" });
+    send(room, alice, { type: "newRound" });
+    const woken = sleepAndWake([alice]);
+    woken.onClose(bob);
+    join(woken, makeConn("bob"), "Bob");
+    send(woken, alice, { type: "restoreRound" });
+    expect(votesIn(woken)).toStrictEqual([
+      ["Alice", null],
+      ["Bob", "3"],
+    ]);
+  });
+
+  it("keeps the deck when the only person refreshes", () => {
+    send(room, alice, { type: "changeDeck", deck: "tshirt" });
+    const woken = sleepAndWake([]);
+    woken.onClose(alice);
+    expect(woken.state).toStrictEqual({
+      participants: {},
+      phase: "voting",
+      deck: "tshirt",
+      lastRound: null,
+    });
+  });
+
+  it("learns the room from someone who hasn't joined yet", () => {
+    send(room, alice, { type: "changeDeck", deck: "tshirt" });
+    const carol = makeConn("carol");
+    enter(carol);
+    const woken = sleepAndWake([carol]);
+    expect(woken.state.deck).toBe("tshirt");
+    expect(votesIn(woken)).toStrictEqual([]);
+  });
+
+  it("restarts the countdown", () => {
+    send(room, alice, { type: "vote", value: "5" });
+    send(room, bob, { type: "vote", value: "8" });
+    const woken = sleepAndWake();
+    expect(woken.state.phase).toBe("countdown");
+    vi.advanceTimersByTime(AUTO_REVEAL_DELAY_MS);
+    expect(woken.state.phase).toBe("revealed");
+    expect(sent(alice).at(-1)).toStrictEqual(stateOf(woken));
+  });
+
+  it("keeps a full room, without the person it turned away", () => {
+    for (let i = 2; i < MAX_CONNECTIONS_PER_ROOM; i++) enter(makeConn(`p${i}`), `P${i}`);
+    const extra = makeConn("extra");
+    connectedTo(room).push(extra);
+    room.onConnect(extra);
+    expect(closes(extra)).toStrictEqual([[4000, "Room is full"]]);
+    const woken = sleepAndWake();
+    expect(JSON.stringify(woken.state)).toBe(JSON.stringify(room.state));
+    expect(Object.keys(woken.state.participants)).toHaveLength(MAX_CONNECTIONS_PER_ROOM);
+  });
+
+  it("keeps someone whose old connection closes after they reconnect", () => {
+    const again = makeConn("bob");
+    enter(again, "Bob");
+    connectedTo(room).splice(1, 1);
+    room.onClose(bob);
+    expect(votesIn(room)).toStrictEqual([
+      ["Alice", null],
+      ["Bob", null],
+    ]);
+  });
+
+  const saved = {
+    phase: "voting",
+    deck: "fibonacci",
+    canUndoRound: false,
+    lastVote: null,
+    position: 0,
+    participant: { name: "Alice", isSpectator: false, vote: null },
+  };
+
+  it.each([
+    ["nothing", null],
+    ["a string", "voting"],
+    ["an old shape", { seat: 1 }],
+    ["an unknown phase", { ...saved, phase: "paused" }],
+    ["an unknown deck", { ...saved, deck: "emoji" }],
+    ["a missing position", { ...saved, position: undefined }],
+    ["a non-boolean undo flag", { ...saved, canUndoRound: 1 }],
+    ["a last vote outside the deck", { ...saved, lastVote: "XL" }],
+    ["a participant that isn't an object", { ...saved, participant: "Alice" }],
+    ["a participant without a name", { ...saved, participant: { isSpectator: false, vote: null } }],
+    ["a vote outside the deck", { ...saved, participant: { ...saved.participant, vote: "XL" } }],
+  ])("reconnects a connection that saved %s, and keeps everyone else", (_label, state) => {
+    alice.setState(state);
+    const woken = sleepAndWake();
+    expect(closes(alice)).toStrictEqual([[1011, "Room state lost"]]);
+    expect(closes(bob)).toHaveLength(0);
+    expect(votesIn(woken)).toStrictEqual([["Bob", null]]);
+    expect(() => {
+      woken.onClose(alice);
+    }).not.toThrow();
+    expect(votesIn(woken)).toStrictEqual([["Bob", null]]);
+  });
+
+  it("disconnects someone whose state can't be saved, and carries on for the rest", () => {
+    reportError.mockReset();
+    const tooBig = new Error("attachment too large");
+    vi.spyOn(alice, "setState").mockImplementationOnce(() => {
+      throw tooBig;
+    });
+    send(room, bob, { type: "vote", value: "5" });
+    expect(reportError).toHaveBeenCalledWith(tooBig, "PokerRoom.save", expect.any(Function));
+    expect(closes(alice)).toStrictEqual([[1011, "Server error"]]);
+    expect(sent(bob).at(-1)).toStrictEqual(stateOf(room));
+    expect(votesIn(sleepAndWake([bob]))).toStrictEqual([["Bob", "5"]]);
   });
 });
 
