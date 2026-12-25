@@ -14,7 +14,7 @@ import {
 } from "../lib/types";
 import type { ClientMessage, RoomState, ServerMessage } from "../lib/types";
 import { readObserving, withBothWords } from "./observerWords";
-import { putBack, readSaved, restoreRoom, saveFor } from "./savedRoom";
+import { hasJoined, putBack, readSaved, restoreRoom, saveFor } from "./savedRoom";
 import type { SavedConnection } from "./savedRoom";
 import { reportError } from "./telemetry";
 
@@ -118,7 +118,7 @@ export class PokerRoom extends Server {
         conn.close(ROOM_FULL_CODE, "Room is full");
         return;
       }
-      conn.setState(saveFor(this.state, conn.id));
+      conn.setState({ ...saveFor(this.state, conn.id), joined: false });
       conn.send(this.stateMessage(conn.id));
     });
     if (!ok) conn.close(SERVER_ERROR, "Server error");
@@ -155,7 +155,9 @@ export class PokerRoom extends Server {
       if (!this.withinRate(sender)) return;
       if (message.length > MAX_MESSAGE_LENGTH) return;
       const data = parseClientMessage(message);
-      if (data) this.update(applyMessage(this.state, sender.id, data));
+      if (!data) return;
+      if (data.type === "join") this.saveTo(sender, true);
+      if (hasJoined(sender.state)) this.update(applyMessage(this.state, sender.id, data));
     });
   }
 
@@ -196,12 +198,14 @@ export class PokerRoom extends Server {
   }
 
   private save() {
-    for (const conn of this.getConnections()) {
-      const ok = this.report("save", () => {
-        conn.setState(saveFor(this.state, conn.id));
-      });
-      if (!ok) conn.close(SERVER_ERROR, "Server error");
-    }
+    for (const conn of this.getConnections()) this.saveTo(conn, hasJoined(conn.state));
+  }
+
+  private saveTo(conn: Connection, joined: boolean): void {
+    const ok = this.report("save", () => {
+      conn.setState({ ...saveFor(this.state, conn.id), joined });
+    });
+    if (!ok) conn.close(SERVER_ERROR, "Server error");
   }
 
   private startCountdown() {

@@ -6,6 +6,7 @@ import type { ConnectionCheck } from "./connectionCheck";
 const ping = vi.fn<() => void>();
 const onAnswer = vi.fn<() => void>();
 const onSilent = vi.fn<() => void>();
+const onShown = vi.fn<() => void>();
 let check: ConnectionCheck;
 let visibility: DocumentVisibilityState;
 
@@ -19,7 +20,7 @@ describe("checking the connection", () => {
     vi.useFakeTimers();
     visibility = "visible";
     vi.spyOn(document, "visibilityState", "get").mockImplementation(() => visibility);
-    check = startConnectionCheck({ ping, onAnswer, onSilent });
+    check = startConnectionCheck({ ping, onAnswer, onSilent, onShown });
     check.opened();
   });
 

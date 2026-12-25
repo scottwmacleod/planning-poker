@@ -19,7 +19,6 @@ const { FakeSocket, sockets } = vi.hoisted(() => {
   class FakeSocket {
     id: string;
     sent: ClientMessage[] = [];
-    public queued: string[] = [];
     closed = false;
     public readyState = 0;
     private listeners: Record<string, ((e: unknown) => void)[]> = {};
@@ -29,10 +28,6 @@ const { FakeSocket, sockets } = vi.hoisted(() => {
     ) {
       this.id = options.id ?? "me";
       sockets.push(this);
-    }
-
-    public drainQueuedMessages() {
-      return this.queued.splice(0);
     }
 
     addEventListener(type: string, fn: (e: unknown) => void) {
@@ -805,6 +800,25 @@ describe("RoomPage", () => {
           expect(screen.queryByText("Reconnecting…")).not.toBeInTheDocument();
         });
 
+        it.each([
+          ["wifi returns", () => globalThis.dispatchEvent(new Event("online"))],
+          ["the tab is shown", () => document.dispatchEvent(new Event("visibilitychange"))],
+        ])("starts the second connection afresh when %s", async (_, comeBack) => {
+          expect.hasAssertions();
+          const { quiet, spare } = await tapInSilence();
+          quiet.readyState = WebSocket.OPEN;
+          act(() => {
+            comeBack();
+          });
+          expect(spare.closed).toBe(true);
+          expect(quiet.closed).toBe(false);
+          expect(sockets).toHaveLength(3);
+          act(() => {
+            sockets[2]!.open();
+          });
+          expect(socket()).toBe(sockets[2]);
+        });
+
         it("moves to the second connection if the server closes the first", async () => {
           expect.hasAssertions();
           const { quiet, spare } = await tapInSilence();
@@ -834,15 +848,6 @@ describe("RoomPage", () => {
         expect(replacement.sent).toStrictEqual([
           { type: "join", name: "Alice", isObserver: false },
         ]);
-      });
-
-      it("sends messages still waiting on the old connection over the new one", async () => {
-        expect.hasAssertions();
-        await dropConnection();
-        const vote: ClientMessage = { type: "vote", value: "5" };
-        socket().queued.push(JSON.stringify(vote));
-        comeBackOnline();
-        expect(sentOf("vote")).toStrictEqual([vote]);
       });
 
       it("ignores a late close from the connection it replaced", async () => {

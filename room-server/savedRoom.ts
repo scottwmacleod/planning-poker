@@ -21,6 +21,10 @@ function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
 }
 
+export function hasJoined(value: unknown): boolean {
+  return !isObject(value) || value.joined !== false;
+}
+
 function isPhase(value: unknown): value is Phase {
   return value === "voting" || value === "countdown" || value === "revealed";
 }
