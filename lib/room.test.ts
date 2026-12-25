@@ -27,6 +27,11 @@ describe("join", () => {
     });
   });
 
+  it("trims the name and caps it at 24 characters", () => {
+    const room = play(["a", join(`  ${"A".repeat(100)}  `)]);
+    expect(room.participants.a?.name).toBe("A".repeat(24));
+  });
+
   it("keeps the deck when someone joins an emptied room", () => {
     const emptied = leave(
       play(["a", join("Alice")], ["a", { type: "changeDeck", deck: "tshirt" }]),
