@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { RETURN_VISITS, startReturnVisits } from "./returnVisits";
+import { RETURN_VISITS, reloadIfOutdated, startReturnVisits, tellWorker } from "./returnVisits";
 
 const HOUR_MS = 60 * 60 * 1000;
 
@@ -17,22 +17,25 @@ function openPage({
 }: Page = {}) {
   const update = vi.fn<() => Promise<void>>().mockResolvedValue();
   const unregister = vi.fn<() => Promise<boolean>>().mockResolvedValue(true);
+  const postMessage = vi.fn<(news: string) => void>();
+  const reload = vi.fn<() => void>();
   const registration = { active: null as object | null, update, unregister };
   const register = vi.fn<(url: string) => Promise<typeof registration>>();
   register.mockResolvedValue(registration);
-  vi.stubGlobal("location", { hostname: host });
+  vi.stubGlobal("location", { hostname: host, reload });
   vi.stubGlobal("top", isEmbedded ? {} : globalThis.self);
+  const worker = Object.assign(new EventTarget(), { controller: { postMessage } });
   Object.defineProperty(navigator, "serviceWorker", {
     configurable: true,
-    value: {
+    value: Object.assign(worker, {
       register,
       getRegistration: vi.fn<() => Promise<typeof registration>>().mockResolvedValue(registration),
-    },
+    }),
   });
   vi.spyOn(document, "readyState", "get").mockReturnValue(readyState);
   const tab = new EventTarget();
   vi.spyOn(document, "addEventListener").mockImplementation(tab.addEventListener.bind(tab));
-  return { register, registration, update, unregister, tab };
+  return { register, registration, update, unregister, tab, worker, postMessage, reload };
 }
 
 async function finishPromises(ticks = 12): Promise<void> {
@@ -127,5 +130,26 @@ describe("saving the site for the next visit", () => {
     Reflect.deleteProperty(navigator, "serviceWorker");
     startReturnVisits(true);
     await expect(settle()).resolves.toBeUndefined();
+  });
+
+  it.each([{ page: {} }, { page: { isEmbedded: true } }])(
+    "tells the worker as soon as the page runs, given $page",
+    ({ page }) => {
+      const { postMessage } = openPage(page);
+      startReturnVisits(true);
+      expect(postMessage.mock.calls).toStrictEqual([["started"]]);
+      tellWorker("stopped");
+      expect(postMessage.mock.calls).toStrictEqual([["started"], ["stopped"]]);
+    },
+  );
+
+  it("reloads on request only once a newer version has taken over", () => {
+    const { worker, reload } = openPage();
+    startReturnVisits(true);
+    expect(reloadIfOutdated()).toBe(false);
+    expect(reload).not.toHaveBeenCalled();
+    worker.dispatchEvent(new Event("controllerchange"));
+    expect(reloadIfOutdated()).toBe(true);
+    expect(reload.mock.calls).toStrictEqual([[]]);
   });
 });

@@ -7,20 +7,36 @@ Measured in Chromium on a new connection with the worker asleep, first paint on 
 ## What it answers
 
 - **Only the home page, room pages and `/assets/`.** Analytics, `/_vercel/`, sockets, other sites, anything but a `GET` and requests for part of a file go to the network as before.
-- **Reloading always asks the network.** If the page looks wrong or old, a reload fixes it, as it always has. "Try again" on "Can't reach this room" reloads too. It reads `request.cache`, because Safari and Firefox don't have `isReloadNavigation`. We've only seen that work in Chromium. A browser that doesn't say it's reloading gets the saved copy, and a second reload gets the new one.
+- **Reloading always asks the network.** If the page looks wrong or old, a reload fixes it, as it always has. It reads `request.cache`, because Safari and Firefox don't have `isReloadNavigation`. We've only seen that work in Chromium. A browser that doesn't say it's reloading gets the saved copy, and a second reload gets the new one.
 - **One copy of the page serves every room**, saved as `/`, so no room id reaches the cache (ADR-0005). The page's headers are saved with it, so the security policy and the rule about who may embed it still apply.
 - **If the saved copy can't be read**, the request goes to the network.
 
 ## How a version is saved
 
 - **All of it or none of it.** The worker fetches the page and every script, stylesheet and core font before it saves any of them. It gives up if one is missing, if a script comes back as a page (Vercel answers a missing file with `index.html`), or if the page names a file from another build. A file the browser remembers wrongly is fetched again past its cache.
+- **The old page goes once every file of the new version has arrived**, before any of them is saved. So if storage is full, visits ask the network, as they did before the worker. Until later on 25 December, a failed save kept the old page, and in our test with full storage every visit got the old version. That could have gone on for 15 days.
+- **If a new file won't load, the old version stays**, and the next visit tries again. The network's page needs that same file, so it wouldn't open either.
 - **Tabs don't mix versions.** File names carry a hash of their contents, and the version before stays saved for tabs that are still open.
 - **The version is a hash of the page, the file names, the worker, how long a copy is kept and the headers in `vercel.json`.** A deploy that changes none of those downloads nothing.
 - **It starts three seconds after the page has loaded**, with a timer, because Safari has no `requestIdleCallback`. It runs only on the live site, and not inside another page such as the portfolio, so local dev, `bun run preview` and Lighthouse never see it.
 
+## If the saved copy doesn't work
+
+Nobody should have to know that a reload fixes it. The worker deletes the saved page and opens the address again from the network when:
+
+- **the page hasn't said it started within 10 seconds.** The app says so as soon as it runs, which took under 0.3 seconds with the processor slowed 6 times and 2.3 seconds at worst with it slowed 20 times. This is in the worker so that it also works when none of our scripts can run, such as after a mistake in the security policy.
+- **the browser finds a new version before the page has started.** Then it doesn't wait the 10 seconds, so a fix arrives by itself.
+- **the page crashes and goes blank**, at any time. React removes everything on screen when that happens, so there's nothing left to interrupt.
+
+It can't loop, because it only acts if there was a saved page to delete, and that page isn't saved again until the next version. A tab in the background is left alone if it hasn't started, because the browser may be holding it back.
+
+**"Try again" on "Can't reach this room" reloads if a newer version has arrived** since the page opened. Otherwise it reconnects in place. So an app that's too old for the room server gets out by itself.
+
+This starts with the first version that has it. An older worker can't do it.
+
 ## How a deploy reaches people
 
-A new version takes over in the background, with no prompt and no forced reload. The page in front of you never changes.
+A new version takes over in the background, with no prompt and no forced reload. A page that works never changes in front of you.
 
 | Who                                                  | What they see after a deploy                                                            |
 | ---------------------------------------------------- | --------------------------------------------------------------------------------------- |
@@ -55,6 +71,7 @@ Our tests run the built worker against a stand-in browser, and the change was ch
 
 ## Not done
 
-- **Waiting briefly for the network before using the saved copy** would show a new version sooner, but on a slow link it gives up the gain.
-- **Reloading the home page when a new version arrives** would make it flash under someone about to press "Create room".
+- **Waiting briefly for the network before using the saved copy.** We built a 100 ms wait. It caught a new version only at round trips of 10 and 20 ms, not at 40 or 100, and every visit then painted in about 200 ms instead of 80.
+- **Reloading the home page when a new version arrives** would make it flash under someone about to press "Create room". Reloading rooms isn't possible either: it would drop your card and show teammates that you left.
+- **Loading the new version when someone presses "Create room"** would make them wait for the server (about 1.3 seconds at a 400 ms round trip), when a new room now shows at once.
 - **rollin's "Reload to update" button** (its ADR-0019) suits an app people keep open. Here it would appear in the middle of a round.

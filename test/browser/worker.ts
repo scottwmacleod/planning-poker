@@ -1,7 +1,18 @@
+import type { PageNews } from "../../src/returnVisitWorker";
+
 const ORIGIN = "https://poker.test";
 
 type Listener = (event: object) => void;
 export type Site = (path: string, cache?: RequestCache) => Response;
+
+interface Tab {
+  id: string;
+  url: string;
+  visibilityState: DocumentVisibilityState;
+  loads: number;
+  shown: string;
+  navigate: (url: string) => Promise<void>;
+}
 
 interface MemoryCaches {
   saved: Map<string, Map<string, Response>>;
@@ -18,6 +29,8 @@ export interface FakeBrowser {
   request: (path: string, options?: Partial<Request>) => Promise<Response | null>;
   open: (path: string, options?: Partial<Request>) => Promise<string | null>;
   savedFiles: () => string[];
+  visit: (path: string, visibilityState?: DocumentVisibilityState) => Promise<Tab>;
+  hear: (tab: Tab, news: PageNews) => Promise<void>;
 }
 
 function memoryCaches(): MemoryCaches {
@@ -39,6 +52,10 @@ function memoryCaches(): MemoryCaches {
           await ready();
           if (state.isFull && files.size > 0) throw new Error("Storage is full");
           files.set(path, response);
+        },
+        async delete(path: string) {
+          await ready();
+          return files.delete(path);
         },
       };
     },
@@ -81,10 +98,12 @@ export function fakeBrowser(site: Site): FakeBrowser {
   const { saved, state: storage, api } = memoryCaches();
   const fetched: string[] = [];
   const state = { site, isRegistered: true };
+  const tabs = new Map<string, Tab>();
   let active = new Map<string, Listener>();
 
   async function install(source: string) {
     const listeners = new Map<string, Listener>();
+    active.get("updatefound")?.({});
     await run(source, {
       caches: api,
       location: { origin: ORIGIN },
@@ -94,7 +113,16 @@ export function fakeBrowser(site: Site): FakeBrowser {
         fetched.push(pathname);
         return state.site(pathname, init.cache);
       },
+      clients: {
+        async get(id: string) {
+          await Promise.resolve();
+          return tabs.get(id);
+        },
+      },
       registration: {
+        addEventListener(type: string, listener: Listener) {
+          listeners.set(type, listener);
+        },
         unregister() {
           state.isRegistered = false;
         },
@@ -115,16 +143,18 @@ export function fakeBrowser(site: Site): FakeBrowser {
     return true;
   }
 
-  async function request(path: string, options: Partial<Request> = {}) {
+  async function request(path: string, options: Partial<Request> = {}, resultingClientId = "") {
     const answers: Promise<Response>[] = [];
     const url = new URL(path, ORIGIN).href;
     const defaults = { method: "GET", mode: "cors", cache: "default", headers: new Headers() };
-    await dispatch(active.get("fetch"), {
+    const handled = dispatch(active.get("fetch"), {
       request: { ...defaults, ...options, url },
+      resultingClientId,
       respondWith(answer: Promise<Response>) {
         answers.push(answer);
       },
     });
+    if (resultingClientId === "") await handled;
     const [answer = null] = await Promise.all(answers);
     return answer;
   }
@@ -140,5 +170,29 @@ export function fakeBrowser(site: Site): FakeBrowser {
     return names;
   }
 
-  return { saved, storage, fetched, state, install, request, open, savedFiles };
+  async function visit(path: string, visibilityState: DocumentVisibilityState = "visible") {
+    const id = `tab-${String(tabs.size)}`;
+    const tab: Tab = {
+      id,
+      url: new URL(path, ORIGIN).href,
+      visibilityState,
+      loads: 0,
+      shown: "",
+      async navigate(url) {
+        const answer = await request(url, { mode: "navigate" }, id);
+        const page = answer ?? state.site(new URL(url).pathname);
+        tab.shown = await page.text();
+        tab.loads += 1;
+      },
+    };
+    tabs.set(id, tab);
+    await tab.navigate(tab.url);
+    return tab;
+  }
+
+  async function hear(source: Tab, data: PageNews) {
+    await dispatch(active.get("message"), { source, data });
+  }
+
+  return { saved, storage, fetched, state, install, request, open, savedFiles, visit, hear };
 }
