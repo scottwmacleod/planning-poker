@@ -51,7 +51,7 @@ function isStateMessage(data: unknown): data is ServerMessage {
 }
 
 interface SocketEvents {
-  onOpen: (socketId: string) => ClientMessage | null;
+  onOpen: (socketId: string) => ClientMessage[];
   onState: (room: RoomState) => void;
   onFull: () => void;
 }
@@ -64,8 +64,7 @@ function openRoomSocket(id: string, events: SocketEvents, selfId?: string): Part
   const socket = new PartySocket({ host, room: id, id: selfId, minReconnectionDelay: 300 });
 
   socket.addEventListener("open", () => {
-    const join = events.onOpen(socket.id);
-    if (join) socket.send(JSON.stringify(join));
+    for (const message of events.onOpen(socket.id)) socket.send(JSON.stringify(message));
   });
 
   socket.addEventListener("close", (e: CloseEvent) => {
@@ -99,6 +98,7 @@ export function useRoomConnection(id: string, identity: Identity | null): RoomCo
   const reconnectRef = useRef<(() => void) | null>(null);
   const openRef = useRef(false);
   const lastSent = useRef<Identity | null>(null);
+  const topicWhileClosed = useRef<ClientMessage | null>(null);
   const joinStart = useRef<number | null>(null);
 
   const name = identity?.name;
@@ -110,7 +110,10 @@ export function useRoomConnection(id: string, identity: Identity | null): RoomCo
       onOpen: (socketId) => {
         openRef.current = true;
         setSelfId(socketId);
-        return lastSent.current ? joinMessage(lastSent.current) : null;
+        if (!lastSent.current) return [];
+        const topic = topicWhileClosed.current;
+        topicWhileClosed.current = null;
+        return topic ? [joinMessage(lastSent.current), topic] : [joinMessage(lastSent.current)];
       },
       onState: (next) => {
         const started = joinStart.current;
@@ -210,6 +213,7 @@ export function useRoomConnection(id: string, identity: Identity | null): RoomCo
         lastSent.current = { ...sent, isObserver: message.isObserver };
       }
     }
+    if (message.type === "setTopic" && !openRef.current) topicWhileClosed.current = message;
     if (room) trackSent(room, selfId, message);
     socketRef.current?.send(JSON.stringify(message));
     if (openRef.current) showOwnVote(selfId, message);

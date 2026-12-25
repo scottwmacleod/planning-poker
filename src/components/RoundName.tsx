@@ -33,6 +33,7 @@ export function RoundName({
         }}
         onBlur={commit}
         onKeyDown={(e) => {
+          if (e.nativeEvent.isComposing) return;
           if (e.key === "Escape") cancelled.current = true;
           if (e.key === "Enter" || e.key === "Escape") e.currentTarget.blur();
         }}
