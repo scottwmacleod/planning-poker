@@ -50,7 +50,7 @@ The only setting is where the frontend finds the room server. Copy [`.env.exampl
 | `bun run test:watch` | Run tests in watch mode                                                            |
 | `bun run typecheck`  | Type-check the app and the room server                                             |
 | `bun run check`      | Everything CI checks: typecheck, lint, tests and build                             |
-| `bun run lint`       | Lint with `bun lint` and Biome (CSS), and check formatting with `bun fmt`          |
+| `bun run lint`       | Format with `bun fmt`, then lint with `bun lint` and Biome (CSS)                   |
 | `bun run format`     | Format every file with `bun fmt`                                                   |
 | `bun run build`      | Production build of the app into `dist/`                                           |
 | `bun run preview`    | Serve the production build locally                                                 |
