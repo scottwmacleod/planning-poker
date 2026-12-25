@@ -640,6 +640,21 @@ describe("RoomPage", () => {
     describe("when the connection drops", () => {
       afterEach(() => vi.useRealTimers());
 
+      it("names the round after rejoining when it was named during the drop", async () => {
+        expect.hasAssertions();
+        await dropConnection();
+        const field = screen.getByRole("textbox", { name: "Round name" });
+        fireEvent.change(field, { target: { value: "Login page" } });
+        fireEvent.keyDown(field, { key: "Enter" });
+        fireEvent.blur(field);
+        act(() => {
+          socket().open();
+        });
+        const types = socket().sent.map((m) => m.type);
+        expect(types.lastIndexOf("setTopic")).toBeGreaterThan(types.lastIndexOf("join"));
+        expect(sentOf("setTopic").at(-1)).toStrictEqual({ type: "setTopic", topic: "Login page" });
+      });
+
       it("says nothing about a blip shorter than a second", async () => {
         expect.hasAssertions();
         await dropConnection();
