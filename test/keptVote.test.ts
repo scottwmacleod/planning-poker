@@ -1,7 +1,9 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { ClientMessage } from "../lib/types";
+import { createRoom } from "../lib/room";
+import type { ClientMessage, RoomState } from "../lib/types";
+import { voteToSendAgain } from "../src/keptVote";
 import { useRoomConnection } from "../src/useRoomConnection";
 import { flakyNetwork } from "./flaky/browser";
 import { wait } from "./flaky/clock";
@@ -88,18 +90,17 @@ describe("a vote when the connection drops", () => {
     },
   );
 
-  it("isn't sent again if a teammate flips the cards while you're away", async () => {
+  it("stays gone if you switched to observing and back on a connection that had already died", async () => {
     expect.assertions(2);
     const { page, tap } = await enter();
     tap(VOTE);
     await wait(100);
-    net.dropAll();
-    await wait(30);
-    net.teammateSays(bob.line, { type: "vote", value: "3" });
-    net.teammateSays(bob.line, { type: "reveal" });
-    await wait(RECONNECTED);
-    expect(net.room.state.phase).toBe("revealed");
-    expect(votesIn(net.room.state)).toStrictEqual(["3", null]);
+    for (const socket of net.sockets) socket.lifespan = 0;
+    tap({ type: "setObserver", isObserver: true });
+    tap({ type: "setObserver", isObserver: false });
+    await wait(10_000);
+    expect(votesIn(net.room.state)).toStrictEqual([null, null]);
+    expect(votesIn(page.result.current.room)).toStrictEqual([null, null]);
     page.unmount();
   });
 
@@ -133,5 +134,16 @@ describe("a vote when the connection drops", () => {
     await wait(RECONNECTED);
     expect(votesIn(net.room.state)).toStrictEqual([null, null]);
     page.unmount();
+  });
+});
+
+describe("the vote to send again", () => {
+  it.each<[RoomState["phase"], ClientMessage | null]>([
+    ["voting", { type: "vote", value: "5", round: 7 }],
+    ["revealed", null],
+  ])("while the room is %s", (phase, expected) => {
+    const participants = { me: { name: "Alice", isObserver: false, vote: null } };
+    const room: RoomState = { ...createRoom(), participants, phase, round: 7 };
+    expect(voteToSendAgain({ value: "5", round: 7 }, room, "me")).toStrictEqual(expected);
   });
 });
