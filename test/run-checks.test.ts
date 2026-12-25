@@ -14,6 +14,8 @@ const cleanEnv = [
   "GIT_WORK_TREE",
   "-u",
   "GIT_INDEX_FILE",
+  "-u",
+  "SM_PUSHING",
 ];
 
 async function run(cwd: string, command: string[], stdin = "") {
@@ -152,7 +154,7 @@ describe("running the checks", () => {
   });
 
   it("lists only lint findings on changed lines when older ones share the rule", async () => {
-    expect.hasAssertions();
+    expect.assertions(3);
     await Bun.write(`${state.repo}/a.ts`, "old\n");
     await git("add", "--all");
     await git("commit", "-q", "--no-verify", "-m", "second");
@@ -167,7 +169,7 @@ describe("running the checks", () => {
   });
 
   it("tidies files in a check but never while pushing", async () => {
-    expect.hasAssertions();
+    expect.assertions(4);
     const pkg = await Bun.file(`${state.repo}/package.json`).text();
     const tidies = '"scripts":{"format:all":"touch .git/tidied",';
     await Bun.write(`${state.repo}/package.json`, pkg.replace('"scripts":{', tidies));
