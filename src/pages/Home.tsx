@@ -5,6 +5,7 @@ import { trackRoomCreated } from "../analytics";
 import { HowItWorks } from "../components/HowItWorks";
 import { Button, Field } from "../components/ui";
 import { navigate, roomIdFromInput, roomPath } from "../navigation";
+import { rememberNewRoom } from "../newRoom";
 import { prefetchRoom } from "../roomChunk";
 
 function usePrefetchRoomWhenIdle() {
@@ -30,6 +31,7 @@ export default function Home() {
   function createRoom() {
     const id = nanoid(8);
     trackRoomCreated(id);
+    rememberNewRoom(id);
     goToRoom(id);
   }
 

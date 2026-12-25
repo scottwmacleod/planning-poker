@@ -49,10 +49,10 @@ export class RoomSocket {
   private spare: PartySocket | undefined;
   private refused = false;
 
-  public constructor(room: string, events: RoomSocketEvents) {
+  public constructor(room: string, id: string | undefined, events: RoomSocketEvents) {
     this.room = room;
     this.events = events;
-    this.socket = this.open();
+    this.socket = this.open(id);
   }
 
   public send(message: ClientMessage): void {

@@ -286,7 +286,7 @@ export default function RoomPage({ id }: { id: string }) {
     );
   }
 
-  if (roomFull || !roomState) {
+  if (roomFull || unreachable || !roomState) {
     return waitingScreen({ roomFull, unreachable, retry });
   }
 
