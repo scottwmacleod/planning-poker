@@ -23,7 +23,7 @@ const { FakeSocket, sockets } = vi.hoisted(() => {
     public readyState = 0;
     private listeners: Record<string, ((e: unknown) => void)[]> = {};
 
-    constructor(public options: { host: string; room: string }) {
+    constructor(public options: { host: string; room: string; minReconnectionDelay?: number }) {
       sockets.push(this);
     }
 
@@ -541,6 +541,12 @@ describe("RoomPage", () => {
   });
 
   describe("reconnecting", () => {
+    it("first retries a dropped connection after 300 ms", async () => {
+      expect.hasAssertions();
+      await renderInRoom();
+      expect(socket().options.minReconnectionDelay).toBe(300);
+    });
+
     it("rejoins with the latest name and observer status, not the original ones", async () => {
       const user = userEvent.setup();
       await renderInRoom();
