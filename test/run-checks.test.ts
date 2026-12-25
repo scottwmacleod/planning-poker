@@ -182,12 +182,25 @@ describe("running the checks", () => {
   it("keeps lint allowances when a file can't be formatted", async () => {
     expect.assertions(2);
     await Bun.write(`${state.repo}/oxlint-suppressions.json`, "{}");
+    await run(state.repo, ["mkdir", "node_modules"]);
     await usePinnedBun('echo "$@" >> .git/calls');
     const pkg = await Bun.file(`${state.repo}/package.json`).text();
     const broken = '"scripts":{"format:all":"false",';
     await Bun.write(`${state.repo}/package.json`, pkg.replace('"scripts":{', broken));
     await expect(withPinnedBun("run", "lint")).resolves.toMatchObject({ code: 0 });
     await expect(Bun.file(`${state.repo}/.git/calls`).text()).resolves.not.toContain("prune");
+  });
+
+  it("keeps lint allowances until packages are installed", async () => {
+    expect.assertions(4);
+    await Bun.write(`${state.repo}/oxlint-suppressions.json`, "{}");
+    await usePinnedBun('echo "$@" >> .git/calls');
+    const calls = Bun.file(`${state.repo}/.git/calls`);
+    await expect(withPinnedBun("run", "lint")).resolves.toMatchObject({ code: 0 });
+    await expect(calls.text()).resolves.not.toContain("prune");
+    await run(state.repo, ["mkdir", "node_modules"]);
+    await expect(withPinnedBun("run", "lint")).resolves.toMatchObject({ code: 0 });
+    await expect(calls.text()).resolves.toContain("prune");
   });
 
   it("refuses options it would otherwise drop", async () => {
