@@ -164,6 +164,29 @@ function card(name: string) {
   return within(screen.getByRole("group", { name: "Cards" })).getByRole("button", { name });
 }
 
+const capture = vi.fn<(event: string, properties?: Record<string, unknown>) => void>();
+
+function eventsSent(name: string) {
+  return capture.mock.calls.filter(([event]) => event === name);
+}
+
+function votesSent() {
+  return socket().sent.flatMap((message) => {
+    if (message.type === "vote") return [message.value];
+    return message.type === "unvote" ? ["taken back"] : [];
+  });
+}
+
+function press(key: string, options: KeyboardEventInit = {}) {
+  fireEvent.keyDown(document.body, { key, ...options });
+}
+
+function expectPicked(...cards: string[]) {
+  const group = screen.getByRole("group", { name: "Cards" });
+  const pressed = [...group.querySelectorAll('[aria-pressed="true"]')];
+  expect(pressed.map((button) => button.textContent.replace("+", ""))).toStrictEqual(cards);
+}
+
 function tap(name: string) {
   fireEvent.click(card(name));
 }
@@ -1397,6 +1420,359 @@ describe("RoomPage", () => {
       );
       await renameTo(user, "Ann8");
       expect(sentOf("vote")).toStrictEqual([]);
+    });
+  });
+
+  describe("a card typed as 1 or 2, which could still become 13 or 21", () => {
+    const bob = me({ id: "bob", name: "Bob" });
+    const bobVoted = { ...bob, vote: "hidden" };
+    const GAP_MS = 600;
+
+    beforeEach(() => {
+      vi.useFakeTimers();
+      capture.mockClear();
+      vi.stubGlobal("posthog", { capture });
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+    });
+
+    function wait(ms = GAP_MS) {
+      act(() => {
+        vi.advanceTimersByTime(ms);
+      });
+    }
+
+    it("is picked at once, but only counts and is only sent once it can't grow", async () => {
+      expect.hasAssertions();
+      await renderInRoom(state({ participants: { me: me(), bob } }));
+      const count = screen.getByText(/of 2 voted/u);
+      card("5").focus();
+      press("1");
+      expectPicked("1");
+      wait(GAP_MS - 1);
+      expectPicked("1");
+      expect(count).toHaveTextContent("0 of 2 voted");
+      expect(screen.queryByText("voted", { selector: "li .sr-only" })).not.toBeInTheDocument();
+      expect(votesSent()).toStrictEqual([]);
+
+      wait(1);
+      expectPicked("1");
+      expect(count).toHaveTextContent("1 of 2 voted");
+      expect(votesSent()).toStrictEqual(["1"]);
+      expect(eventsSent("vote_cast")).toHaveLength(1);
+      expect(card("5")).toHaveFocus();
+    });
+
+    it.each([
+      ["1", "3", "13"],
+      ["2", "1", "21"],
+    ])("turns %s then %s into one vote for %s, without a countdown on the way", async (a, b, c) => {
+      expect.hasAssertions();
+      await renderInRoom(state({ participants: { me: me(), bob: bobVoted } }));
+      press(a);
+      expectPicked(a);
+      expect(screen.queryByText(/Everyone’s voted/u)).not.toBeInTheDocument();
+      press(b);
+      expectPicked(c);
+      expect(screen.getByText(/Everyone’s voted/u)).toBeInTheDocument();
+      wait();
+      expect(votesSent()).toStrictEqual([c]);
+      expect(eventsSent("vote_cast")).toHaveLength(1);
+      expect(eventsSent("votes_revealed")).toHaveLength(1);
+    });
+
+    it("goes to the last key when two different cards are typed quickly", async () => {
+      expect.hasAssertions();
+      await renderInRoom(state({ participants: { me: me(), bob } }));
+      press("1");
+      press("2");
+      expectPicked("2");
+      wait(GAP_MS - 1);
+      press("5");
+      expectPicked("5");
+      wait();
+      expect(votesSent()).toStrictEqual(["5"]);
+    });
+
+    it("isn't lost to a key that isn't a card, which also stops it growing", async () => {
+      expect.hasAssertions();
+      await renderInRoom(state({ participants: { me: me(), bob } }));
+      press("1");
+      press("z");
+      expectPicked("1");
+      wait();
+      expect(votesSent()).toStrictEqual(["1"]);
+      press("1");
+      press("z");
+      press("3");
+      expect(votesSent()).toStrictEqual(["1", "3"]);
+    });
+
+    it("votes once however long the key is held", async () => {
+      expect.hasAssertions();
+      await renderInRoom(state({ participants: { me: me(), bob } }));
+      press("8");
+      press("8", { repeat: true });
+      press("8", { repeat: true });
+      expect(votesSent()).toStrictEqual(["8"]);
+      press("1");
+      wait(400);
+      press("1", { repeat: true });
+      wait(200);
+      press("1", { repeat: true });
+      wait();
+      expect(votesSent()).toStrictEqual(["8", "1"]);
+    });
+
+    it("gives way to a click on another card", async () => {
+      expect.hasAssertions();
+      await renderInRoom(state({ participants: { me: me(), bob } }));
+      press("1");
+      tap("5");
+      expectPicked("5");
+      wait();
+      expectPicked("5");
+      expect(votesSent()).toStrictEqual(["5"]);
+    });
+
+    it("sends nothing when you tap it again and had no vote", async () => {
+      expect.hasAssertions();
+      await renderInRoom(state({ participants: { me: me(), bob } }));
+      press("1");
+      tap("1");
+      expectPicked();
+      wait();
+      expectPicked();
+      expect(votesSent()).toStrictEqual([]);
+    });
+
+    it("takes back your earlier vote too when you tap it again", async () => {
+      expect.hasAssertions();
+      await renderInRoom(state({ participants: { me: me({ vote: "5" }), bob } }));
+      press("1");
+      expectPicked("1");
+      tap("1");
+      expectPicked();
+      wait();
+      expect(votesSent()).toStrictEqual(["taken back"]);
+    });
+
+    it("keeps your card when you type it again, and still lets you take it back", async () => {
+      expect.hasAssertions();
+      await renderInRoom(state({ participants: { me: me({ vote: "1" }), bob } }));
+      press("1");
+      expectPicked("1");
+      wait();
+      expectPicked("1");
+      press("1");
+      tap("1");
+      expectPicked();
+      wait();
+      expectPicked();
+      expect(votesSent()).toStrictEqual(["1", "taken back"]);
+    });
+
+    it("goes back to your earlier vote on Escape", async () => {
+      expect.hasAssertions();
+      await renderInRoom(state({ participants: { me: me({ vote: "5" }), bob } }));
+      press("1");
+      expectPicked("1");
+      press("Escape");
+      expectPicked("5");
+      press("3");
+      expect(votesSent()).toStrictEqual(["3"]);
+    });
+
+    it("is kept when Escape answers the flip question instead", async () => {
+      expect.hasAssertions();
+      await renderInRoom(state({ participants: { me: me({ vote: "5" }), bob } }));
+      press("f");
+      press("1");
+      press("Escape");
+      expect(screen.queryByRole("group", { name: "Confirm flip" })).not.toBeInTheDocument();
+      expectPicked("1");
+      wait();
+      expect(votesSent()).toStrictEqual(["1"]);
+    });
+
+    it.each<[string, Partial<RoomState>]>([
+      ["round", { round: 1 }],
+      ["deck", { round: 1, deck: "tshirt" }],
+    ])("is dropped when the %s changes", async (_what, change) => {
+      expect.hasAssertions();
+      await renderInRoom(state({ participants: { me: me(), bob } }));
+      press("1");
+      expectPicked("1");
+      act(() => {
+        socket().receive(state({ participants: { me: me(), bob }, ...change }));
+      });
+      expectPicked();
+      wait();
+      expectPicked();
+      expect(votesSent()).toStrictEqual([]);
+    });
+
+    it("doesn't grow into 13 across a new round", async () => {
+      expect.hasAssertions();
+      await renderInRoom(state({ participants: { me: me(), bob } }));
+      press("1");
+      act(() => {
+        socket().receive(state({ participants: { me: me(), bob }, round: 1 }));
+      });
+      press("3");
+      expectPicked("3");
+      expect(sentOf("vote")).toStrictEqual([{ type: "vote", value: "3", round: 1 }]);
+    });
+
+    it("is dropped when someone flips the cards", async () => {
+      expect.hasAssertions();
+      await renderInRoom(state({ participants: { me: me(), bob: bobVoted } }));
+      press("1");
+      expectPicked("1");
+      act(() => {
+        socket().receive(
+          state({ phase: "revealed", participants: { me: me(), bob: { ...bob, vote: "3" } } }),
+        );
+      });
+      wait();
+      expect(votesSent()).toStrictEqual([]);
+    });
+
+    it("is dropped when you start observing, and doesn't come back", async () => {
+      expect.hasAssertions();
+      await renderInRoom(state({ participants: { me: me(), bob } }));
+      press("1");
+      expectPicked("1");
+      act(() => {
+        socket().receive(state({ participants: { me: me({ isObserver: true }), bob } }));
+      });
+      act(() => {
+        socket().receive(state({ participants: { me: me(), bob } }));
+      });
+      expectPicked();
+      wait();
+      expect(votesSent()).toStrictEqual([]);
+    });
+
+    it("is dropped when you leave the room", async () => {
+      expect.hasAssertions();
+      await renderInRoom(state({ participants: { me: me(), bob } }));
+      const left = socket();
+      press("1");
+      expectPicked("1");
+      cleanup();
+      wait();
+      expect(left.sent.map(({ type }) => type)).toStrictEqual(["join"]);
+      expect(eventsSent("vote_cast")).toStrictEqual([]);
+    });
+
+    it("is dropped when you change the deck or undo the new round", async () => {
+      expect.hasAssertions();
+      await renderInRoom(state({ participants: { me: me(), bob }, lastRound: { bob: "3" } }));
+      press("1");
+      fireEvent.click(screen.getByRole("button", { name: "T-shirt" }));
+      expectPicked();
+      press("1");
+      expectPicked("1");
+      fireEvent.click(screen.getByRole("button", { name: "Undo new round" }));
+      expectPicked();
+      wait();
+      expect(votesSent()).toStrictEqual([]);
+    });
+
+    it("is still sent once if you switch to another tab", async () => {
+      expect.hasAssertions();
+      await renderInRoom(state({ participants: { me: me(), bob } }));
+      press("1");
+      const hidden = vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+      fireEvent.blur(globalThis.window);
+      fireEvent(document, new Event("visibilitychange"));
+      expectPicked("1");
+      wait();
+      hidden.mockRestore();
+      expect(votesSent()).toStrictEqual(["1"]);
+    });
+
+    it("is sent before the flip when you press F as the last voter", async () => {
+      expect.hasAssertions();
+      await renderInRoom(state({ participants: { me: me(), bob: bobVoted } }));
+      press("1");
+      press("f");
+      wait();
+      expect(socket().sent.slice(1)).toStrictEqual([
+        { type: "vote", value: "1", round: 0 },
+        { type: "reveal", round: 0 },
+      ]);
+      expect(capture.mock.calls.slice(-2)).toStrictEqual([
+        ["vote_cast", { deck: "fibonacci" }],
+        ["votes_revealed", { voters: 2, auto: true }],
+      ]);
+    });
+
+    it("is sent when F asks about the others, even as the first vote", async () => {
+      expect.hasAssertions();
+      await renderInRoom(state({ participants: { me: me(), bob } }));
+      press("1");
+      press("f");
+      expect(votesSent()).toStrictEqual(["1"]);
+      expect(screen.getByRole("group", { name: "Confirm flip" })).toHaveTextContent(
+        "Flip now? Bob hasn’t voted yet.",
+      );
+      press("2");
+      fireEvent.click(screen.getByRole("button", { name: "Flip anyway" }));
+      wait();
+      expect(socket().sent.slice(1)).toStrictEqual([
+        { type: "vote", value: "1", round: 0 },
+        { type: "vote", value: "2", round: 0 },
+        { type: "reveal", round: 0 },
+      ]);
+    });
+
+    it("stops showing once the page says it's reconnecting", async () => {
+      expect.hasAssertions();
+      await renderInRoom(state({ participants: { me: me(), bob } }));
+      act(() => {
+        socket().serverClose(1006);
+      });
+      wait(900);
+      press("1");
+      expectPicked("1");
+      wait(100);
+      expect(screen.getByText("Reconnecting…")).toBeInTheDocument();
+      expectPicked();
+    });
+
+    it("counts in the room's own round when a new room answers while it waits", () => {
+      expect.hasAssertions();
+      const { self } = renderNewRoom();
+      act(() => {
+        socket().open();
+      });
+      press("1");
+      expectPicked("1");
+      answerWith(self);
+      expectPicked("1");
+      expect(votesSent()).toStrictEqual([]);
+      wait();
+      expectPicked("1");
+      expect(sentOf("vote")).toStrictEqual([{ type: "vote", value: "1", round: 700 }]);
+    });
+
+    it("is dropped when a teammate got into the new room first", () => {
+      expect.hasAssertions();
+      const { self } = renderNewRoom();
+      act(() => {
+        socket().open();
+      });
+      press("1");
+      expectPicked("1");
+      answerWith(self, {}, { participants: { bob } });
+      expectPicked();
+      wait();
+      expect(votesSent()).toStrictEqual([]);
     });
   });
 

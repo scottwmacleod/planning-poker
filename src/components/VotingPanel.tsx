@@ -1,17 +1,18 @@
 import type { ReactElement } from "react";
 import { useEffect, useId, useRef, useState } from "react";
 
-import { players, votedCount } from "../../lib/room";
-import { DECK_LABELS } from "../../lib/types";
+import { applyMessage, players, votedCount } from "../../lib/room";
+import { DECK_LABELS, DECKS } from "../../lib/types";
 import type { ClientMessage, Deck, Participant, RoomState } from "../../lib/types";
-import { useKey } from "../cardKeys";
+import { useCardKeys, useKey } from "../cardKeys";
 import CardDeck from "./CardDeck";
 import { Button } from "./ui";
 
 interface VotingPanelProps {
   room: RoomState;
   self: Participant | undefined;
-  send: (message: ClientMessage) => void;
+  reconnecting: boolean;
+  send: (...messages: ClientMessage[]) => void;
 }
 
 const MAX_NAMED_THINKERS = 3;
@@ -30,7 +31,7 @@ function stillThinking(others: string[], includesYou: boolean): string {
   return sentence.charAt(0).toUpperCase() + sentence.slice(1);
 }
 
-export function VotingPanel({ room, self, send }: VotingPanelProps): ReactElement {
+export function VotingPanel({ room, self, reconnecting, send }: VotingPanelProps): ReactElement {
   const [pendingDeck, setPendingDeck] = useState<Deck | null>(null);
   const [confirmingFlip, setConfirmingFlip] = useState(false);
   const playerCount = players(room).length;
@@ -43,13 +44,36 @@ export function VotingPanel({ room, self, send }: VotingPanelProps): ReactElemen
   const keepWaitingButton = useRef<HTMLButtonElement>(null);
   const flipButton = useRef<HTMLButtonElement>(null);
 
+  function vote(value: string) {
+    send({ type: "vote", value });
+  }
+
+  const cardKeys = useCardKeys({
+    cards: DECKS[room.deck],
+    round: room.round,
+    alone: Object.keys(room.participants).length === 1,
+    enabled: self?.isObserver === false,
+    onPick: vote,
+  });
+  const pendingCard = reconnecting ? null : cardKeys.pending;
+
   useEffect(() => {
     if (asking) keepWaitingButton.current?.focus();
   }, [asking]);
 
-  function reveal() {
+  function changeDeck(deck: Deck) {
+    cardKeys.drop();
+    send({ type: "changeDeck", deck });
+  }
+
+  function takePendingVote(): ClientMessage[] {
+    const value = cardKeys.take();
+    return value === null ? [] : [{ type: "vote", value }];
+  }
+
+  function reveal(pendingVote: ClientMessage[]) {
     setConfirmingFlip(false);
-    send({ type: "reveal" });
+    send(...pendingVote, { type: "reveal" });
   }
 
   function keepWaiting() {
@@ -58,13 +82,21 @@ export function VotingPanel({ room, self, send }: VotingPanelProps): ReactElemen
   }
 
   function flip() {
-    if (voted === 0) return;
-    if (asking || thinking.length === 0) reveal();
-    else setConfirmingFlip(true);
+    const pendingVote = takePendingVote();
+    let next = room;
+    for (const message of pendingVote) next = applyMessage(next, self?.id ?? "", message);
+    if (votedCount(next) === 0) return;
+    if (asking || votedCount(next) === playerCount) {
+      reveal(pendingVote);
+    } else {
+      send(...pendingVote);
+      setConfirmingFlip(true);
+    }
   }
   useKey("f", flip);
   useKey("escape", () => {
     if (asking) keepWaiting();
+    else cardKeys.drop();
   });
 
   return (
@@ -101,15 +133,17 @@ export function VotingPanel({ room, self, send }: VotingPanelProps): ReactElemen
       {self?.isObserver === false && (
         <CardDeck
           deck={room.deck}
-          selectedCard={self.vote}
+          selectedCard={pendingCard ?? self.vote}
           onVote={(val) => {
-            send({ type: "vote", value: val });
+            cardKeys.drop();
+            vote(val);
           }}
           onUnvote={() => {
-            send({ type: "unvote" });
+            cardKeys.drop();
+            if (self.vote !== null) send({ type: "unvote" });
           }}
           onChangeDeck={(deck) => {
-            if (voted === 0) send({ type: "changeDeck", deck });
+            if (voted === 0) changeDeck(deck);
             else setPendingDeck(deck);
           }}
         />
@@ -125,7 +159,7 @@ export function VotingPanel({ room, self, send }: VotingPanelProps): ReactElemen
           <div className="flex gap-space-2">
             <Button
               onClick={() => {
-                send({ type: "changeDeck", deck: pendingDeck });
+                changeDeck(pendingDeck);
                 setPendingDeck(null);
               }}
             >
@@ -149,7 +183,13 @@ export function VotingPanel({ room, self, send }: VotingPanelProps): ReactElemen
             Flip now? {stillThinking(othersThinking, youAreThinking)}
           </p>
           <div className="flex gap-space-2">
-            <Button aria-describedby={questionId} aria-keyshortcuts="F" onClick={reveal}>
+            <Button
+              aria-describedby={questionId}
+              aria-keyshortcuts="F"
+              onClick={() => {
+                reveal(takePendingVote());
+              }}
+            >
               Flip anyway
             </Button>
             <Button
@@ -181,6 +221,7 @@ export function VotingPanel({ room, self, send }: VotingPanelProps): ReactElemen
       {room.lastRound !== null && (
         <Button
           onClick={() => {
+            cardKeys.drop();
             send({ type: "restoreRound" });
           }}
         >

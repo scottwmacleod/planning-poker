@@ -1,6 +1,5 @@
 import { DECK_LABELS, DECKS } from "../../lib/types";
 import type { Deck } from "../../lib/types";
-import { useCardKeys } from "../cardKeys";
 import { segmentClass, Toggle, ToggleGroup } from "./ui";
 
 interface CardDeckProps {
@@ -21,7 +20,6 @@ export default function CardDeck({
   onChangeDeck,
 }: CardDeckProps) {
   const cards = DECKS[deck];
-  useCardKeys(cards, onVote);
 
   return (
     <div className="flex flex-col items-center gap-space-4 sm:gap-space-5 w-full">

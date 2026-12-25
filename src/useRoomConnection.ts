@@ -35,7 +35,7 @@ export interface RoomConnection {
   unreachable: boolean;
   reconnecting: boolean;
   retry: () => void;
-  send: (message: ClientMessage) => void;
+  send: (...messages: ClientMessage[]) => void;
 }
 
 function joinMessage(identity: Identity): ClientMessage {
@@ -172,7 +172,7 @@ export function useRoomConnection(id: string, identity: Identity | null): RoomCo
     socketRef.current?.replace();
   }
 
-  function send(tapped: ClientMessage) {
+  function sendOne(tapped: ClientMessage, before: RoomState | null) {
     const message = inRound(tapped, room?.round);
     const sent = lastSent.current;
     if (sent) {
@@ -183,9 +183,17 @@ export function useRoomConnection(id: string, identity: Identity | null): RoomCo
     }
     if (tapBeforeJoin(tapped)) return;
     if (message.type === "setTopic" && !openRef.current) topicWhileClosed.current = message;
-    if (room) trackSent(room, selfId, message);
+    if (before) trackSent(before, selfId, message);
     socketRef.current?.send(message);
     if (openRef.current && navigator.onLine) showOwnVote(selfId, message);
+  }
+
+  function send(...messages: ClientMessage[]) {
+    let latest = room;
+    for (const message of messages) {
+      sendOne(message, latest);
+      if (latest) latest = applyMessage(latest, selfId, message);
+    }
   }
 
   return { room: room ?? roomBeforeJoin, selfId, full, unreachable, reconnecting, retry, send };
