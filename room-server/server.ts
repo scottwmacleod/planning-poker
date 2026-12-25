@@ -33,6 +33,12 @@ function setObserverMessage(msg: Record<string, unknown>): ClientMessage | null 
   return isObserver === undefined ? null : { type: "setObserver", isObserver };
 }
 
+const BARE_MESSAGE_TYPES = ["unvote", "reveal", "newRound", "restoreRound"] as const;
+
+function isBareMessageType(type: unknown): type is (typeof BARE_MESSAGE_TYPES)[number] {
+  return BARE_MESSAGE_TYPES.some((bare) => bare === type);
+}
+
 function parseClientMessage(raw: string): ClientMessage | null {
   let data: unknown;
   try {
@@ -43,6 +49,7 @@ function parseClientMessage(raw: string): ClientMessage | null {
   if (typeof data !== "object" || data === null) return null;
   const msg = data as Record<string, unknown>;
 
+  if (isBareMessageType(msg.type)) return { type: msg.type };
   switch (msg.type) {
     case "join": {
       const isObserver = readObserving(msg);
@@ -60,11 +67,8 @@ function parseClientMessage(raw: string): ClientMessage | null {
       return setObserverMessage(msg);
     case "changeDeck":
       return isDeck(msg.deck) ? { type: "changeDeck", deck: msg.deck } : null;
-    case "unvote":
-    case "reveal":
-    case "newRound":
-    case "restoreRound":
-      return { type: msg.type };
+    case "setTopic":
+      return typeof msg.topic === "string" ? { type: "setTopic", topic: msg.topic } : null;
     default:
       return null;
   }

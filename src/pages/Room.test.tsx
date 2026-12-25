@@ -94,6 +94,7 @@ function state(overrides: Partial<RoomState> = {}): RoomState & { type: "state" 
     phase: "voting",
     deck: "fibonacci",
     lastRound: null,
+    topic: "",
     ...overrides,
   };
 }
@@ -437,6 +438,25 @@ describe("RoomPage", () => {
         "aria-pressed",
         "false",
       );
+    });
+  });
+
+  describe("round name", () => {
+    it("shows the round name above the cards and the results, and sends a new one", async () => {
+      expect.hasAssertions();
+      const user = userEvent.setup();
+      await renderInRoom(state({ topic: "Login page" }));
+      const field = screen.getByRole("textbox", { name: "Round name" });
+      expect(field).toHaveValue("Login page");
+
+      await user.clear(field);
+      await user.type(field, "Sign-up form{Enter}");
+      expect(sentOf("setTopic")).toStrictEqual([{ type: "setTopic", topic: "Sign-up form" }]);
+
+      act(() => {
+        socket().receive(state({ phase: "revealed", topic: "Sign-up form" }));
+      });
+      expect(screen.getByRole("textbox", { name: "Round name" })).toHaveValue("Sign-up form");
     });
   });
 

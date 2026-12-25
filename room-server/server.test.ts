@@ -98,6 +98,15 @@ describe("PokerRoom", () => {
     expect(sent(alice).at(-1)).toStrictEqual(stateOf(room));
   });
 
+  it("sends everyone the round name", () => {
+    const alice = makeConn("conn-1");
+    const bob = makeConn("conn-2");
+    join(room, alice, "Alice");
+    join(room, bob, "Bob");
+    send(room, alice, { type: "setTopic", topic: "Login page" });
+    expect(JSON.parse(String(sent(bob).at(-1)?.[0]))).toMatchObject({ topic: "Login page" });
+  });
+
   it("keeps a vote out of other people's messages until the reveal", () => {
     const alice = makeConn("conn-1");
     const bob = makeConn("conn-2");
@@ -189,6 +198,7 @@ describe("PokerRoom", () => {
           phase: "voting",
           deck: "fibonacci",
           lastRound: null,
+          topic: "",
         }),
       );
     });
@@ -264,6 +274,11 @@ describe("waking after a sleep", () => {
     expect(JSON.stringify(woken.state)).toBe(JSON.stringify(room.state));
   });
 
+  it("keeps the round name", () => {
+    send(room, alice, { type: "setTopic", topic: "Login page" });
+    expect(sleepAndWake([bob, alice]).state.topic).toBe("Login page");
+  });
+
   it("starts empty when nobody is connected", () => {
     expect(sleepAndWake([]).state).toStrictEqual(newRoom().state);
   });
@@ -325,6 +340,7 @@ describe("waking after a sleep", () => {
       phase: "voting",
       deck: "tshirt",
       lastRound: null,
+      topic: "",
     });
   });
 
@@ -491,6 +507,8 @@ describe("bad messages", () => {
     ["setObserver with a non-boolean", JSON.stringify({ type: "setObserver", isObserver: "yes" })],
     ["changeDeck to an unknown deck", JSON.stringify({ type: "changeDeck", deck: "emoji" })],
     ["changeDeck without a deck", JSON.stringify({ type: "changeDeck" })],
+    ["setTopic without a topic", JSON.stringify({ type: "setTopic" })],
+    ["setTopic with a non-string topic", JSON.stringify({ type: "setTopic", topic: 7 })],
   ])("ignores %s", (_label, raw) => {
     expectIgnored(raw);
   });
@@ -594,6 +612,7 @@ describe("spectator and observer, while both words are in use", () => {
       true,
       true,
     ]);
+    expect(woken.state.topic).toBe("");
   });
 });
 
