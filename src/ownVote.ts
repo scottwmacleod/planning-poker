@@ -3,7 +3,7 @@ import { useCallback, useEffect, useReducer } from "react";
 import { applyMessage } from "../lib/room";
 import type { ClientMessage, RoomState } from "../lib/types";
 
-export const VOTE_CONFIRM_MS = 5000;
+const VOTE_CONFIRM_MS = 5000;
 
 type VoteMessage = Extract<ClientMessage, { type: "vote" | "unvote" }>;
 
@@ -94,12 +94,13 @@ export function useRoomWithOwnVote(): {
     dispatch({ type: "forget" });
   }, []);
 
+  const [oldest] = waiting;
   useEffect(() => {
-    const timer = waiting.length === 0 ? null : setTimeout(forgetOwnVote, VOTE_CONFIRM_MS);
+    const timer = oldest === undefined ? null : setTimeout(forgetOwnVote, VOTE_CONFIRM_MS);
     return () => {
       if (timer !== null) clearTimeout(timer);
     };
-  }, [waiting, forgetOwnVote]);
+  }, [oldest, forgetOwnVote]);
 
   return { room: shown, setRoom, showOwnVote, forgetOwnVote };
 }

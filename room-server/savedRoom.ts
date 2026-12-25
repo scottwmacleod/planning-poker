@@ -6,6 +6,7 @@ export interface SavedRoom {
   phase: Phase;
   deck: Deck;
   topic: string;
+  round: number;
   canUndoRound: boolean;
   lastVote: string | null;
   position: number;
@@ -50,7 +51,8 @@ export function readSaved(value: unknown): SavedRoom | null {
   const participant = readParticipant(deck, value.participant);
   if (participant === undefined) return null;
   const topic = typeof value.topic === "string" ? value.topic : "";
-  return { phase, deck, topic, canUndoRound, lastVote, position, participant };
+  const round = typeof value.round === "number" ? value.round : 0;
+  return { phase, deck, topic, round, canUndoRound, lastVote, position, participant };
 }
 
 function own<T>(record: Record<string, T> | null, id: string): T | null {
@@ -63,6 +65,7 @@ export function saveFor(room: RoomState, id: string): SavedRoom {
     phase: room.phase,
     deck: room.deck,
     topic: room.topic,
+    round: room.round,
     canUndoRound: room.lastRound !== null,
     lastVote: own(room.lastRound, id),
     position: Object.keys(room.participants).indexOf(id),
@@ -92,7 +95,7 @@ export function putBack(room: RoomState, { id, saved }: SavedConnection): RoomSt
 export function restoreRoom(connections: SavedConnection[]): RoomState | null {
   const [first] = connections;
   if (first === undefined) return null;
-  const { phase, deck, topic, canUndoRound } = first.saved;
+  const { phase, deck, topic, round, canUndoRound } = first.saved;
   const inOrder = [...connections];
   inOrder.sort((a, b) => a.saved.position - b.saved.position);
   let room: RoomState = {
@@ -101,6 +104,7 @@ export function restoreRoom(connections: SavedConnection[]): RoomState | null {
     deck,
     lastRound: canUndoRound ? {} : null,
     topic,
+    round,
   };
   for (const connection of inOrder) room = putBack(room, connection);
   return room;

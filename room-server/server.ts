@@ -50,7 +50,8 @@ function parseClientMessage(raw: string): ClientMessage | null {
   if (typeof data !== "object" || data === null) return null;
   const msg = data as Record<string, unknown>;
 
-  if (isBareMessageType(msg.type)) return { type: msg.type };
+  const round = typeof msg.round === "number" ? { round: msg.round } : {};
+  if (isBareMessageType(msg.type)) return { type: msg.type, ...round };
   switch (msg.type) {
     case "join": {
       const isObserver = readObserving(msg);
@@ -62,14 +63,14 @@ function parseClientMessage(raw: string): ClientMessage | null {
       return { type: "rename", name: msg.name };
     }
     case "vote": {
-      return typeof msg.value === "string" ? { type: "vote", value: msg.value } : null;
+      return typeof msg.value === "string" ? { type: "vote", value: msg.value, ...round } : null;
     }
     case "setObserver":
     case "setSpectator": {
       return setObserverMessage(msg);
     }
     case "changeDeck": {
-      return isDeck(msg.deck) ? { type: "changeDeck", deck: msg.deck } : null;
+      return isDeck(msg.deck) ? { type: "changeDeck", deck: msg.deck, ...round } : null;
     }
     case "setTopic": {
       return typeof msg.topic === "string" ? { type: "setTopic", topic: msg.topic } : null;
@@ -91,7 +92,7 @@ interface MessageWindow {
 
 export class PokerRoom extends Server {
   public static options = { hibernate: true };
-  private readonly blank = createRoom();
+  private readonly blank = { ...createRoom(), round: Date.now() };
   state: RoomState = this.blank;
   private countdown: ReturnType<typeof setTimeout> | null = null;
   private readonly windows = new Map<string, MessageWindow>();
@@ -119,6 +120,7 @@ export class PokerRoom extends Server {
         return;
       }
       conn.setState({ ...saveFor(this.state, conn.id), joined: false });
+      conn.send(PONG);
       conn.send(this.stateMessage(conn.id));
     });
     if (!ok) conn.close(SERVER_ERROR, "Server error");

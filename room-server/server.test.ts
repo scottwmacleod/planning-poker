@@ -143,11 +143,28 @@ describe("PokerRoom", () => {
     const back = makeConn("conn-1");
     connectedTo(room).splice(0, 1, back);
     room.onConnect(back);
+    send(room, bob, { type: "vote", value: "5" });
     send(room, back, { type: "vote", value: "8" });
     join(room, back, "Alice");
     expect(room.state.phase).toBe("voting");
     expect(room.state.participants["conn-1"]?.vote).toBeNull();
     send(room, back, { type: "vote", value: "5" });
+    expect(room.state.participants["conn-1"]?.vote).toBe("5");
+  });
+
+  it("ignores a tap from an earlier round", () => {
+    const alice = makeConn("conn-1");
+    join(room, alice, "Alice");
+    join(room, makeConn("conn-2"), "Bob");
+    const { round } = room.state;
+    send(room, alice, { type: "reveal", round });
+    send(room, alice, { type: "newRound", round });
+    send(room, alice, { type: "vote", value: "5", round });
+    send(room, alice, { type: "reveal", round });
+    send(room, alice, { type: "changeDeck", deck: "tshirt", round });
+    expect(room.state).toMatchObject({ phase: "voting", deck: "fibonacci", round: round + 1 });
+    expect(room.state.participants["conn-1"]?.vote).toBeNull();
+    send(room, alice, { type: "vote", value: "5", round: round + 1 });
     expect(room.state.participants["conn-1"]?.vote).toBe("5");
   });
 
@@ -221,16 +238,8 @@ describe("PokerRoom", () => {
     it("sends current state to new connection", () => {
       const conn = makeConn("conn-1");
       room.onConnect(conn);
-      expect(conn.send).toHaveBeenCalledWith(
-        JSON.stringify({
-          type: "state",
-          participants: {},
-          phase: "voting",
-          deck: "fibonacci",
-          lastRound: null,
-          topic: "",
-        }),
-      );
+      expect(conn.send).toHaveBeenNthCalledWith(1, "pong");
+      expect(sent(conn).slice(1)).toStrictEqual([stateOf(room)]);
     });
 
     it("lets the last person in when the room is at the cap", () => {
@@ -377,6 +386,7 @@ describe("waking after a sleep", () => {
       deck: "tshirt",
       lastRound: null,
       topic: "",
+      round: room.state.round,
     });
   });
 

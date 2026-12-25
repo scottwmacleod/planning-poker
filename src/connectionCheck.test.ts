@@ -40,6 +40,20 @@ describe("checking the connection", () => {
     expect(onSilent).not.toHaveBeenCalled();
   });
 
+  it("notices a connection that dies as soon as it opens", () => {
+    vi.advanceTimersByTime(2500);
+    expect(onSilent.mock.calls).toStrictEqual([[]]);
+  });
+
+  it("checks from the server's greeting, without calling it an answer", () => {
+    check.heard("pong");
+    check.heard("{}");
+    expect(onAnswer).not.toHaveBeenCalled();
+    expect(check.checkNow()).toBe(true);
+    check.heard("pong");
+    expect(onAnswer.mock.calls).toStrictEqual([[]]);
+  });
+
   describe("once the server has answered a ping", () => {
     beforeEach(() => {
       check.heard("pong");

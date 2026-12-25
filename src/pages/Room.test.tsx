@@ -95,6 +95,7 @@ function state(overrides: Partial<RoomState> = {}): RoomState & { type: "state" 
     deck: "fibonacci",
     lastRound: null,
     topic: "",
+    round: 0,
     ...overrides,
   };
 }
@@ -610,7 +611,10 @@ describe("RoomPage", () => {
       const share = vi.fn<(data: ShareData) => Promise<void>>(async () => {
         await Promise.resolve();
       });
-      vi.stubGlobal("navigator", Object.assign(Object.create(navigator), { share }));
+      vi.stubGlobal(
+        "navigator",
+        Object.create(navigator, { share: { value: share }, onLine: { value: true } }),
+      );
       await renderAlone();
       await user.click(screen.getByRole("button", { name: "Share link" }));
       expect(share).toHaveBeenCalledWith({ title: "Planning poker room", url: ROOM_LINK });
@@ -1015,7 +1019,7 @@ describe("RoomPage", () => {
         state({ participants: { me: me({ vote: "5" }), bob: me({ id: "bob", name: "Bob" }) } }),
       );
       await user.click(screen.getByRole("button", { name: "5" }));
-      expect(sentOf("unvote")).toStrictEqual([{ type: "unvote" }]);
+      expect(sentOf("unvote")).toStrictEqual([{ type: "unvote", round: 0 }]);
       expect(sentOf("vote")).toStrictEqual([]);
     });
 
@@ -1024,7 +1028,7 @@ describe("RoomPage", () => {
       await renderInRoom(state({ phase: "countdown", participants: { me: me({ vote: "5" }) } }));
       expect(screen.getByText(/Everyone’s voted, flipping now/u)).toBeInTheDocument();
       await userEvent.click(screen.getByRole("button", { name: "8" }));
-      expect(sentOf("vote")).toStrictEqual([{ type: "vote", value: "8" }]);
+      expect(sentOf("vote")).toStrictEqual([{ type: "vote", value: "8", round: 0 }]);
     });
 
     it("explains the vote marks", async () => {
@@ -1040,7 +1044,7 @@ describe("RoomPage", () => {
         state({ participants: { me: me(), bob: me({ id: "bob", name: "Bob" }) } }),
       );
       fireEvent.keyDown(document.body, { key: "8" });
-      expect(sentOf("vote")).toStrictEqual([{ type: "vote", value: "8" }]);
+      expect(sentOf("vote")).toStrictEqual([{ type: "vote", value: "8", round: 0 }]);
     });
 
     it("votes 13 when 1 and 3 are typed together, and 1 when 1 is typed alone", async () => {
@@ -1051,15 +1055,15 @@ describe("RoomPage", () => {
       vi.useFakeTimers();
       fireEvent.keyDown(document.body, { key: "1" });
       fireEvent.keyDown(document.body, { key: "3" });
-      expect(sentOf("vote")).toStrictEqual([{ type: "vote", value: "13" }]);
+      expect(sentOf("vote")).toStrictEqual([{ type: "vote", value: "13", round: 0 }]);
       fireEvent.keyDown(document.body, { key: "1" });
       expect(sentOf("vote")).toHaveLength(1);
       act(() => {
         vi.advanceTimersByTime(700);
       });
       expect(sentOf("vote")).toStrictEqual([
-        { type: "vote", value: "13" },
-        { type: "vote", value: "1" },
+        { type: "vote", value: "13", round: 0 },
+        { type: "vote", value: "1", round: 0 },
       ]);
     });
 
@@ -1141,6 +1145,29 @@ describe("RoomPage", () => {
       expect(screen.getByText(/of 2 voted/u)).toHaveTextContent("0 of 2 voted");
     });
 
+    it("counts the five seconds from the oldest unanswered tap", async () => {
+      expect.hasAssertions();
+      vi.useFakeTimers();
+      await renderInRoom(waitingRoom);
+      tap("5");
+      act(() => {
+        vi.advanceTimersByTime(3000);
+      });
+      tap("8");
+      act(() => {
+        vi.advanceTimersByTime(2100);
+      });
+      expect(card("8")).toHaveAttribute("aria-pressed", "false");
+    });
+
+    it("doesn't show a tap made while the browser is offline", async () => {
+      expect.hasAssertions();
+      await renderInRoom(waitingRoom);
+      vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+      tap("5");
+      expect(card("5")).toHaveAttribute("aria-pressed", "false");
+    });
+
     it("lets go of an unanswered vote when the connection drops, and shows none while it's down", async () => {
       expect.hasAssertions();
       await renderInRoom(waitingRoom);
@@ -1172,7 +1199,7 @@ describe("RoomPage", () => {
 
       await user.click(screen.getByRole("button", { name: "Flip cards" }));
       await user.click(screen.getByRole("button", { name: "Flip anyway" }));
-      expect(sentOf("reveal")).toStrictEqual([{ type: "reveal" }]);
+      expect(sentOf("reveal")).toStrictEqual([{ type: "reveal", round: 0 }]);
     });
 
     it("flips straight away once everyone has voted", async () => {
@@ -1185,7 +1212,7 @@ describe("RoomPage", () => {
         }),
       );
       await user.click(screen.getByRole("button", { name: "Flip cards" }));
-      expect(sentOf("reveal")).toStrictEqual([{ type: "reveal" }]);
+      expect(sentOf("reveal")).toStrictEqual([{ type: "reveal", round: 0 }]);
     });
 
     it("asks before flipping while someone is still thinking, naming who", async () => {
@@ -1242,7 +1269,7 @@ describe("RoomPage", () => {
 
       await user.keyboard("f");
       await user.keyboard("f");
-      expect(sentOf("reveal")).toStrictEqual([{ type: "reveal" }]);
+      expect(sentOf("reveal")).toStrictEqual([{ type: "reveal", round: 0 }]);
     });
 
     it("says you when you haven't voted yet", async () => {
@@ -1330,7 +1357,7 @@ describe("RoomPage", () => {
       const user = userEvent.setup();
       await renderInRoom(state({ lastRound: { me: "5" } }));
       await user.click(screen.getByRole("button", { name: "Undo new round" }));
-      expect(sentOf("restoreRound")).toStrictEqual([{ type: "restoreRound" }]);
+      expect(sentOf("restoreRound")).toStrictEqual([{ type: "restoreRound", round: 0 }]);
 
       act(() => {
         socket().receive(state({ participants: { me: me({ vote: "3" }) }, lastRound: null }));
@@ -1360,7 +1387,7 @@ describe("RoomPage", () => {
         "N",
       );
       await user.keyboard("n");
-      expect(sentOf("newRound")).toStrictEqual([{ type: "newRound" }]);
+      expect(sentOf("newRound")).toStrictEqual([{ type: "newRound", round: 0 }]);
     });
 
     it("ignores F and N while you type your name or hold a modifier", async () => {
@@ -1409,7 +1436,9 @@ describe("RoomPage", () => {
       const user = userEvent.setup();
       await renderInRoom();
       await user.click(screen.getByRole("button", { name: "T-shirt" }));
-      expect(sentOf("changeDeck")).toStrictEqual([{ type: "changeDeck", deck: "tshirt" }]);
+      expect(sentOf("changeDeck")).toStrictEqual([
+        { type: "changeDeck", deck: "tshirt", round: 0 },
+      ]);
     });
 
     it("asks before a deck change clears votes, and sends nothing if you keep the deck", async () => {
@@ -1433,7 +1462,9 @@ describe("RoomPage", () => {
 
       await user.click(screen.getByRole("button", { name: "T-shirt" }));
       await user.click(screen.getByRole("button", { name: "Switch deck" }));
-      expect(sentOf("changeDeck")).toStrictEqual([{ type: "changeDeck", deck: "tshirt" }]);
+      expect(sentOf("changeDeck")).toStrictEqual([
+        { type: "changeDeck", deck: "tshirt", round: 0 },
+      ]);
     });
 
     it("voting phase hides the deck for an observer", async () => {
@@ -1452,7 +1483,7 @@ describe("RoomPage", () => {
       expect(screen.queryByRole("button", { name: "Flip cards" })).not.toBeInTheDocument();
 
       await user.click(screen.getByRole("button", { name: "New round" }));
-      expect(sentOf("newRound")).toStrictEqual([{ type: "newRound" }]);
+      expect(sentOf("newRound")).toStrictEqual([{ type: "newRound", round: 0 }]);
     });
   });
 
