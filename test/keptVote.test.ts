@@ -69,6 +69,40 @@ describe("a vote when the connection drops", () => {
     page.unmount();
   });
 
+  it.each<[string, ClientMessage, string | null]>([
+    ["you changed it", { type: "vote", value: "8" }, "8"],
+    ["you took it back", { type: "unvote" }, null],
+  ])(
+    "ends as you left it if %s on a connection that had already died",
+    async (_, change, final) => {
+      expect.assertions(2);
+      const { page, tap } = await enter();
+      tap(VOTE);
+      await wait(100);
+      for (const socket of net.sockets) socket.lifespan = 0;
+      tap(change);
+      await wait(10_000);
+      expect(votesIn(net.room.state)).toStrictEqual([null, final]);
+      expect(votesIn(page.result.current.room)).toStrictEqual([null, final]);
+      page.unmount();
+    },
+  );
+
+  it("isn't sent again if a teammate flips the cards while you're away", async () => {
+    expect.assertions(2);
+    const { page, tap } = await enter();
+    tap(VOTE);
+    await wait(100);
+    net.dropAll();
+    await wait(30);
+    net.teammateSays(bob.line, { type: "vote", value: "3" });
+    net.teammateSays(bob.line, { type: "reveal" });
+    await wait(RECONNECTED);
+    expect(net.room.state.phase).toBe("revealed");
+    expect(votesIn(net.room.state)).toStrictEqual(["3", null]);
+    page.unmount();
+  });
+
   it.each<[string, ClientMessage]>([
     ["you took it back", { type: "unvote" }],
     ["you changed role", { type: "setObserver", isObserver: true }],
