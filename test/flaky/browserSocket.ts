@@ -1,4 +1,4 @@
-import { CLOSED, newLine, OPEN } from "./line";
+import { CLOSED, CLOSING, newLine, OPEN } from "./line";
 import type { Line } from "./line";
 import type { FlakyNetwork } from "./network";
 
@@ -43,7 +43,7 @@ export class BrowserSocket {
   }
 
   public close(): void {
-    this.readyState = CLOSED;
+    this.readyState = CLOSING;
     this.arrive(() => {
       this.net.disconnect(this.line);
     });

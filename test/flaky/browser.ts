@@ -1,14 +1,14 @@
 import { vi } from "vitest";
 
 import { BrowserSocket } from "./browserSocket";
-import { OPEN } from "./line";
+import { CLOSING, OPEN } from "./line";
 import { FlakyNetwork } from "./network";
 import type { RoomServer } from "./network";
 
 export function flakyNetwork(startRoom: () => RoomServer): FlakyNetwork {
   const net = new FlakyNetwork(startRoom);
   const dial = vi.fn<(url: string) => BrowserSocket>((url) => new BrowserSocket(url, net));
-  vi.stubGlobal("WebSocket", Object.assign(dial, { OPEN }));
+  vi.stubGlobal("WebSocket", Object.assign(dial, { CLOSING, OPEN }));
   return net;
 }
 
