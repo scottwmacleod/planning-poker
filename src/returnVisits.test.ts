@@ -62,7 +62,7 @@ describe("saving the site for the next visit", () => {
   });
 
   it("starts three seconds after the page has loaded", async () => {
-    expect.hasAssertions();
+    expect.assertions(4);
     const { register, update } = openPage({ readyState: "interactive" });
     startReturnVisits(true);
     await settle();
@@ -76,7 +76,7 @@ describe("saving the site for the next visit", () => {
   });
 
   it("looks for a new version on every visit, and when shown after an hour", async () => {
-    expect.hasAssertions();
+    expect.assertions(3);
     const { registration, update, tab } = openPage();
     registration.active = {};
     startReturnVisits(true);
@@ -94,7 +94,7 @@ describe("saving the site for the next visit", () => {
     { where: "on a preview", isLive: true, page: { host: "localhost" } },
     { where: "inside another page", isLive: true, page: { isEmbedded: true } },
   ])("does nothing $where", async ({ isLive, page }) => {
-    expect.hasAssertions();
+    expect.assertions(1);
     const { register } = openPage(page);
     startReturnVisits(isLive);
     await settle();
@@ -102,7 +102,7 @@ describe("saving the site for the next visit", () => {
   });
 
   it("clears everything away once it's switched off", async () => {
-    expect.hasAssertions();
+    expect.assertions(3);
     const { register, unregister } = openPage();
     const remove = vi.fn<(name: string) => Promise<boolean>>().mockResolvedValue(true);
     vi.stubGlobal("caches", {
@@ -118,7 +118,7 @@ describe("saving the site for the next visit", () => {
   });
 
   it("carries on when the browser refuses", async () => {
-    expect.hasAssertions();
+    expect.assertions(2);
     const { register } = openPage();
     register.mockRejectedValue(new DOMException("Blocked", "SecurityError"));
     startReturnVisits(true);

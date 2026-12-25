@@ -51,7 +51,7 @@ describe("a return visit", () => {
   it.each(["/", "/?ref=x", "/room/abc12345", "/room/abc12345/"])(
     "shows the saved page at %s without waiting for the network",
     async (url) => {
-      expect.hasAssertions();
+      expect.assertions(3);
       const browser = await visited("a");
       await expect(browser.open(url)).resolves.toBe(pageOf("a"));
       await expect(browser.request("/assets/Room-a.js")).resolves.toMatchObject({ status: 200 });
@@ -60,14 +60,14 @@ describe("a return visit", () => {
   );
 
   it("keeps the page's security headers", async () => {
-    expect.hasAssertions();
+    expect.assertions(1);
     const browser = await visited("a");
     const page = await browser.request("/", { mode: "navigate" });
     expect(page?.headers.get("x-frame-rule")).toBe("portfolio");
   });
 
   it("goes to the network when the page is reloaded", async () => {
-    expect.hasAssertions();
+    expect.assertions(2);
     const browser = await visited("a");
     await expect(browser.open("/", { cache: "no-cache" })).resolves.toBeNull();
     await expect(browser.open("/", { cache: "reload" })).resolves.toBeNull();
@@ -86,7 +86,7 @@ describe("a return visit", () => {
       options: { headers: new Headers({ range: "bytes=0-1" }) },
     },
   ])("leaves $what alone", async ({ url, options }) => {
-    expect.hasAssertions();
+    expect.assertions(1);
     const browser = await visited("a");
     await expect(browser.request(url, options)).resolves.toBeNull();
   });
@@ -102,7 +102,7 @@ describe("an old copy", () => {
   });
 
   it("is used for 15 days, then the network is asked first", async () => {
-    expect.hasAssertions();
+    expect.assertions(3);
     const browser = await visited("a");
     vi.advanceTimersByTime(15 * DAY_MS - 1);
     await browser.open("/");
@@ -114,7 +114,7 @@ describe("an old copy", () => {
   });
 
   it("is good for another 15 days once the network says it's still current", async () => {
-    expect.hasAssertions();
+    expect.assertions(3);
     const browser = await visited("a");
     vi.advanceTimersByTime(16 * DAY_MS);
     await browser.open("/room/abc12345");
@@ -124,7 +124,7 @@ describe("an old copy", () => {
   });
 
   it("never saves a room's address when it's renewed from a room", async () => {
-    expect.hasAssertions();
+    expect.assertions(2);
     const browser = await visited("a");
     vi.advanceTimersByTime(16 * DAY_MS);
     await browser.open("/room/secret12");
@@ -133,7 +133,7 @@ describe("an old copy", () => {
   });
 
   it("isn't trusted when the device's clock has gone backwards", async () => {
-    expect.hasAssertions();
+    expect.assertions(1);
     const browser = await visited("a");
     vi.setSystemTime(Date.now() - DAY_MS);
     await browser.open("/");
@@ -143,7 +143,7 @@ describe("an old copy", () => {
 
 describe("a new version", () => {
   it("is used by the next visit, while open tabs can still load the version before", async () => {
-    expect.hasAssertions();
+    expect.assertions(3);
     const browser = await visited("a");
     await deploy(browser, "b");
     await expect(browser.open("/")).resolves.toBe(pageOf("b"));
@@ -164,7 +164,7 @@ describe("a new version", () => {
       },
     },
   ])("isn't used at all after $what", async ({ broken }) => {
-    expect.hasAssertions();
+    expect.assertions(3);
     const browser = await visited("a");
     browser.state.site = partlyDeployed("b", "/assets/Room-b.js", broken);
     await expect(browser.install(workerOf("b"))).resolves.toBe(false);
@@ -173,7 +173,7 @@ describe("a new version", () => {
   });
 
   it("is fetched again when the browser remembers a page where a script should be", async () => {
-    expect.hasAssertions();
+    expect.assertions(2);
     const browser = await visited("a");
     browser.state.site = rememberedWrongly("c", "b");
     await expect(browser.install(workerOf("b"))).resolves.toBe(true);
@@ -181,7 +181,7 @@ describe("a new version", () => {
   });
 
   it("isn't used when the page comes from another deploy", async () => {
-    expect.hasAssertions();
+    expect.assertions(2);
     const browser = await visited("a");
     browser.state.site = partlyDeployed("b", "/", () => deployed("c")("/"));
     await expect(browser.install(workerOf("b"))).resolves.toBe(false);
@@ -189,7 +189,7 @@ describe("a new version", () => {
   });
 
   it("isn't half saved when storage is full", async () => {
-    expect.hasAssertions();
+    expect.assertions(2);
     const browser = await visited("a");
     browser.storage.isFull = true;
     await expect(deploy(browser, "b")).resolves.toBe(false);
@@ -199,7 +199,7 @@ describe("a new version", () => {
 
 describe("when the saved copy can't be read", () => {
   it("uses the network if storage is blocked", async () => {
-    expect.hasAssertions();
+    expect.assertions(2);
     const browser = await visited("a");
     browser.storage.isBlocked = true;
     await expect(browser.open("/")).resolves.toBe(pageOf("a"));
@@ -208,7 +208,7 @@ describe("when the saved copy can't be read", () => {
   });
 
   it("uses the network if the browser has cleared it, and saves no page without its files", async () => {
-    expect.hasAssertions();
+    expect.assertions(3);
     const browser = await visited("a");
     browser.saved.clear();
     await expect(browser.open("/")).resolves.toBe(pageOf("a"));
@@ -220,7 +220,7 @@ describe("when the saved copy can't be read", () => {
 
 describe("the off switch", () => {
   it("deletes every saved copy, unregisters and answers nothing", async () => {
-    expect.hasAssertions();
+    expect.assertions(4);
     const browser = await visited("a");
     await deploy(browser, "b");
     await browser.install(workerSource(removeReturnVisits, { prefix: "poker-" }));
@@ -233,7 +233,7 @@ describe("the off switch", () => {
 
 describe("the built site", () => {
   it("installs, then opens a room without the network", async () => {
-    expect.hasAssertions();
+    expect.assertions(4);
     const site = await buildSite();
     const browser = fakeBrowser(site.respond);
     await expect(browser.install(site.text("/sw.js"))).resolves.toBe(true);
