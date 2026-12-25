@@ -1,14 +1,12 @@
 import type { InputHTMLAttributes } from "react";
 
-import { cn } from "../../lib/utils";
-
-interface CheckboxProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "type"> {
+interface CheckboxProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "type" | "className"> {
   label: string;
 }
 
-export default function Checkbox({ label, className = "", ...props }: CheckboxProps) {
+export default function Checkbox({ label, ...props }: CheckboxProps) {
   return (
-    <label className={cn("flex min-h-11 cursor-pointer items-center gap-space-3", className)}>
+    <label className="flex min-h-11 cursor-pointer items-center gap-space-3">
       <span className="relative inline-flex shrink-0">
         <input
           type="checkbox"

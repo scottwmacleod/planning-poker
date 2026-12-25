@@ -1,7 +1,7 @@
 import { PartySocket } from "partysocket";
 import { useEffect, useRef, useState } from "react";
 
-import { ROOM_FULL_CODE } from "../lib/limits";
+import { ROOM_FULL_CODE } from "../lib/types";
 import type { ClientMessage, RoomState, ServerMessage } from "../lib/types";
 import { trackRoomJoined, trackSent } from "./analytics";
 import { roomServerHost } from "./roomServer";
@@ -76,12 +76,7 @@ function openRoomSocket(id: string, events: SocketEvents): PartySocket {
   socket.addEventListener("message", (e: MessageEvent<string>) => {
     const data = parseFrame(e.data);
     if (!isStateMessage(data) || !(socket.id in data.participants)) return;
-    events.onState({
-      participants: data.participants,
-      phase: data.phase,
-      deck: data.deck,
-      lastRound: data.lastRound ?? null,
-    });
+    events.onState(data);
   });
 
   return socket;
@@ -155,18 +150,15 @@ export function useRoomConnection(id: string, identity: Identity | null): RoomCo
       openRef.current = false;
       showReconnectingSoon();
     }
-    function wentOffline() {
-      showReconnectingSoon();
-    }
     socket.addEventListener("close", socketClosed);
-    globalThis.addEventListener("offline", wentOffline);
+    globalThis.addEventListener("offline", showReconnectingSoon);
     globalThis.addEventListener("online", backOnline);
     socketRef.current = socket;
     return () => {
       socket.removeEventListener("close", socketClosed);
       stopTimer(unreachableTimer);
       stopTimer(reconnectingTimer);
-      globalThis.removeEventListener("offline", wentOffline);
+      globalThis.removeEventListener("offline", showReconnectingSoon);
       globalThis.removeEventListener("online", backOnline);
       openRef.current = false;
       socket.close();

@@ -2,6 +2,7 @@ import type { ReactElement } from "react";
 import { useEffect, useId, useRef, useState } from "react";
 
 import { players, votedCount } from "../../lib/room";
+import { DECK_LABELS } from "../../lib/types";
 import type { ClientMessage, Deck, Participant, RoomState } from "../../lib/types";
 import { useKey } from "../cardKeys";
 import CardDeck from "./CardDeck";
@@ -12,8 +13,6 @@ interface VotingPanelProps {
   self: Participant | undefined;
   send: (message: ClientMessage) => void;
 }
-
-const DECK_LABELS: Record<Deck, string> = { fibonacci: "Fibonacci", tshirt: "T-shirt" };
 
 const MAX_NAMED_THINKERS = 3;
 
@@ -36,7 +35,7 @@ export function VotingPanel({ room, self, send }: VotingPanelProps): ReactElemen
   const [confirmingFlip, setConfirmingFlip] = useState(false);
   const playerCount = players(room).length;
   const voted = votedCount(room);
-  const thinking = room.phase === "voting" ? players(room).filter((p) => p.vote === null) : [];
+  const thinking = players(room).filter((p) => p.vote === null);
   const othersThinking = thinking.filter((p) => p.id !== self?.id).map((p) => p.name);
   const youAreThinking = thinking.some((p) => p.id === self?.id);
   const asking = confirmingFlip && thinking.length > 0;
@@ -60,9 +59,8 @@ export function VotingPanel({ room, self, send }: VotingPanelProps): ReactElemen
 
   function flip() {
     if (voted === 0) return;
-    if (asking) reveal();
-    else if (thinking.length > 0) setConfirmingFlip(true);
-    else send({ type: "reveal" });
+    if (asking || thinking.length === 0) reveal();
+    else setConfirmingFlip(true);
   }
   useKey("f", flip);
   useKey("escape", () => {
@@ -171,7 +169,6 @@ export function VotingPanel({ room, self, send }: VotingPanelProps): ReactElemen
         ref={flipButton}
         variant={voted > 0 ? "primary" : "outline"}
         size="md"
-        className="press min-h-11"
         disabled={voted === 0}
         aria-keyshortcuts="F"
         onClick={flip}
@@ -182,7 +179,7 @@ export function VotingPanel({ room, self, send }: VotingPanelProps): ReactElemen
         </kbd>
       </Button>
 
-      {room.lastRound !== null && voted === 0 && (
+      {room.lastRound !== null && (
         <Button
           onClick={() => {
             send({ type: "restoreRound" });

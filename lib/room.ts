@@ -4,8 +4,7 @@ import type { ClientMessage, Participant, RoomState } from "./types";
 
 const MAX_NAME_LENGTH = 24;
 
-function cleanName(value: unknown): string | null {
-  if (typeof value !== "string") return null;
+function cleanName(value: string): string | null {
   return value.trim().slice(0, MAX_NAME_LENGTH) || null;
 }
 
@@ -117,7 +116,7 @@ export function applyMessage(
         withParticipant(room, {
           ...self,
           isSpectator: message.isSpectator,
-          vote: message.isSpectator ? null : self.vote,
+          vote: null,
         }),
       );
     }

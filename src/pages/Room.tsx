@@ -240,7 +240,6 @@ export default function RoomPage({ id }: { id: string }) {
   }
 
   function commitRename() {
-    if (!isEditingName) return;
     setIsEditingName(false);
     const n = nameInputRef.current?.value.trim() ?? "";
     if (!n || n === myParticipant?.name) return;
