@@ -163,8 +163,13 @@ export function serveReturnVisits(scope: WorkerScope, build: Build): void {
     }
     const headers = new Headers(saved.headers);
     headers.set(openedAfterCrash, "yes");
-    const cache = await caches.open(cacheName);
-    await cache.put("/", new Response(saved.body, { headers }));
+    try {
+      const cache = await caches.open(cacheName);
+      await cache.put("/", new Response(saved.body, { headers }));
+    } catch {
+      await openFromNetwork(page, url);
+      return;
+    }
     await page.navigate(url);
   }
 

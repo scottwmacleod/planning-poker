@@ -92,6 +92,19 @@ describe("a saved page that doesn't work", () => {
     expect(tab.loads).toBe(3);
   });
 
+  it("is opened from the network after an update if storage is full", async () => {
+    expect.assertions(2);
+    const browser = await visited("a");
+    const tab = await browser.visit("/");
+    await browser.hear(tab, "started");
+    await deploy(browser, "b");
+    browser.storage.isFull = true;
+    await browser.hear(tab, crash("a", "/"));
+    expect(tab).toMatchObject({ loads: 2, shown: pageOf("b") });
+    await browser.hear(tab, crash("b", "/"));
+    expect(tab.loads).toBe(2);
+  });
+
   it("is opened from the network when a tab from the version before this one crashes", async () => {
     expect.assertions(1);
     const browser = await visited("a");
