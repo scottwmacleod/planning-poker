@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { RETURN_VISITS, reloadIfOutdated, startReturnVisits, tellWorker } from "./returnVisits";
+import { RETURN_VISITS, reloadIfOutdated, reportCrash, startReturnVisits } from "./returnVisits";
+import type { PageNews } from "./returnVisitWorker";
 
 const HOUR_MS = 60 * 60 * 1000;
 
@@ -17,12 +18,12 @@ function openPage({
 }: Page = {}) {
   const update = vi.fn<() => Promise<void>>().mockResolvedValue();
   const unregister = vi.fn<() => Promise<boolean>>().mockResolvedValue(true);
-  const postMessage = vi.fn<(news: string) => void>();
+  const postMessage = vi.fn<(news: PageNews) => void>();
   const reload = vi.fn<() => void>();
   const registration = { active: null as object | null, update, unregister };
   const register = vi.fn<(url: string) => Promise<typeof registration>>();
   register.mockResolvedValue(registration);
-  vi.stubGlobal("location", { hostname: host, reload });
+  vi.stubGlobal("location", { hostname: host, href: `https://${host}/room/abc12345`, reload });
   vi.stubGlobal("top", isEmbedded ? {} : globalThis.self);
   const worker = Object.assign(new EventTarget(), { controller: { postMessage } });
   Object.defineProperty(navigator, "serviceWorker", {
@@ -138,17 +139,25 @@ describe("saving the site for the next visit", () => {
       const { postMessage } = openPage(page);
       startReturnVisits(true);
       expect(postMessage.mock.calls).toStrictEqual([["started"]]);
-      tellWorker("stopped");
-      expect(postMessage.mock.calls).toStrictEqual([["started"], ["stopped"]]);
+      reportCrash();
+      const crash = {
+        crashedAt: "https://planning-poker.scottmacleod.co/room/abc12345",
+        script: new URL("returnVisits.ts", import.meta.url).href,
+      };
+      expect(postMessage.mock.calls).toStrictEqual([["started"], [crash]]);
     },
   );
 
-  it("reloads on request only once a newer version has taken over", () => {
+  it("reloads on request only once a newer version has taken over, and not while offline", () => {
     const { worker, reload } = openPage();
+    const onLine = vi.spyOn(navigator, "onLine", "get").mockReturnValue(true);
     startReturnVisits(true);
     expect(reloadIfOutdated()).toBe(false);
-    expect(reload).not.toHaveBeenCalled();
     worker.dispatchEvent(new Event("controllerchange"));
+    onLine.mockReturnValue(false);
+    expect(reloadIfOutdated()).toBe(false);
+    expect(reload).not.toHaveBeenCalled();
+    onLine.mockReturnValue(true);
     expect(reloadIfOutdated()).toBe(true);
     expect(reload.mock.calls).toStrictEqual([[]]);
   });

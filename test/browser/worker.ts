@@ -30,7 +30,7 @@ export interface FakeBrowser {
   open: (path: string, options?: Partial<Request>) => Promise<string | null>;
   savedFiles: () => string[];
   visit: (path: string, visibilityState?: DocumentVisibilityState) => Promise<Tab>;
-  hear: (tab: Tab, news: PageNews) => Promise<void>;
+  hear: (tab: Tab, news: PageNews | "stopped") => Promise<void>;
 }
 
 function memoryCaches(): MemoryCaches {
@@ -190,7 +190,7 @@ export function fakeBrowser(site: Site): FakeBrowser {
     return tab;
   }
 
-  async function hear(source: Tab, data: PageNews) {
+  async function hear(source: Tab, data: PageNews | "stopped") {
     await dispatch(active.get("message"), { source, data });
   }
 
