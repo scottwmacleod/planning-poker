@@ -72,8 +72,9 @@ async function colourLiterals(): Promise<string[]> {
 }
 
 async function undefinedVariables(): Promise<string[]> {
-  const files = [...(await sources()), "src/index.css", "vendor/base/sm-tailwind.css"];
-  const core = await read("vendor/base/sm-core.css");
+  const corePath = "vendor/base/sm-core.css";
+  const files = [...(await sources()), "src/index.css", "vendor/base/sm-tailwind.css", corePath];
+  const core = await read(corePath);
   return matches(files, /var\((?<value>--sm-[\w-]+)/gu, (name) => !core.includes(`${name}:`));
 }
 

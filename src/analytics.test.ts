@@ -3,7 +3,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Participant, RoomState } from "../lib/types";
 import {
   beforeSend,
-  scrubRoomIds,
   startAnalytics,
   trackRoomCreated,
   trackRoomJoined,
@@ -145,19 +144,6 @@ describe("goal events", () => {
   });
 });
 
-describe("scrubRoomIds", () => {
-  it("replaces the room id in a path and a full URL", () => {
-    expect(scrubRoomIds("/room/abc12345")).toBe("/room/:id");
-    expect(scrubRoomIds("https://example.com/room/abc12345?x=1#y")).toBe(
-      "https://example.com/room/:id?x=1#y",
-    );
-  });
-
-  it("leaves other paths alone", () => {
-    expect(scrubRoomIds("/")).toBe("/");
-  });
-});
-
 describe("beforeSend", () => {
   it("strips room ids from every URL property and keeps the rest", () => {
     const event = beforeSend({
@@ -165,7 +151,7 @@ describe("beforeSend", () => {
       properties: {
         $current_url: "https://x.test/room/abc12345",
         $pathname: "/room/abc12345",
-        $referrer: "https://x.test/room/zzz99999",
+        $referrer: "https://x.test/room/zzz99999?x=1#y",
         $screen_width: 390,
         product: "planning-poker",
       },
@@ -173,7 +159,7 @@ describe("beforeSend", () => {
     expect(event.properties).toStrictEqual({
       $current_url: "https://x.test/room/:id",
       $pathname: "/room/:id",
-      $referrer: "https://x.test/room/:id",
+      $referrer: "https://x.test/room/:id?x=1#y",
       $screen_width: 390,
       product: "planning-poker",
     });
@@ -210,8 +196,13 @@ describe("beforeSend", () => {
 });
 
 describe("starting analytics", () => {
-  it("turns off PostHog surveys, so their script is never fetched", () => {
+  it("masks all text and inputs, scrubs room ids and turns off surveys", () => {
     startAnalytics();
-    expect(startPostHog.mock.lastCall?.[0].options.disable_surveys).toBe(true);
+    expect(startPostHog.mock.lastCall?.[0].options).toStrictEqual({
+      mask_all_text: true,
+      session_recording: { maskAllInputs: true, maskTextSelector: "*" },
+      before_send: beforeSend,
+      disable_surveys: true,
+    });
   });
 });

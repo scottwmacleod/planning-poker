@@ -1,4 +1,5 @@
-import { type ComponentProps, lazy } from "react";
+import { lazy } from "react";
+import type { ComponentProps } from "react";
 
 import { RoomNotLoaded } from "./components/RoomNotLoaded";
 

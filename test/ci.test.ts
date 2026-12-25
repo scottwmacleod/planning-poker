@@ -10,7 +10,7 @@ const read = (file: string) => readFileSync(path.join(workflows, file), "utf8");
 
 describe("CI workflows", () => {
   it.each(readdirSync(workflows))("%s calls only this repo's own reusable workflows", (file) => {
-    for (const [, target] of read(file).matchAll(/^\s+uses: (\S+\.yml)\S*$/gmu)) {
+    for (const [, target] of read(file).matchAll(/^\s+uses: (\S+\.yml)\S*(?:\s+#.*)?$/gmu)) {
       expect(target).toMatch(/^\.\/\.github\/workflows\/reusable-[\w-]+\.yml$/u);
     }
   });

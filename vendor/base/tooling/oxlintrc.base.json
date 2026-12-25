@@ -162,25 +162,10 @@
   "overrides": [
     {
       "files": [
-        "**/*.config.ts",
-        "**/*.config.mts",
-        "**/*.config.js",
-        "**/*.config.mjs"
+        "**/*.config.ts"
       ],
       "rules": {
         "import/no-default-export": "off",
-        "import/no-nodejs-modules": "off"
-      }
-    },
-    {
-      "files": [
-        "scripts/**",
-        "**/scripts/**"
-      ],
-      "rules": {
-        "eslint/no-console": "off",
-        "unicorn/no-process-exit": "off",
-        "node/no-sync": "off",
         "import/no-nodejs-modules": "off"
       }
     }

@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -11,7 +11,6 @@ const defaultProps = {
   onVote: vi.fn<(value: string) => void>(),
   onUnvote: vi.fn<() => void>(),
   onChangeDeck: vi.fn<(deck: string) => void>(),
-  disabled: false,
 };
 
 describe("CardDeck", () => {
@@ -20,23 +19,13 @@ describe("CardDeck", () => {
   });
 
   describe("card rendering", () => {
-    it("renders all fibonacci cards", () => {
-      render(<CardDeck {...defaultProps} />);
-      DECKS.fibonacci.forEach((card) => {
-        expect(screen.getByRole("button", { name: String(card) })).toBeInTheDocument();
-      });
-    });
-
-    it("renders all tshirt cards", () => {
-      render(<CardDeck {...defaultProps} deck="tshirt" />);
-      DECKS.tshirt.forEach((card) => {
-        expect(screen.getByRole("button", { name: String(card) })).toBeInTheDocument();
-      });
-    });
-
-    it("does not render tshirt cards when deck is fibonacci", () => {
-      render(<CardDeck {...defaultProps} deck="fibonacci" />);
-      expect(screen.queryByRole("button", { name: "XS" })).not.toBeInTheDocument();
+    it.each([
+      { deck: "fibonacci" as const, cards: ["1", "2", "3", "5", "8", "13", "21", "?"] },
+      { deck: "tshirt" as const, cards: ["XS", "S", "M", "L", "XL", "XXL", "?"] },
+    ])("shows the $deck cards in order", ({ deck, cards }) => {
+      render(<CardDeck {...defaultProps} deck={deck} />);
+      const group = within(screen.getByRole("group", { name: "Cards" }));
+      expect(group.getAllByRole("button").map((card) => card.textContent)).toStrictEqual(cards);
     });
   });
 
@@ -45,21 +34,6 @@ describe("CardDeck", () => {
       render(<CardDeck {...defaultProps} />);
       await userEvent.click(screen.getByRole("button", { name: "5" }));
       expect(defaultProps.onVote).toHaveBeenCalledWith("5");
-    });
-
-    it("does not call onVote when disabled", async () => {
-      render(<CardDeck {...defaultProps} disabled />);
-      await userEvent.click(screen.getByRole("button", { name: "5" }));
-      expect(defaultProps.onVote).not.toHaveBeenCalled();
-    });
-
-    it("keeps disabled cards reachable and says they are unavailable", async () => {
-      render(<CardDeck {...defaultProps} disabled />);
-      const five = screen.getByRole("button", { name: "5" });
-      expect(five).toHaveAttribute("aria-disabled", "true");
-      five.focus();
-      await userEvent.keyboard("{Enter}");
-      expect(defaultProps.onVote).not.toHaveBeenCalled();
     });
 
     it("selected card keeps its border width, so the value never shifts when picked", () => {
@@ -72,10 +46,7 @@ describe("CardDeck", () => {
     it("no card selected when selectedCard is null", () => {
       render(<CardDeck {...defaultProps} selectedCard={null} />);
       DECKS.fibonacci.forEach((card) => {
-        expect(screen.getByRole("button", { name: String(card) })).toHaveAttribute(
-          "aria-pressed",
-          "false",
-        );
+        expect(screen.getByRole("button", { name: card })).toHaveAttribute("aria-pressed", "false");
       });
       expect(screen.queryByText(/You voted/)).not.toBeInTheDocument();
     });

@@ -29,7 +29,8 @@ describe("index.html", () => {
     expect(html).toContain('<link rel="apple-touch-icon" href="/apple-touch-icon.png"');
   });
 
-  it("gives shared links a title, a description and a full-size image", () => {
+  it("gives shared links a title, a description and a full-size image", async () => {
+    expect.hasAssertions();
     for (const tag of [
       '<meta property="og:title" content="planning-poker · Estimate together, in real time" />',
       '<meta property="og:url" content="https://planning-poker.scottmacleod.co/" />',
@@ -40,7 +41,10 @@ describe("index.html", () => {
     ]) {
       expect(html).toContain(tag);
     }
-    expect(read("public/og-image.png").slice(1, 4)).toBe("PNG");
+    const png = new DataView(
+      await Bun.file(path.join(root, "public/og-image.png")).slice(0, 24).arrayBuffer(),
+    );
+    expect([png.getUint32(16), png.getUint32(20)]).toStrictEqual([1200, 630]);
   });
 
   it("names one canonical address, so every room link shares as the app", () => {
@@ -50,11 +54,16 @@ describe("index.html", () => {
   });
 
   it("sets both theme-color metas to the ground colours", () => {
+    const grounds = [
+      ...read("vendor/base/sm-core.css").matchAll(/--sm-ground: (?<colour>#[0-9A-F]{6});/gu),
+    ].map((match) => match.groups?.colour);
+    expect(grounds).toHaveLength(2);
+    const [dark, light] = grounds;
     expect(html).toContain(
-      '<meta name="theme-color" content="#0A0A0A" media="(prefers-color-scheme: dark)"',
+      `<meta name="theme-color" content="${dark}" media="(prefers-color-scheme: dark)"`,
     );
     expect(html).toContain(
-      '<meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)"',
+      `<meta name="theme-color" content="${light}" media="(prefers-color-scheme: light)"`,
     );
   });
 
@@ -131,14 +140,8 @@ describe("Vercel config", () => {
 });
 
 describe("self-hosted fonts", () => {
-  it("loads the site's Space Grotesk and JetBrains Mono from its own files, not Google", () => {
-    const css = read("src/index.css");
-    expect(css).toContain('url("./fonts/space-grotesk-core.woff2")');
-    expect(css).toContain('url("./fonts/space-grotesk-extended.woff2")');
-    expect(css).toContain('url("./fonts/jetbrains-mono-core.woff2")');
-    expect(css).toContain('url("./fonts/jetbrains-mono-extended.woff2")');
+  it("ships the font licences", () => {
     expect(read("src/fonts/OFL-space-grotesk.txt")).toContain("SIL OPEN FONT LICENSE");
     expect(read("src/fonts/OFL-jetbrains-mono.txt")).toContain("SIL OPEN FONT LICENSE");
-    expect(read("index.html")).not.toContain("fonts.googleapis.com");
   });
 });

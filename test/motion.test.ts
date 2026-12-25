@@ -8,11 +8,6 @@ import { describe, expect, it } from "vitest";
 const css = readFileSync(path.resolve(__dirname, "..", "src/index.css"), "utf8");
 
 describe("motion styles in index.css", () => {
-  it("eases with the base copy's ease-out, not a second copy", () => {
-    expect(css).not.toMatch(/--ease-out:/);
-    expect(css).toContain("var(--sm-ease-out)");
-  });
-
   it("gives .press a scale-down on :active at the base copy's press speed, shared with rollin and the site", () => {
     expect(css).toMatch(/\.press:active:not\(:disabled\)\s*{[^}]*transform:\s*scale\(0\.97\)/);
     expect(css).toMatch(

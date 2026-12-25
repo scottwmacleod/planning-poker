@@ -112,7 +112,6 @@ export function VotingPanel({ room, self, send }: VotingPanelProps): ReactElemen
             if (voted === 0) send({ type: "changeDeck", deck });
             else setPendingDeck(deck);
           }}
-          disabled={false}
         />
       )}
 

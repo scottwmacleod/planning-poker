@@ -85,9 +85,6 @@
     }
   },
   "room-server/server.ts": {
-    "import/consistent-type-specifier-style": {
-      "count": 4
-    },
     "import/no-default-export": {
       "count": 1
     },
@@ -111,9 +108,6 @@
     },
     "typescript/no-unsafe-type-assertion": {
       "count": 1
-    },
-    "unicorn/switch-case-braces": {
-      "count": 5
     }
   },
   "room-server/telemetry.test.ts": {
@@ -222,7 +216,7 @@
       "count": 2
     },
     "vitest/prefer-describe-function-title": {
-      "count": 2
+      "count": 1
     },
     "vitest/prefer-import-in-mock": {
       "count": 1
@@ -238,14 +232,11 @@
     "bun/no-useless-spread-fallback": {
       "count": 1
     },
-    "curly": {
-      "count": 1
-    },
     "require-unicode-regexp": {
       "count": 1
     },
     "typescript/explicit-module-boundary-types": {
-      "count": 5
+      "count": 4
     },
     "typescript/no-unsafe-type-assertion": {
       "count": 1
@@ -259,7 +250,7 @@
   },
   "src/components/CardDeck.test.tsx": {
     "react/jsx-props-no-spreading": {
-      "count": 22
+      "count": 18
     },
     "require-unicode-regexp": {
       "count": 2
@@ -268,22 +259,19 @@
       "count": 1
     },
     "unicorn/no-array-for-each": {
-      "count": 3
+      "count": 1
     },
     "vitest/prefer-describe-function-title": {
       "count": 1
     },
     "vitest/prefer-expect-assertions": {
-      "count": 11
+      "count": 9
     },
     "vitest/prefer-lowercase-title": {
       "count": 1
     }
   },
   "src/components/CardDeck.tsx": {
-    "import/consistent-type-specifier-style": {
-      "count": 1
-    },
     "import/no-default-export": {
       "count": 1
     },
@@ -315,23 +303,14 @@
     "react/no-multi-comp": {
       "count": 3
     },
-    "typescript/consistent-return": {
-      "count": 1
-    },
     "typescript/explicit-module-boundary-types": {
       "count": 1
     },
     "typescript/strict-boolean-expressions": {
       "count": 1
-    },
-    "unicorn/switch-case-braces": {
-      "count": 4
     }
   },
   "src/components/PresenceNotices.tsx": {
-    "import/consistent-type-specifier-style": {
-      "count": 1
-    },
     "import/no-default-export": {
       "count": 1
     },
@@ -365,7 +344,7 @@
       "count": 2
     },
     "vitest/prefer-strict-equal": {
-      "count": 2
+      "count": 1
     }
   },
   "src/components/VoteResults.tsx": {
@@ -386,16 +365,7 @@
     }
   },
   "src/components/ui/Button.test.tsx": {
-    "no-div-regex": {
-      "count": 1
-    },
     "react/jsx-boolean-value": {
-      "count": 1
-    },
-    "require-unicode-regexp": {
-      "count": 1
-    },
-    "vitest/no-conditional-in-test": {
       "count": 1
     },
     "vitest/prefer-called-times": {
@@ -411,7 +381,7 @@
       "count": 1
     },
     "vitest/require-mock-type-parameters": {
-      "count": 4
+      "count": 3
     }
   },
   "src/components/ui/Button.tsx": {
@@ -505,7 +475,7 @@
       "count": 1
     },
     "require-unicode-regexp": {
-      "count": 9
+      "count": 7
     },
     "unicorn/prefer-module": {
       "count": 2
@@ -746,9 +716,6 @@
     }
   },
   "src/pages/Room.tsx": {
-    "import/consistent-type-specifier-style": {
-      "count": 2
-    },
     "import/no-default-export": {
       "count": 1
     },
@@ -800,9 +767,6 @@
     }
   },
   "src/roomChunk.tsx": {
-    "import/consistent-type-specifier-style": {
-      "count": 1
-    },
     "no-empty-function": {
       "count": 2
     },
@@ -836,9 +800,6 @@
   },
   "src/vite-env.d.ts": {
     "import/unambiguous": {
-      "count": 1
-    },
-    "promise/prefer-await-to-callbacks": {
       "count": 1
     }
   },
@@ -893,7 +854,7 @@
       "count": 1
     },
     "vitest/prefer-lowercase-title": {
-      "count": 3
+      "count": 1
     }
   },
   "test/docs-links.test.ts": {
@@ -901,7 +862,7 @@
       "count": 2
     },
     "node/no-sync": {
-      "count": 3
+      "count": 2
     },
     "prefer-named-capture-group": {
       "count": 2
@@ -910,9 +871,6 @@
       "count": 2
     },
     "unicorn/prefer-module": {
-      "count": 1
-    },
-    "vitest/prefer-lowercase-title": {
       "count": 1
     }
   },
@@ -966,7 +924,7 @@
       "count": 1
     },
     "require-unicode-regexp": {
-      "count": 9
+      "count": 8
     },
     "unicorn/prefer-module": {
       "count": 1
@@ -984,18 +942,6 @@
     },
     "require-unicode-regexp": {
       "count": 3
-    },
-    "typescript/no-unsafe-argument": {
-      "count": 1
-    },
-    "typescript/no-unsafe-assignment": {
-      "count": 2
-    },
-    "typescript/no-unsafe-call": {
-      "count": 1
-    },
-    "typescript/no-unsafe-member-access": {
-      "count": 4
     },
     "unicorn/prefer-module": {
       "count": 1

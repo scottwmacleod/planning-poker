@@ -7,9 +7,7 @@
     "allow": [
       "Bash(bun install --frozen-lockfile)",
       "Bash(bun run *)",
-      "Bash(bun --bun x tsc *)",
       "Bash(bunx biome *)",
-      "Bash(bun --bun x vitest *)",
       "Bash(bun --bun x wrangler deploy --dry-run*)",
       "Bash(git status *)",
       "Bash(git diff *)",

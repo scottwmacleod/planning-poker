@@ -24,19 +24,6 @@ function statusOf(p: Participant, phase: Phase): Status {
   return phase === "revealed" ? "no-vote" : "thinking";
 }
 
-function srText(status: Status): string {
-  switch (status) {
-    case "observing":
-      return "observing";
-    case "no-vote":
-      return "did not vote";
-    case "thinking":
-      return "still thinking";
-    case "voted":
-      return "voted";
-  }
-}
-
 export default function ParticipantList({
   participants,
   phase,
@@ -150,5 +137,5 @@ function StatusText({
       </>
     );
   }
-  return <span className="sr-only">{srText(status)}</span>;
+  return <span className="sr-only">{status === "voted" ? "voted" : "still thinking"}</span>;
 }

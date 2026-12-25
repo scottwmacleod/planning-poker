@@ -9,11 +9,7 @@ function isTypingTarget(target: EventTarget | null): boolean {
   );
 }
 
-export function useCardKeys(
-  cards: string[],
-  onPick: (card: string) => void,
-  enabled: boolean,
-): void {
+export function useCardKeys(cards: string[], onPick: (card: string) => void): void {
   const typed = useRef("");
   const pending = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pick = useEffectEvent(onPick);
@@ -32,7 +28,7 @@ export function useCardKeys(
     function onKey(event: KeyboardEvent) {
       const ignored =
         event.metaKey || event.ctrlKey || event.altKey || isTypingTarget(event.target);
-      if (!enabled || ignored) return;
+      if (ignored) return;
       const key = event.key.toLowerCase();
       if (key.length !== 1) return;
       const startsAny = (text: string) => lower.some((card) => card.startsWith(text));
@@ -54,7 +50,7 @@ export function useCardKeys(
       if (pending.current !== null) clearTimeout(pending.current);
       typed.current = "";
     };
-  }, [cards, enabled]);
+  }, [cards]);
 }
 
 export function useKey(key: string, onPress: () => void): void {

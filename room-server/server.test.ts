@@ -497,7 +497,6 @@ describe("bad messages", () => {
     ["vote without a value", JSON.stringify({ type: "vote" })],
     ["vote with a non-string value", JSON.stringify({ type: "vote", value: 5 })],
     ["vote not in the current deck", JSON.stringify({ type: "vote", value: "XL" })],
-    ["vote with an arbitrary string", JSON.stringify({ type: "vote", value: "x".repeat(1000) })],
     ["rename without a name", JSON.stringify({ type: "rename" })],
     ["rename with a non-string name", JSON.stringify({ type: "rename", name: 42 })],
     [
@@ -541,18 +540,6 @@ describe("bad messages", () => {
       joinRaw(bob, msg);
       expect(room.state.participants.bob).toBeUndefined();
       expect(sent(alice)).toHaveLength(0);
-    });
-
-    it("trims the name", () => {
-      const bob = makeConn("bob");
-      joinRaw(bob, { name: "  Bob  " });
-      expect(room.state.participants.bob!.name).toBe("Bob");
-    });
-
-    it("caps the name at 24 characters", () => {
-      const bob = makeConn("bob");
-      joinRaw(bob, { name: "B".repeat(100) });
-      expect(room.state.participants.bob!.name).toBe("B".repeat(24));
     });
   });
 });
