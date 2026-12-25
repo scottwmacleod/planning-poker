@@ -60,7 +60,7 @@ CI runs the same gates, plus a dry run of the room server bundle, a bundle size 
 
 ## Deployment
 
-- **Frontend:** Vercel builds and deploys `main` automatically, and builds a preview for each pull request. `NEXT_PUBLIC_ROOM_SERVER_HOST` is set in the Vercel project's environment variables.
+- **Frontend:** Vercel builds and deploys `main` automatically. Pull requests get no preview (ADR-0004). `NEXT_PUBLIC_ROOM_SERVER_HOST` is set in the Vercel project's environment variables.
 - **Room server:** the `deploy-worker` job in [`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs `wrangler deploy` on every push to `main`, after CI passes. It needs the `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` repository secrets. The Worker is served at https://planning-poker.square-poetry-83d1.workers.dev.
 
 ## Contributing
