@@ -2,6 +2,8 @@
 
 Until 25 December 2026, every visit waited about three round trips for `index.html`, although the browser already had everything it names. Now a small service worker keeps the page and its files together, so a return visit paints without waiting for the network. The worker is `src/returnVisitWorker.ts`, the page's half is `src/returnVisits.ts`, and the `returnVisits` plugin in `vite.config.ts` writes `sw.js`.
 
+Measured in Chromium on a new connection with the worker asleep, first paint on the home page went from 1,280 to 68 ms at a 400 ms round trip, 372 to 72 ms at 100 ms, and 200 to 76 ms at 40 ms. With the processor slowed 6 times, a fast connection paints sooner but isn't ready any sooner, because running the scripts takes most of the time.
+
 ## What it answers
 
 - **Only the home page, room pages and `/assets/`.** Analytics, `/_vercel/`, sockets, other sites, anything but a `GET` and requests for part of a file go to the network as before.
