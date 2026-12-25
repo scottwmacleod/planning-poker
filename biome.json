@@ -1,5 +1,5 @@
 {
-  "$schema": "https://biomejs.dev/schemas/2.6.9/schema.json",
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
   "extends": ["./vendor/base/tooling/biome.base.json"],
   "files": {
     "includes": [
@@ -10,8 +10,5 @@
       "!room-server/worker-configuration.d.ts",
       "!vendor"
     ]
-  },
-  "overrides": [
-    { "includes": ["**/*.svg"], "linter": { "rules": { "a11y": { "noSvgWithoutTitle": "off" } } } }
-  ]
+  }
 }

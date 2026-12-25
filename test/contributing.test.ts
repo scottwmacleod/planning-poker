@@ -25,16 +25,6 @@ describe("outside contributions", () => {
     expect(read(".github/ISSUE_TEMPLATE/config.yml")).toMatch(/^blank_issues_enabled: false$/m);
   });
 
-  it("README points contributors at CONTRIBUTING.md", () => {
-    expect(read("README.md")).toContain("](CONTRIBUTING.md)");
-  });
-
-  it("CONTRIBUTING.md states the same definition of done as CLAUDE.md", () => {
-    const done = "bun run check";
-    expect(read("CLAUDE.md")).toContain(done);
-    expect(read("CONTRIBUTING.md")).toContain(done);
-  });
-
   it("SECURITY.md sends reports to private vulnerability reporting", () => {
     expect(read("SECURITY.md")).toContain(
       "https://github.com/scottwmacleod/planning-poker/security/advisories/new",

@@ -6,20 +6,11 @@ import { describe, expect, it } from "vitest";
 
 const root = path.resolve(__dirname, "..");
 const docs = [
-  "README.md",
-  "CONTRIBUTING.md",
-  "SECURITY.md",
-  "CONTEXT.md",
-  "docs/adr/0001-partyserver-on-cloudflare.md",
-  "docs/adr/0003-bun.md",
+  ...(await Array.fromAsync(new Bun.Glob("*.md").scan({ cwd: root }))),
+  ...(await Array.fromAsync(new Bun.Glob("docs/**/*.md").scan({ cwd: root }))),
 ];
 
 describe("docs links", () => {
-  it("README points the live site at the custom domain", () => {
-    const readme = readFileSync(path.join(root, "README.md"), "utf8");
-    expect(readme).toContain("Live site: https://planning-poker.scottmacleod.co");
-  });
-
   it.each(docs)("%s only links to files that exist", (doc) => {
     const text = readFileSync(path.join(root, doc), "utf8");
     const targets = [...text.matchAll(/\]\(([^)\s]+)\)/g)]

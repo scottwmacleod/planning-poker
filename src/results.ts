@@ -1,5 +1,5 @@
-import { cardsOf } from "../lib/cards";
 import { players } from "../lib/room";
+import { DECKS } from "../lib/types";
 import type { Deck, Participant } from "../lib/types";
 
 export type Outlier = "high" | "low";
@@ -36,7 +36,7 @@ export function summariseRound(
   participants: Record<string, Participant>,
   deck: Deck,
 ): RoundResults {
-  const deckCards = cardsOf(deck);
+  const deckCards = DECKS[deck];
   const notInDeck = deckCards.length;
   const noVote = notInDeck + 1;
   const rank = (card: string | null) => {

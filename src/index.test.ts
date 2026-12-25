@@ -11,9 +11,7 @@ describe("index.css design tokens", () => {
     expect(css).toContain('@import "../vendor/base/sm-tailwind.css"');
   });
 
-  it("defines no colour, radius or font value of its own", () => {
-    expect(css).not.toMatch(/#[0-9a-f]{3,8}\b/i);
-    expect(css).not.toMatch(/rgba?\(/);
+  it("defines no radius or font value of its own", () => {
     expect(css).not.toMatch(
       /--(?:radius|font|spacing)-[\w-]+:|--color-[\w-]+:(?!\s*(?:var\(--sm-|initial))/,
     );

@@ -4,11 +4,10 @@ import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import packageJson from "../package.json" with { type: "json" };
+import pkg from "../package.json" with { type: "json" };
 
 const root = path.resolve(__dirname, "..");
 const read = (file: string) => readFileSync(path.join(root, file), "utf8");
-const pkg = JSON.parse(read("package.json"));
 const bun = pkg.packageManager.replace(/^bun@/, "");
 const nvmrc = read(".nvmrc").trim();
 
@@ -38,14 +37,13 @@ describe("Node version", () => {
 
 describe("scripts", () => {
   it("call Bun, not npm, npx or node", () => {
-    for (const [name, script] of Object.entries<string>(pkg.scripts)) {
+    for (const [name, script] of Object.entries(pkg.scripts)) {
       expect(script, name).not.toMatch(/\b(npm|npx|node)\b/);
     }
   });
 
   it("run the local room server on Node, because wrangler dev under Bun answers every request with 503", () => {
-    const { scripts } = packageJson;
-    expect(scripts["dev:room-server"]).toBe("bun x wrangler dev");
-    expect(scripts.dev).toBe("bun run --parallel dev:app dev:room-server");
+    expect(pkg.scripts["dev:room-server"]).toBe("bun x wrangler dev");
+    expect(pkg.scripts.dev).toBe("bun run --parallel dev:app dev:room-server");
   });
 });

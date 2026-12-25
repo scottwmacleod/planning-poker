@@ -25,23 +25,9 @@ const buttonVariants = cva(
   },
 );
 
-type ButtonProps = ComponentProps<typeof UiButton> & VariantProps<typeof buttonVariants>;
+type ButtonProps = Omit<ComponentProps<typeof UiButton>, "className"> &
+  VariantProps<typeof buttonVariants> & { className?: string };
 
-export default function Button({
-  variant,
-  size,
-  type = "button",
-  className = "",
-  ...props
-}: ButtonProps) {
-  const own = buttonVariants({ variant, size });
-  return (
-    <UiButton
-      type={type}
-      className={
-        typeof className === "function" ? (state) => cn(own, className(state)) : cn(own, className)
-      }
-      {...props}
-    />
-  );
+export default function Button({ variant, size, className, ...props }: ButtonProps) {
+  return <UiButton className={cn(buttonVariants({ variant, size }), className)} {...props} />;
 }

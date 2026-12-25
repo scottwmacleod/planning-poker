@@ -7,7 +7,7 @@ Scott's CI speed brief (21 Nov 2026) makes `bun lint` and `bun fmt` the suite's 
 ## The tools
 
 - **`bun lint`** reads `.oxlintrc.json`. Products extend `vendor/sm-core/tooling/oxlintrc.base.json`. `bun lint` is only in Bun's canary, so products pin the exact build the trial used, `bun@1.4.5-canary.20261120.1`, through `bun x`. Move to the stable release once it ships `bun lint`.
-- **`bun fmt`** reads `.oxfmtrc.json`, which sync installs from `tooling/oxfmtrc.json`: 100 columns, Prettier's other defaults, imports sorted. It is in stable Bun 1.4.5. It also formats Markdown, YAML and JSON, which Biome didn't. Files sync installs, and the two ratchet files, are ignored, since a formatted copy would fail `verify.mjs`.
+- **`bun fmt`** reads `.oxfmtrc.json`: 100 columns, Prettier's other defaults, imports sorted. It is in stable Bun 1.4.5. It also formats Markdown, YAML and JSON, which Biome didn't. Files sync installs, and the two ratchet files, are ignored, since a formatted copy would fail `verify.mjs`.
 - **Biome** stays for the rules `bun lint` doesn't have. `tooling/biome.base.json` now turns off Biome's formatter and import sorting, runs the recommended rules on CSS, and runs the 9 JavaScript rules listed below. Products run `biome lint`, not `biome check`.
 
 ## What bun lint misses

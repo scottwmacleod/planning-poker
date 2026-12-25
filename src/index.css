@@ -2,7 +2,6 @@
 @import "tailwindcss";
 @import "../vendor/base/sm-core.css" layer(components);
 @import "../vendor/base/sm-tailwind.css";
-@source not "../.claude";
 
 @theme inline {
   --color-*: initial;

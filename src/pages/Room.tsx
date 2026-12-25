@@ -1,4 +1,5 @@
-import { type MouseEvent, type RefObject, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { MouseEvent, RefObject } from "react";
 
 import type { Participant } from "../../lib/types";
 import { CantReachRoom } from "../components/CantReachRoom";

@@ -1,17 +1,16 @@
-import { type Connection, routePartykitRequest, Server } from "partyserver";
+import { routePartykitRequest, Server } from "partyserver";
+import type { Connection } from "partyserver";
 
 import { isDeck } from "../lib/cards";
 import { applyMessage, createRoom, leave, viewFor } from "../lib/room";
 import {
   AUTO_REVEAL_DELAY_MS,
-  type ClientMessage,
   MAX_CONNECTIONS_PER_ROOM,
   MAX_MESSAGE_LENGTH,
   MAX_MESSAGES_PER_SECOND,
   ROOM_FULL_CODE,
-  type RoomState,
-  type ServerMessage,
 } from "../lib/types";
+import type { ClientMessage, RoomState, ServerMessage } from "../lib/types";
 import { readObserving, withBothWords } from "./observerWords";
 import { putBack, readSaved, restoreRoom, saveFor } from "./savedRoom";
 import type { SavedConnection } from "./savedRoom";
@@ -60,17 +59,22 @@ function parseClientMessage(raw: string): ClientMessage | null {
       if (typeof msg.name !== "string") return null;
       return { type: "rename", name: msg.name };
     }
-    case "vote":
+    case "vote": {
       return typeof msg.value === "string" ? { type: "vote", value: msg.value } : null;
+    }
     case "setObserver":
-    case "setSpectator":
+    case "setSpectator": {
       return setObserverMessage(msg);
-    case "changeDeck":
+    }
+    case "changeDeck": {
       return isDeck(msg.deck) ? { type: "changeDeck", deck: msg.deck } : null;
-    case "setTopic":
+    }
+    case "setTopic": {
       return typeof msg.topic === "string" ? { type: "setTopic", topic: msg.topic } : null;
-    default:
+    }
+    default: {
       return null;
+    }
   }
 }
 

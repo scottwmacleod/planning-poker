@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import type { Participant } from "../../lib/types";
 import type { CssVars } from "../cssVars";
-import { type PresenceChange, presenceChanges } from "../presence";
+import { presenceChanges } from "../presence";
+import type { PresenceChange } from "../presence";
 
 const NOTICE_MS = 4000;
 const noticeTiming: CssVars = { "--notice-ms": `${NOTICE_MS}ms` };

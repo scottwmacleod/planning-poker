@@ -3,7 +3,6 @@
   "compilerOptions": {
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "types": ["node", "bun-types", "bun-types/vitest", "@testing-library/jest-dom/vitest"],
-    "resolveJsonModule": true,
     "jsx": "react-jsx"
   },
   "include": ["src", "lib", "test", "vite.config.ts"]

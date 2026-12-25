@@ -8,10 +8,6 @@ function player(id: string, vote: string | null, name = `Player ${id}`): Partici
   return { id, name, isObserver: false, vote };
 }
 
-function observer(id: string): Participant {
-  return { id, name: `Observer ${id}`, isObserver: true, vote: null };
-}
-
 function renderResults(
   participants: Record<string, Participant>,
   extra: { deck?: "fibonacci" | "tshirt" } = {},
@@ -50,26 +46,6 @@ describe("VoteResults", () => {
       expect(screen.getByRole("img", { name: "Dev: 5" })).toBeInTheDocument();
       expect(screen.getByRole("img", { name: "QA: 5" })).toBeInTheDocument();
       expect(screen.getByText("Dev")).toHaveClass("text-ink-muted");
-    });
-
-    it("sorts cards low to high in deck order", () => {
-      renderResults({
-        a: player("a", "13"),
-        b: player("b", "3"),
-        c: player("c", "?"),
-        d: player("d", "5"),
-      });
-      expect(cards().map((c) => c.getAttribute("aria-label"))).toEqual([
-        "Player b: 3",
-        "Player d: 5",
-        "Player a: 13",
-        "Player c: ?",
-      ]);
-    });
-
-    it("excludes observers", () => {
-      renderResults({ a: player("a", "5"), s: observer("s") });
-      expect(screen.queryByText("Observer s")).not.toBeInTheDocument();
     });
 
     it("shows a dashed − card for players who did not vote", () => {

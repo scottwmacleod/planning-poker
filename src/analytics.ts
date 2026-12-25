@@ -5,15 +5,16 @@ import { landedOnRoom } from "./navigation";
 
 const ROOM_ID = /\/room\/[^/?#]+/g;
 
-export function scrubRoomIds(value: string) {
+function scrubRoomIds(value: string) {
   return value.replace(ROOM_ID, "/room/:id");
 }
 
 function scrubDeep(value: unknown): unknown {
   if (typeof value === "string") return value.includes("/room/") ? scrubRoomIds(value) : value;
   if (Array.isArray(value)) return value.map(scrubDeep);
-  if (value && typeof value === "object")
+  if (value && typeof value === "object") {
     return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, scrubDeep(v)]));
+  }
   return value;
 }
 

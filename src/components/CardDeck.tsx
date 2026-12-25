@@ -1,6 +1,5 @@
-import { useMemo } from "react";
-
-import { DECK_LABELS, DECKS, type Deck } from "../../lib/types";
+import { DECK_LABELS, DECKS } from "../../lib/types";
+import type { Deck } from "../../lib/types";
 import { useCardKeys } from "../cardKeys";
 import { segmentClass, Toggle, ToggleGroup } from "./ui";
 
@@ -10,7 +9,6 @@ interface CardDeckProps {
   onVote: (value: string) => void;
   onUnvote: () => void;
   onChangeDeck: (deck: Deck) => void;
-  disabled: boolean;
 }
 
 const DECK_NAMES: Deck[] = ["fibonacci", "tshirt"];
@@ -21,11 +19,9 @@ export default function CardDeck({
   onVote,
   onUnvote,
   onChangeDeck,
-  disabled,
 }: CardDeckProps) {
   const cards = DECKS[deck];
-  const values = useMemo(() => DECKS[deck].map(String), [deck]);
-  useCardKeys(values, onVote, !disabled);
+  useCardKeys(cards, onVote);
 
   return (
     <div className="flex flex-col items-center gap-space-4 sm:gap-space-5 w-full">
@@ -50,17 +46,15 @@ export default function CardDeck({
           if (val === undefined) onUnvote();
           else onVote(val);
         }}
-        disabled={disabled}
         className="flex flex-wrap justify-center gap-space-2 sm:gap-space-3 px-space-2"
       >
         {cards.map((card) => {
-          const val = String(card);
-          const isSelected = selectedCard === val;
+          const isSelected = selectedCard === card;
           return (
             <Toggle
-              key={val}
-              value={val}
-              className={`focus-ring press relative w-12 h-18 sm:w-16 sm:h-24 sm-piece font-mono font-semibold tabular-nums text-base sm:text-2xl select-none touch-manipulation data-disabled:opacity-40 data-disabled:cursor-not-allowed ${
+              key={card}
+              value={card}
+              className={`focus-ring press relative w-12 h-18 sm:w-16 sm:h-24 sm-piece font-mono font-semibold tabular-nums text-base sm:text-2xl select-none touch-manipulation ${
                 isSelected
                   ? "border-signal-ink inset-ring inset-ring-signal-ink bg-signal-ink/10 text-signal-ink"
                   : "text-ink hover:bg-ink/5"
@@ -74,7 +68,7 @@ export default function CardDeck({
                   +
                 </span>
               )}
-              {val}
+              {card}
             </Toggle>
           );
         })}
