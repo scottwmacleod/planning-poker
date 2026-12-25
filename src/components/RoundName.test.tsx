@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
@@ -50,6 +50,16 @@ describe("the round name field", () => {
     await userEvent.clear(field);
     await userEvent.type(field, "Oops{Escape}");
     expect(field).toHaveValue("Login page");
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it("keeps editing while Enter confirms a word on a Japanese, Chinese or Korean keyboard", () => {
+    expect.hasAssertions();
+    const { field, send } = renderName();
+    field.focus();
+    fireEvent.change(field, { target: { value: "ログイン" } });
+    fireEvent.keyDown(field, { key: "Enter", isComposing: true });
+    expect(field).toHaveFocus();
     expect(send).not.toHaveBeenCalled();
   });
 
