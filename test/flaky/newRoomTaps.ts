@@ -16,9 +16,13 @@ export function newRoomId(net: FlakyNetwork, id: string): string {
   return id;
 }
 
+function yours(room: RoomState | null, selfId: string): string {
+  return JSON.stringify([room?.participants[selfId], room?.topic]);
+}
+
 interface NewRoomTaps {
   tapAway: (count: number) => Promise<void>;
-  votesOutOfTurn: () => (string | null)[];
+  screensOutOfTurn: () => string[];
   expected: () => RoomState;
   current: () => RoomConnection;
   leave: () => void;
@@ -38,10 +42,10 @@ export function tapInNewRoom(net: FlakyNetwork, seed: number): NewRoomTaps {
   };
 
   const id = newRoomId(net, `tapped-${seed}`);
-  const votesShown: (string | null)[] = [];
+  const screens: string[] = [];
   const page = renderHook(() => {
     const connection = useRoomConnection(id, { name: "Alice", isObserver: false });
-    votesShown.push(connection.room?.participants[connection.selfId]?.vote ?? null);
+    screens.push(yours(connection.room, connection.selfId));
     return connection;
   });
   const { selfId } = page.result.current;
@@ -50,7 +54,7 @@ export function tapInNewRoom(net: FlakyNetwork, seed: number): NewRoomTaps {
     name: "Alice",
     isObserver: false,
   });
-  const votesTapped: (string | null)[] = [null];
+  const screensDue = [yours(expected, selfId)];
 
   function tap(count: number): void {
     const vote: ClientMessage = { type: "vote", value: DECKS.fibonacci[below(8)] ?? "?" };
@@ -58,11 +62,12 @@ export function tapInNewRoom(net: FlakyNetwork, seed: number): NewRoomTaps {
       { type: "unvote" },
       { type: "rename", name: `Alice ${count}` },
       { type: "setTopic", topic: `Ticket ${count}` },
+      { type: "setObserver", isObserver: below(2) === 0 },
     ];
-    const message = others[below(5)] ?? vote;
+    const message = others[below(7)] ?? vote;
     page.result.current.send(message);
     expected = applyMessage(expected, selfId, message);
-    votesTapped.push(expected.participants[selfId]?.vote ?? null);
+    screensDue.push(yours(expected, selfId));
   }
 
   async function tapAway(count: number): Promise<void> {
@@ -73,17 +78,17 @@ export function tapInNewRoom(net: FlakyNetwork, seed: number): NewRoomTaps {
     if (count > 1) await tapAway(count - 1);
   }
 
-  function votesOutOfTurn(): (string | null)[] {
+  function screensOutOfTurn(): string[] {
     let next = 0;
-    return votesShown.filter((vote) => {
-      while (next < votesTapped.length && votesTapped[next] !== vote) next += 1;
-      return next === votesTapped.length;
+    return screens.filter((screen) => {
+      while (next < screensDue.length && screensDue[next] !== screen) next += 1;
+      return next === screensDue.length;
     });
   }
 
   return {
     tapAway,
-    votesOutOfTurn,
+    screensOutOfTurn,
     expected: () => expected,
     current: () => page.result.current,
     leave: page.unmount,

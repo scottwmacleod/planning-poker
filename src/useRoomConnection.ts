@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { applyMessage } from "../lib/room";
-import type { ClientMessage, RoomState } from "../lib/types";
+import type { ClientMessage, Phase, RoomState } from "../lib/types";
 import { trackRoomJoined, trackSent } from "./analytics";
 import { changesSinceJoin, tapsToSend, useNewRoom } from "./newRoom";
 import type { NewRoom } from "./newRoom";
@@ -30,6 +30,7 @@ export interface Identity {
 
 export interface RoomConnection {
   room: RoomState | null;
+  confirmedPhase: Phase | null;
   selfId: string;
   full: boolean;
   unreachable: boolean;
@@ -53,7 +54,7 @@ export function useRoomConnection(id: string, identity: Identity | null): RoomCo
     id,
     identity && joinMessage(identity),
   );
-  const { room, setRoom, showOwnTap, forgetOwnTaps } = useRoomWithOwnTaps();
+  const { room, confirmed, setRoom, showOwnTap, forgetOwnTaps } = useRoomWithOwnTaps();
   const [selfId, setSelfId] = useState(ownId ?? "");
   const [full, setFull] = useState(false);
   const [unreachable, setUnreachable] = useState(false);
@@ -101,15 +102,12 @@ export function useRoomConnection(id: string, identity: Identity | null): RoomCo
       function sendNow(message: ClientMessage) {
         trackSent(latest, me, message);
         socketRef.current?.send(message);
+        showOwnTap(me, message);
         latest = applyMessage(latest, me, message);
       }
+      setRoom(joined);
       for (const change of changesSinceJoin(newRoom, joined)) sendNow(change);
-      setRoom(latest);
-      for (const tap of tapsToSend(newRoom, latest)) {
-        const message = inRound(tap, joined.round);
-        sendNow(message);
-        showOwnTap(me, message);
-      }
+      for (const tap of tapsToSend(newRoom, latest)) sendNow(inRound(tap, joined.round));
     }
     const socket = new RoomSocket(id, ownId, {
       onOpen: (socketId) => {
@@ -217,5 +215,14 @@ export function useRoomConnection(id: string, identity: Identity | null): RoomCo
     }
   }
 
-  return { room: room ?? roomBeforeJoin, selfId, full, unreachable, reconnecting, retry, send };
+  return {
+    room: room ?? roomBeforeJoin,
+    confirmedPhase: (confirmed ?? roomBeforeJoin)?.phase ?? null,
+    selfId,
+    full,
+    unreachable,
+    reconnecting,
+    retry,
+    send,
+  };
 }

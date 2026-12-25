@@ -38,8 +38,8 @@ function roomOf(...participants: Participant[]): RoomState {
 
 function shownAfterVote(room: RoomState, value: string): RoomState {
   const joined = ownTapsReducer(NOTHING_YET, { type: "received", room });
-  const message = { type: "vote", value } as const;
-  const { shown } = ownTapsReducer(joined, { type: "sent", selfId: "me", message });
+  const tap = { type: "vote", value } as const;
+  const { shown } = ownTapsReducer(joined, { type: "sent", selfId: "me", tap });
   if (shown === null) throw new Error("No room to show");
   return shown;
 }

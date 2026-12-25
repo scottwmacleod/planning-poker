@@ -3,20 +3,20 @@ import { useCallback, useEffect, useReducer } from "react";
 import { applyMessage } from "../lib/room";
 import type { ClientMessage, RoomState } from "../lib/types";
 
-const VOTE_CONFIRM_MS = 5000;
+const CONFIRM_MS = 5000;
 
-type VoteMessage = Extract<ClientMessage, { type: "vote" | "unvote" }>;
+export type OwnTap = Exclude<ClientMessage, { type: "join" | "reveal" }>;
 
 export interface OwnTapsState {
   confirmed: RoomState | null;
   selfId: string;
-  waiting: VoteMessage[];
+  waiting: OwnTap[];
   shown: RoomState | null;
 }
 
 export type OwnTapsAction =
   | { type: "received"; room: RoomState }
-  | { type: "sent"; selfId: string; message: VoteMessage }
+  | { type: "sent"; selfId: string; tap: OwnTap }
   | { type: "forget" };
 
 export const NOTHING_YET: OwnTapsState = {
@@ -26,20 +26,29 @@ export const NOTHING_YET: OwnTapsState = {
   shown: null,
 };
 
-function voteAfter(message: VoteMessage): string | null {
-  return message.type === "vote" ? message.value : null;
+export function isShownAtOnce(message: ClientMessage): message is OwnTap {
+  return message.type !== "join" && message.type !== "reveal";
+}
+
+function withTap(room: RoomState, selfId: string, tap: OwnTap): RoomState {
+  const next = applyMessage(room, selfId, tap);
+  return tap.type === "setObserver" && next !== room ? { ...next, phase: room.phase } : next;
+}
+
+function isVoteIn(room: RoomState, selfId: string, tap: OwnTap | undefined): boolean {
+  const vote = room.participants[selfId]?.vote;
+  if (tap?.type === "vote") return vote === tap.value;
+  return tap?.type === "unvote" && vote === null;
 }
 
 function received(state: OwnTapsState, room: RoomState): OwnTapsState {
   const { selfId, waiting } = state;
-  const [oldest] = waiting;
-  const answered =
-    oldest !== undefined && room.participants[selfId]?.vote === voteAfter(oldest) ? 1 : 0;
-  const left: VoteMessage[] = [];
+  const answered = isVoteIn(room, selfId, waiting[0]) ? 1 : 0;
+  const left: OwnTap[] = [];
   let shown = room;
-  for (const message of waiting.slice(answered)) {
-    const next = applyMessage(shown, selfId, message);
-    if (next !== shown) left.push(message);
+  for (const tap of waiting.slice(answered)) {
+    const next = withTap(shown, selfId, tap);
+    if (next !== shown) left.push(tap);
     shown = next;
   }
   return {
@@ -50,11 +59,11 @@ function received(state: OwnTapsState, room: RoomState): OwnTapsState {
   };
 }
 
-function sent(state: OwnTapsState, selfId: string, message: VoteMessage): OwnTapsState {
+function sent(state: OwnTapsState, selfId: string, tap: OwnTap): OwnTapsState {
   if (state.shown === null) return state;
-  const shown = applyMessage(state.shown, selfId, message);
+  const shown = withTap(state.shown, selfId, tap);
   if (shown === state.shown) return state;
-  return { ...state, selfId, waiting: [...state.waiting, message], shown };
+  return { ...state, selfId, waiting: [...state.waiting, tap], shown };
 }
 
 export function ownTapsReducer(state: OwnTapsState, action: OwnTapsAction): OwnTapsState {
@@ -63,7 +72,7 @@ export function ownTapsReducer(state: OwnTapsState, action: OwnTapsAction): OwnT
       return received(state, action.room);
     }
     case "sent": {
-      return sent(state, action.selfId, action.message);
+      return sent(state, action.selfId, action.tap);
     }
     case "forget": {
       return state.waiting.length === 0 ? state : { ...state, waiting: [], shown: state.confirmed };
@@ -76,19 +85,18 @@ export function ownTapsReducer(state: OwnTapsState, action: OwnTapsAction): OwnT
 
 export function useRoomWithOwnTaps(): {
   room: RoomState | null;
+  confirmed: RoomState | null;
   setRoom: (room: RoomState) => void;
   showOwnTap: (selfId: string, message: ClientMessage) => void;
   forgetOwnTaps: () => void;
 } {
-  const [{ shown, waiting }, dispatch] = useReducer(ownTapsReducer, NOTHING_YET);
+  const [{ shown, confirmed, waiting }, dispatch] = useReducer(ownTapsReducer, NOTHING_YET);
 
   const setRoom = useCallback((room: RoomState) => {
     dispatch({ type: "received", room });
   }, []);
   const showOwnTap = useCallback((selfId: string, message: ClientMessage) => {
-    if (message.type === "vote" || message.type === "unvote") {
-      dispatch({ type: "sent", selfId, message });
-    }
+    if (isShownAtOnce(message)) dispatch({ type: "sent", selfId, tap: message });
   }, []);
   const forgetOwnTaps = useCallback(() => {
     dispatch({ type: "forget" });
@@ -96,11 +104,11 @@ export function useRoomWithOwnTaps(): {
 
   const [oldest] = waiting;
   useEffect(() => {
-    const timer = oldest === undefined ? null : setTimeout(forgetOwnTaps, VOTE_CONFIRM_MS);
+    const timer = oldest === undefined ? null : setTimeout(forgetOwnTaps, CONFIRM_MS);
     return () => {
       if (timer !== null) clearTimeout(timer);
     };
   }, [oldest, forgetOwnTaps]);
 
-  return { room: shown, setRoom, showOwnTap, forgetOwnTaps };
+  return { room: shown, confirmed, setRoom, showOwnTap, forgetOwnTaps };
 }

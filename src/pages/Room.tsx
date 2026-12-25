@@ -204,6 +204,7 @@ export default function RoomPage({ id }: { id: string }) {
   const nameInputRef = useRef<HTMLInputElement>(null);
   const {
     room: roomState,
+    confirmedPhase,
     selfId: myId,
     full: roomFull,
     unreachable,
@@ -301,7 +302,7 @@ export default function RoomPage({ id }: { id: string }) {
   return (
     <main className="flex min-h-dvh flex-col bg-ground text-ink">
       <p className="sr-only" aria-live="polite" aria-atomic="true">
-        {roomState.phase === "revealed" ? "Cards revealed" : "Voting in progress"}
+        {confirmedPhase === "revealed" ? "Cards revealed" : "Voting in progress"}
       </p>
 
       <header className="flex items-center justify-between gap-space-2 px-space-4 sm:px-space-5 py-space-3 sm:py-space-4 border-b border-line shrink-0">
