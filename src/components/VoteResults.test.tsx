@@ -14,13 +14,13 @@ function spectator(id: string): Participant {
 
 function renderResults(
   participants: Record<string, Participant>,
-  extra: { deck?: "fibonacci" | "tshirt"; onNewRound?: () => void } = {},
+  extra: { deck?: "fibonacci" | "tshirt" } = {},
 ) {
   return render(
     <VoteResults
       participants={participants}
       deck={extra.deck ?? "fibonacci"}
-      onNewRound={extra.onNewRound ?? (() => {})}
+      onNewRound={() => {}}
     />,
   );
 }
