@@ -218,7 +218,8 @@ export function VotingPanel({ room, self, reconnecting, send }: VotingPanelProps
 
       {room.lastRound !== null && (
         <Button
-          onClick={() => {
+          onClick={({ detail: clicksInARow }) => {
+            if (clicksInARow > 1) return;
             cardKeys.drop();
             send({ type: "restoreRound" });
           }}
