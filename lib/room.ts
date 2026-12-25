@@ -5,6 +5,8 @@ import type { ClientMessage, Participant, RoomState } from "./types";
 const MAX_NAME_LENGTH = 24;
 const MAX_TOPIC_LENGTH = 80;
 
+export const UNNUMBERED_ROUND = 0;
+
 function cleanName(value: string): string | null {
   return value.trim().slice(0, MAX_NAME_LENGTH) || null;
 }
@@ -16,7 +18,7 @@ export function createRoom(): RoomState {
     deck: "fibonacci",
     lastRound: null,
     topic: "",
-    round: 0,
+    round: UNNUMBERED_ROUND,
   };
 }
 

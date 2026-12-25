@@ -17,12 +17,14 @@ export function RoomStage({
   roomId,
   room,
   selfId,
+  reconnecting,
   send,
 }: {
   roomId: string;
   room: RoomState;
   selfId: string;
-  send: (message: ClientMessage) => void;
+  reconnecting: boolean;
+  send: (...messages: ClientMessage[]) => void;
 }): ReactElement {
   const [inviteDone, setInviteDone] = useState(
     () => readStored("sessionStorage", inviteDoneKey(roomId)) === "true",
@@ -50,7 +52,14 @@ export function RoomStage({
         />
       );
     }
-    return <VotingPanel room={room} self={room.participants[selfId]} send={send} />;
+    return (
+      <VotingPanel
+        room={room}
+        self={room.participants[selfId]}
+        reconnecting={reconnecting}
+        send={send}
+      />
+    );
   }
 
   return (

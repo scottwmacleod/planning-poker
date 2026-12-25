@@ -390,7 +390,13 @@ export default function RoomPage({ id }: { id: string }) {
         </aside>
 
         <section className="flex-1 flex flex-col items-center justify-center gap-space-5 sm:gap-space-6 p-space-4 sm:p-space-5 overflow-y-auto">
-          <RoomStage roomId={id} room={roomState} selfId={myId} send={send} />
+          <RoomStage
+            roomId={id}
+            room={roomState}
+            selfId={myId}
+            reconnecting={reconnecting}
+            send={send}
+          />
         </section>
       </div>
     </main>
