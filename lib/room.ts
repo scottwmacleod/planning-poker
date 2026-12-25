@@ -10,7 +10,14 @@ function cleanName(value: string): string | null {
 }
 
 export function createRoom(): RoomState {
-  return { participants: {}, phase: "voting", deck: "fibonacci", lastRound: null, topic: "" };
+  return {
+    participants: {},
+    phase: "voting",
+    deck: "fibonacci",
+    lastRound: null,
+    topic: "",
+    round: 0,
+  };
 }
 
 export function players(room: Pick<RoomState, "participants">): Participant[] {
@@ -44,7 +51,7 @@ function startRound(
   const participants = Object.fromEntries(
     Object.entries(room.participants).map(([id, p]) => [id, { ...p, vote: null }]),
   );
-  return { ...room, participants, phase: "voting", deck, lastRound };
+  return { ...room, participants, phase: "voting", deck, lastRound, round: room.round + 1 };
 }
 
 function votesOf(room: RoomState): RoomState["lastRound"] {
@@ -115,6 +122,7 @@ export function applyMessage(
   participantId: string,
   message: ClientMessage,
 ): RoomState {
+  if (message.round !== undefined && message.round !== room.round) return room;
   const self = room.participants[participantId];
 
   switch (message.type) {

@@ -26,9 +26,10 @@ export type RoomState = {
   deck: Deck;
   lastRound: Record<string, string> | null;
   topic: string;
+  round: number;
 };
 
-export type ClientMessage =
+export type ClientMessage = { round?: number } & (
   | { type: "join"; name: string; isObserver: boolean }
   | { type: "vote"; value: string }
   | { type: "unvote" }
@@ -38,7 +39,8 @@ export type ClientMessage =
   | { type: "newRound" }
   | { type: "restoreRound" }
   | { type: "changeDeck"; deck: Deck }
-  | { type: "setTopic"; topic: string };
+  | { type: "setTopic"; topic: string }
+);
 
 export type ServerMessage = { type: "state" } & RoomState;
 

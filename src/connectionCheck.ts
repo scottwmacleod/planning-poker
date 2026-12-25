@@ -28,7 +28,7 @@ export function startConnectionCheck({
   onSilent,
   onShown,
 }: CheckEvents): ConnectionCheck {
-  let serverAnswers = false;
+  let serverAnswers: boolean | undefined = false;
   let deadline: ReturnType<typeof setTimeout> | undefined;
 
   function stopWaiting() {
@@ -44,17 +44,22 @@ export function startConnectionCheck({
   }
 
   function checkNow() {
-    if (!serverAnswers || !shouldCheck()) return false;
+    if (serverAnswers === false || !shouldCheck()) return false;
     ping();
     startWaiting();
     return true;
   }
 
+  function opened() {
+    serverAnswers = undefined;
+    if (!checkNow()) ping();
+  }
+
   function heard(data: string) {
     stopWaiting();
-    if (data !== PONG) return;
-    serverAnswers = true;
-    if (shouldCheck()) onAnswer();
+    const isGreeting = serverAnswers === undefined;
+    serverAnswers = data === PONG || serverAnswers === true;
+    if (data === PONG && !isGreeting && shouldCheck()) onAnswer();
   }
 
   function visibilityChanged() {
@@ -69,7 +74,7 @@ export function startConnectionCheck({
   }, PING_EVERY_MS);
 
   return {
-    opened: ping,
+    opened,
     heard,
     closed: () => {
       stopWaiting();

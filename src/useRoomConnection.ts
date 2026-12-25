@@ -39,6 +39,12 @@ function joinMessage(identity: Identity): ClientMessage {
   return { type: "join", ...identity };
 }
 
+const FOR_ANY_ROUND = new Set<ClientMessage["type"]>(["join", "rename", "setObserver", "setTopic"]);
+
+function inRound(message: ClientMessage, round: number | undefined): ClientMessage {
+  return FOR_ANY_ROUND.has(message.type) ? message : { ...message, round };
+}
+
 export function useRoomConnection(id: string, identity: Identity | null): RoomConnection {
   const { room, setRoom, showOwnVote, forgetOwnVote } = useRoomWithOwnVote();
   const [selfId, setSelfId] = useState("");
@@ -140,7 +146,8 @@ export function useRoomConnection(id: string, identity: Identity | null): RoomCo
     socketRef.current?.replace();
   }
 
-  function send(message: ClientMessage) {
+  function send(tapped: ClientMessage) {
+    const message = inRound(tapped, room?.round);
     const sent = lastSent.current;
     if (sent) {
       if (message.type === "rename") lastSent.current = { ...sent, name: message.name };
@@ -151,7 +158,7 @@ export function useRoomConnection(id: string, identity: Identity | null): RoomCo
     if (message.type === "setTopic" && !openRef.current) topicWhileClosed.current = message;
     if (room) trackSent(room, selfId, message);
     socketRef.current?.send(message);
-    if (openRef.current) showOwnVote(selfId, message);
+    if (openRef.current && navigator.onLine) showOwnVote(selfId, message);
   }
 
   return { room, selfId, full, unreachable, reconnecting, retry, send };
