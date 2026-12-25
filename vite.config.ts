@@ -1,10 +1,15 @@
+import { createHash } from "node:crypto";
+
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { loadEnv } from "vite";
 import type { Plugin, UserConfig } from "vite";
 
+import { RETURN_VISITS } from "./src/returnVisits";
+import { removeReturnVisits, serveReturnVisits, workerSource } from "./src/returnVisitWorker";
 import { ROOM_CHUNKS_META, ROOM_PRELOAD_SCRIPT } from "./src/roomPreload";
 import { roomServerHost, roomServerPreconnect } from "./src/roomServer";
+import vercel from "./vercel.json" with { type: "json" };
 
 function roomPreload(): Plugin {
   return {
@@ -88,8 +93,48 @@ function preloadCoreFonts(): Plugin {
   };
 }
 
+const KEEP_FOR_MS = 15 * 24 * 60 * 60 * 1000;
+
+function returnVisits(): Plugin {
+  const prefix = "poker-";
+  return {
+    name: "return-visits",
+    apply: "build",
+    enforce: "post",
+    generateBundle: {
+      order: "post",
+      handler(_options, bundle) {
+        const html = bundle["index.html"];
+        if (html?.type !== "asset") throw new Error("return-visits: no index.html in the build");
+        const files = Object.keys(bundle)
+          .filter((file) => /\.(?:js|css)$/u.test(file) || CORE_FONTS.some((f) => f.test(file)))
+          .map((file) => `/${file}`);
+        files.sort();
+        const version = createHash("sha256")
+          .update(html.source)
+          .update(files.join(","))
+          .update(String(serveReturnVisits))
+          .update(JSON.stringify(vercel.headers))
+          .digest("hex")
+          .slice(0, 12);
+        const source = RETURN_VISITS.on
+          ? workerSource(serveReturnVisits, { prefix, version, files, keepForMs: KEEP_FOR_MS })
+          : workerSource(removeReturnVisits, { prefix });
+        this.emitFile({ type: "asset", fileName: "sw.js", source });
+      },
+    },
+  };
+}
+
 export default {
-  plugins: [react(), tailwindcss(), roomPreload(), preconnectRoomServer(), preloadCoreFonts()],
+  plugins: [
+    react(),
+    tailwindcss(),
+    roomPreload(),
+    preconnectRoomServer(),
+    preloadCoreFonts(),
+    returnVisits(),
+  ],
   envPrefix: "NEXT_PUBLIC_",
   build: { sourcemap: true },
 } satisfies UserConfig;
