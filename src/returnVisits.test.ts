@@ -1,0 +1,131 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { RETURN_VISITS, startReturnVisits } from "./returnVisits";
+
+const HOUR_MS = 60 * 60 * 1000;
+
+interface Page {
+  host?: string;
+  isEmbedded?: boolean;
+  readyState?: DocumentReadyState;
+}
+
+function openPage({
+  host = "planning-poker.scottmacleod.co",
+  isEmbedded = false,
+  readyState = "complete",
+}: Page = {}) {
+  const update = vi.fn<() => Promise<void>>().mockResolvedValue();
+  const unregister = vi.fn<() => Promise<boolean>>().mockResolvedValue(true);
+  const registration = { active: null as object | null, update, unregister };
+  const register = vi.fn<(url: string) => Promise<typeof registration>>();
+  register.mockResolvedValue(registration);
+  vi.stubGlobal("location", { hostname: host });
+  vi.stubGlobal("top", isEmbedded ? {} : globalThis.self);
+  Object.defineProperty(navigator, "serviceWorker", {
+    configurable: true,
+    value: {
+      register,
+      getRegistration: vi.fn<() => Promise<typeof registration>>().mockResolvedValue(registration),
+    },
+  });
+  vi.spyOn(document, "readyState", "get").mockReturnValue(readyState);
+  const tab = new EventTarget();
+  vi.spyOn(document, "addEventListener").mockImplementation(tab.addEventListener.bind(tab));
+  return { register, registration, update, unregister, tab };
+}
+
+async function finishPromises(ticks = 12): Promise<void> {
+  await Promise.resolve();
+  if (ticks > 1) await finishPromises(ticks - 1);
+}
+
+async function settle(ms = 3000) {
+  vi.advanceTimersByTime(ms);
+  await finishPromises();
+}
+
+async function show(tab: EventTarget) {
+  tab.dispatchEvent(new Event("visibilitychange"));
+  await settle(0);
+}
+
+describe("saving the site for the next visit", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    RETURN_VISITS.on = true;
+    Reflect.deleteProperty(navigator, "serviceWorker");
+  });
+
+  it("starts three seconds after the page has loaded", async () => {
+    expect.assertions(4);
+    const { register, update } = openPage({ readyState: "interactive" });
+    startReturnVisits(true);
+    await settle();
+    expect(register).not.toHaveBeenCalled();
+    globalThis.dispatchEvent(new Event("load"));
+    await settle(2999);
+    expect(register).not.toHaveBeenCalled();
+    await settle(1);
+    expect(register.mock.calls).toStrictEqual([["/sw.js"]]);
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it("looks for a new version on every visit, and when shown after an hour", async () => {
+    expect.assertions(3);
+    const { registration, update, tab } = openPage();
+    registration.active = {};
+    startReturnVisits(true);
+    await settle();
+    expect(update.mock.calls).toStrictEqual([[]]);
+    await show(tab);
+    expect(update.mock.calls).toStrictEqual([[]]);
+    await settle(HOUR_MS);
+    await show(tab);
+    expect(update.mock.calls).toStrictEqual([[], []]);
+  });
+
+  it.each([
+    { where: "in local development", isLive: false, page: {} },
+    { where: "on a preview", isLive: true, page: { host: "localhost" } },
+    { where: "inside another page", isLive: true, page: { isEmbedded: true } },
+  ])("does nothing $where", async ({ isLive, page }) => {
+    expect.assertions(1);
+    const { register } = openPage(page);
+    startReturnVisits(isLive);
+    await settle();
+    expect(register).not.toHaveBeenCalled();
+  });
+
+  it("clears everything away once it's switched off", async () => {
+    expect.assertions(3);
+    const { register, unregister } = openPage();
+    const remove = vi.fn<(name: string) => Promise<boolean>>().mockResolvedValue(true);
+    vi.stubGlobal("caches", {
+      keys: vi.fn<() => Promise<string[]>>().mockResolvedValue(["poker-a", "poker-b"]),
+      delete: remove,
+    });
+    RETURN_VISITS.on = false;
+    startReturnVisits(true);
+    await settle();
+    expect(register).not.toHaveBeenCalled();
+    expect(unregister.mock.calls).toStrictEqual([[]]);
+    expect(remove.mock.calls).toStrictEqual([["poker-a"], ["poker-b"]]);
+  });
+
+  it("carries on when the browser refuses", async () => {
+    expect.assertions(2);
+    const { register } = openPage();
+    register.mockRejectedValue(new DOMException("Blocked", "SecurityError"));
+    startReturnVisits(true);
+    await settle();
+    expect(register.mock.calls).toStrictEqual([["/sw.js"]]);
+    Reflect.deleteProperty(navigator, "serviceWorker");
+    startReturnVisits(true);
+    await expect(settle()).resolves.toBeUndefined();
+  });
+});
