@@ -6,12 +6,12 @@ import type { ComponentProps } from "react";
 import { cn } from "../../lib/utils";
 
 const buttonVariants = cva(
-  "focus-ring rounded-1 border font-sans font-semibold touch-manipulation transition-colors disabled:cursor-not-allowed",
+  "focus-ring rounded-1 border font-sans font-semibold disabled:cursor-not-allowed",
   {
     variants: {
       variant: {
         primary:
-          "press min-h-11 border-ink bg-ink font-semibold text-ground enabled:hover:bg-ink/85 disabled:border-ink-muted/75 disabled:bg-transparent disabled:text-ink-muted",
+          "press min-h-11 border-ink bg-ink text-ground enabled:hover:bg-ink/85 disabled:border-ink-muted/75 disabled:bg-transparent disabled:text-ink-muted",
         outline:
           "press border-ink-muted/75 text-ink enabled:hover:border-ink enabled:hover:bg-ink/5 disabled:text-ink-muted",
       },

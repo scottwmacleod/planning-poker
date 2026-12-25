@@ -1,5 +1,7 @@
 # bun test replaces Vitest
 
+Superseded in part on 2026-12-18 by [ADR-0018](0018-bun-1-5.md): Bun's built-in `vitest` module replaced the helper files described below.
+
 Decided on 21 Nov 2026, as part of Scott's CI speed brief. Supersedes the "Vitest stays" and "Replace Vitest with `bun test`" points in ADR-0003.
 
 `bun run test` is `bun test --parallel`: one worker per core, each test file in a fresh global (`--parallel` implies `--isolate`), tests in random order (`randomize = true` in `bunfig.toml`; the seed prints on every run). Vitest is gone from the dependencies.

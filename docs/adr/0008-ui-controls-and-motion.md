@@ -2,6 +2,8 @@
 
 Moved here from code comments on 21 Nov 2026.
 
+Superseded in part: the look is in [ADR-0017](0017-the-site-look-and-one-vermilion-accent.md), tapping your selected card now takes the vote back, and revealed cards fade in at a 45 ms stagger.
+
 ## Controls
 
 - **Only `src/components/ui/` imports `@ui-sdk/*`**, and `bun lint`'s `no-restricted-imports` enforces it (Biome's `noRestrictedImports` before ADR-0010). ui-sdk is in beta, so an upstream change touches one folder. Everything else imports controls from `src/components/ui`.

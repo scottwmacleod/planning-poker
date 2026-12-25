@@ -72,8 +72,7 @@ body {
   outline-offset: 2px;
 }
 
-button,
-[role="button"] {
+button {
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
 }
@@ -87,9 +86,6 @@ button,
 @keyframes bar-grow {
   from {
     transform: scaleX(0);
-  }
-  to {
-    transform: scaleX(1);
   }
 }
 @keyframes loading-blink {

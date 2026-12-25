@@ -5,6 +5,8 @@ export const DECKS: Record<Deck, (string | number)[]> = {
   tshirt: ["XS", "S", "M", "L", "XL", "XXL", "?"],
 };
 
+export const DECK_LABELS: Record<Deck, string> = { fibonacci: "Fibonacci", tshirt: "T-shirt" };
+
 export type Participant = {
   id: string;
   name: string;
@@ -38,11 +40,12 @@ export type ClientMessage =
 
 export type ServerMessage = { type: "state" } & RoomState;
 
-export {
-  MAX_CONNECTIONS_PER_ROOM,
-  MAX_MESSAGE_LENGTH,
-  MAX_MESSAGES_PER_SECOND,
-  ROOM_FULL_CODE,
-} from "./limits";
+export const ROOM_FULL_CODE = 4000;
+
+export const MAX_CONNECTIONS_PER_ROOM = 50;
+
+export const MAX_MESSAGES_PER_SECOND = 20;
+
+export const MAX_MESSAGE_LENGTH = 1024;
 
 export const POSTHOG_TOKEN = "phc_rKDLfEFrPFjYd4botU7tS9oy4MsNPHbjwsGqTSr4GLB5";

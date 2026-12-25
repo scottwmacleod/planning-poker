@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 
-import { DECKS, type Deck } from "../../lib/types";
+import { DECK_LABELS, DECKS, type Deck } from "../../lib/types";
 import { useCardKeys } from "../cardKeys";
 import { segmentClass, Toggle, ToggleGroup } from "./ui";
 
@@ -13,10 +13,7 @@ interface CardDeckProps {
   disabled: boolean;
 }
 
-const DECK_BUTTONS: { deck: Deck; label: string }[] = [
-  { deck: "fibonacci", label: "Fibonacci" },
-  { deck: "tshirt", label: "T-shirt" },
-];
+const DECK_NAMES: Deck[] = ["fibonacci", "tshirt"];
 
 export default function CardDeck({
   deck,
@@ -39,9 +36,9 @@ export default function CardDeck({
         deselectable={false}
         className="flex"
       >
-        {DECK_BUTTONS.map(({ deck: d, label }) => (
+        {DECK_NAMES.map((d) => (
           <Toggle key={d} value={d} className={segmentClass(deck === d)}>
-            {label}
+            {DECK_LABELS[d]}
           </Toggle>
         ))}
       </ToggleGroup>

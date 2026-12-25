@@ -30,7 +30,7 @@ The domain terms of planning-poker, as the code and UI use them. Where the two d
 
 **Vote**: the card a player has chosen. It is stored as a string even for numeric cards, and can be changed until the reveal. A player with no vote is shown as _thinking_ while voting and _no vote_ once revealed.
 
-**Phase**: where a room is in its cycle. Either **voting** (votes are hidden and can be changed) or **revealed** (votes are visible and locked).
+**Phase**: where a room is in its cycle. One of **voting** (votes are hidden and can be changed), **countdown** (everyone has voted and the reveal is about to happen) or **revealed** (votes are visible and locked).
 
 **Reveal**: the move from voting to revealed, so everyone sees every vote. The UI button says _Flip cards_; the message is `reveal`. Anyone in the room can do it.
 
@@ -46,11 +46,11 @@ The domain terms of planning-poker, as the code and UI use them. Where the two d
 
 **Distribution**: the count of players per card value among revealed votes, shown as bars.
 
-**Most common**: the card with the most votes. If two or more cards tie for the most, the result is **tied** and no card is named.
+**Most common**: the card with the most votes. If two or more cards tie for the most, the result is a tie and every tied card is listed.
 
 **Range**: the lowest to highest card among revealed votes, ignoring `?` and any value not in the deck.
 
-**Outlier**: a numeric vote that equals the highest or lowest numeric vote, flagged _high_ or _low_. A vote is only an outlier when there are at least two numeric votes and they are not all the same. Non-numeric cards (t-shirt sizes, `?`) are never outliers, so a t-shirt round shows none. This is intended.
+**Outlier**: a vote two or more cards away, in deck order, from the single most common card, flagged _high_ or _low_. It works for both decks. When two or more cards tie for most common there are no outliers, and `?` is never one and doesn't count towards the most common card.
 
 ## Naming work still to do
 

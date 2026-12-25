@@ -71,6 +71,12 @@ async function colourLiterals(): Promise<string[]> {
   return matches([...(await sources()), "src/index.css"], COLOUR_LITERAL, () => true);
 }
 
+async function undefinedVariables(): Promise<string[]> {
+  const files = [...(await sources()), "src/index.css", "vendor/base/sm-tailwind.css"];
+  const core = await read("vendor/base/sm-core.css");
+  return matches(files, /var\((?<value>--sm-[\w-]+)/gu, (name) => !core.includes(`${name}:`));
+}
+
 describe("one spacing scale", () => {
   it("spaces only with the sm spacing tokens, never a raw step", async () => {
     expect.hasAssertions();
@@ -86,6 +92,13 @@ describe("one type scale", () => {
     await expect(
       matches(await markup(), SIZED, (size) => !TYPE_SCALE.has(size)),
     ).resolves.toStrictEqual([]);
+  });
+});
+
+describe("brand variables", () => {
+  it("every one the app uses is defined", async () => {
+    expect.hasAssertions();
+    await expect(undefinedVariables()).resolves.toStrictEqual([]);
   });
 });
 

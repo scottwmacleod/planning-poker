@@ -35,8 +35,7 @@ export default function Home() {
 
   function joinRoom(e: React.FormEvent) {
     e.preventDefault();
-    const id = roomIdFromInput(joinId);
-    if (id) goToRoom(id);
+    goToRoom(roomIdFromInput(joinId));
   }
 
   return (

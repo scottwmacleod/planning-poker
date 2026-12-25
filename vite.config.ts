@@ -90,6 +90,6 @@ function preloadCoreFonts(): Plugin {
 
 export default {
   plugins: [react(), tailwindcss(), roomPreload(), preconnectRoomServer(), preloadCoreFonts()],
-  envPrefix: ["VITE_", "NEXT_PUBLIC_"],
+  envPrefix: "NEXT_PUBLIC_",
   build: { sourcemap: true },
 } satisfies UserConfig;
