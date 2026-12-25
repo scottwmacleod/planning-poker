@@ -50,4 +50,8 @@ export const MAX_MESSAGES_PER_SECOND = 20;
 
 export const MAX_MESSAGE_LENGTH = 1024;
 
+export const PING = "ping";
+
+export const PONG = "pong";
+
 export const POSTHOG_TOKEN = "phc_rKDLfEFrPFjYd4botU7tS9oy4MsNPHbjwsGqTSr4GLB5";

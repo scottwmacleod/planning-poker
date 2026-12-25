@@ -97,6 +97,19 @@ function nameRound(room: RoomState, raw: string): RoomState {
   return topic === room.topic ? room : { ...room, topic };
 }
 
+function join(
+  room: RoomState,
+  id: string,
+  { name: rawName, isObserver }: Extract<ClientMessage, { type: "join" }>,
+): RoomState {
+  const name = cleanName(rawName);
+  if (name === null) return room;
+  const voteSoFar = room.participants[id]?.vote ?? null;
+  return autoReveal(
+    withParticipant(room, { id, name, isObserver, vote: isObserver ? null : voteSoFar }),
+  );
+}
+
 export function applyMessage(
   room: RoomState,
   participantId: string,
@@ -106,16 +119,7 @@ export function applyMessage(
 
   switch (message.type) {
     case "join": {
-      const name = cleanName(message.name);
-      if (name === null) return room;
-      return autoReveal(
-        withParticipant(room, {
-          id: participantId,
-          name,
-          isObserver: message.isObserver,
-          vote: null,
-        }),
-      );
+      return join(room, participantId, message);
     }
     case "rename": {
       return rename(room, self, message.name);

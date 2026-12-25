@@ -1,0 +1,130 @@
+import { PartySocket } from "partysocket";
+
+import { PING, ROOM_FULL_CODE } from "../lib/types";
+import type { ClientMessage, RoomState, ServerMessage } from "../lib/types";
+import { startConnectionCheck } from "./connectionCheck";
+import { roomServerHost } from "./roomServer";
+
+interface RoomSocketEvents {
+  onOpen: (socketId: string) => ClientMessage[];
+  onState: (room: RoomState) => void;
+  onAnswer: () => void;
+  onSilent: () => void;
+  onLost: () => void;
+  onFull: () => void;
+}
+
+function parseFrame(raw: string): unknown {
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+function isStateMessage(data: unknown): data is ServerMessage {
+  return typeof data === "object" && data !== null && "type" in data && data.type === "state";
+}
+
+export class RoomSocket {
+  private readonly room: string;
+  private readonly events: RoomSocketEvents;
+  private readonly check = startConnectionCheck({
+    ping: () => {
+      this.socket.send(PING);
+    },
+    onAnswer: () => {
+      this.events.onAnswer();
+    },
+    onSilent: () => {
+      this.events.onSilent();
+      this.spare ??= this.open(this.socket.id);
+    },
+  });
+  private socket: PartySocket;
+  private spare: PartySocket | undefined;
+  private refused = false;
+
+  public constructor(room: string, events: RoomSocketEvents) {
+    this.room = room;
+    this.events = events;
+    this.socket = this.open();
+  }
+
+  public send(message: ClientMessage): void {
+    this.socket.send(JSON.stringify(message));
+    this.check.checkNow();
+  }
+
+  public replace(): void {
+    this.dropSpare();
+    this.swapTo(this.open(this.socket.id));
+  }
+
+  public backOnline(): void {
+    if (this.refused) return;
+    if (this.socket.readyState !== WebSocket.OPEN) this.replace();
+    else if (!this.check.checkNow()) this.events.onAnswer();
+  }
+
+  public close(): void {
+    this.check.stop();
+    this.dropSpare();
+    this.socket.close();
+  }
+
+  private open(id?: string): PartySocket {
+    const host = roomServerHost({
+      NEXT_PUBLIC_ROOM_SERVER_HOST: import.meta.env.NEXT_PUBLIC_ROOM_SERVER_HOST,
+      NEXT_PUBLIC_PARTYKIT_HOST: import.meta.env.NEXT_PUBLIC_PARTYKIT_HOST,
+    });
+    const socket = new PartySocket({ host, room: this.room, id, minReconnectionDelay: 300 });
+
+    socket.addEventListener("open", () => {
+      if (socket === this.spare) this.swapTo(socket);
+      for (const message of this.events.onOpen(socket.id)) socket.send(JSON.stringify(message));
+      this.check.opened();
+    });
+
+    socket.addEventListener("close", (e: CloseEvent) => {
+      if (e.code === ROOM_FULL_CODE) {
+        socket.close();
+        this.refused = true;
+        this.events.onFull();
+      }
+      if (socket !== this.socket) return;
+      if (this.spare) this.swapTo(this.spare);
+      else this.lost();
+    });
+
+    socket.addEventListener("message", (e: MessageEvent<string>) => {
+      this.dropSpare();
+      this.check.heard(e.data);
+      const data = parseFrame(e.data);
+      if (!isStateMessage(data) || !(socket.id in data.participants)) return;
+      this.events.onState(data);
+    });
+
+    return socket;
+  }
+
+  private swapTo(next: PartySocket): void {
+    const old = this.socket;
+    this.socket = next;
+    this.spare = undefined;
+    old.close();
+    this.lost();
+    for (const message of old.drainQueuedMessages()) next.send(message);
+  }
+
+  private lost(): void {
+    this.check.closed();
+    this.events.onLost();
+  }
+
+  private dropSpare(): void {
+    this.spare?.close();
+    this.spare = undefined;
+  }
+}

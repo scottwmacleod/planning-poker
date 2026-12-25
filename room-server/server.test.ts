@@ -28,6 +28,7 @@ import worker, { PokerRoom } from "./server";
 function makeConn(id: string): Connection {
   const conn = {
     id,
+    readyState: WebSocket.OPEN,
     state: null as unknown,
     send: vi.fn(),
     close: vi.fn(),
@@ -60,8 +61,11 @@ function join(room: PokerRoom, conn: Connection, name: string, isObserver = fals
   send(room, conn, { type: "join", name, isObserver });
 }
 
+const setWebSocketAutoResponse = vi.fn<DurableObjectState["setWebSocketAutoResponse"]>();
+
 function newRoom(): PokerRoom {
-  return new PokerRoom({} as DurableObjectState, {} as Env);
+  vi.stubGlobal("WebSocketRequestResponsePair", Array);
+  return new PokerRoom({ setWebSocketAutoResponse } as unknown as DurableObjectState, {} as Env);
 }
 
 function closes(conn: Connection): unknown[][] {
@@ -119,6 +123,15 @@ describe("PokerRoom", () => {
 
     send(room, bob, { type: "reveal" });
     expect(String(sent(bob).at(-1))).toContain('"vote":"5"');
+  });
+
+  it("ignores a late vote from a connection it has already closed", () => {
+    const alice = makeConn("conn-1");
+    join(room, alice, "Alice");
+    send(room, alice, { type: "vote", value: "5" });
+    const old: Connection = Object.assign(makeConn("conn-1"), { readyState: WebSocket.CLOSING });
+    send(room, old, { type: "vote", value: "8" });
+    expect(room.state.participants["conn-1"]?.vote).toBe("5");
   });
 
   it("sends nothing when a message changes nothing", () => {
@@ -277,6 +290,12 @@ describe("waking after a sleep", () => {
   it("keeps the round name", () => {
     send(room, alice, { type: "setTopic", topic: "Login page" });
     expect(sleepAndWake([bob, alice]).state.topic).toBe("Login page");
+  });
+
+  it("leaves pings to Cloudflare, so they don't keep the room awake", () => {
+    setWebSocketAutoResponse.mockClear();
+    sleepAndWake();
+    expect(setWebSocketAutoResponse.mock.calls).toStrictEqual([[["ping", "pong"]]]);
   });
 
   it("starts empty when nobody is connected", () => {
