@@ -11,7 +11,7 @@ How browsers reach a room and stay in it. Moved here from code comments on 21 No
 - **Each connection carries what a rebuild needs** (`room-server/savedRoom.ts`): the phase, the deck, whether a new round can be undone, and its own participant, position and last vote. Any one connection can restore the room, including one that hasn't joined yet. Cloudflare caps this at 16,384 bytes for each connection. Saving only your own last vote, not all of `lastRound`, keeps the largest under 1 KB with 256-character ids. It stays on the server, and `viewFor` still decides what each browser sees.
 - **Someone leaving can be what wakes the room.** Their connection is already missing from the open ones, so `onClose` puts them back from their own saved copy and then removes them. Without that they'd stay on screen and auto-reveal might not fire.
 - **A connection whose saved copy can't be read or written is closed.** The browser reconnects and rejoins. If a deploy changes the saved shape, everyone connected at the time rejoins and unrevealed votes are lost.
-- **An old socket closing doesn't remove someone who has already reconnected** under the same id.
+- **An old socket closing doesn't remove someone who has already reconnected** under the same id. Connecting also closes any earlier socket with that id. After a dropped network the old one can look open for a while, and it would otherwise keep the person on screen after they leave, or count them twice in a full room.
 - **An empty room is forgotten after about 10 seconds**, sooner than before, so a deck choice doesn't outlast a longer gap with nobody connected.
 - **Local dev runs on port 1999**, which is what the client falls back to when no host is set.
 
