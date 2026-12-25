@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { ROOM_FULL_CODE } from "../lib/types";
 import type { ClientMessage, RoomState, ServerMessage } from "../lib/types";
 import { trackRoomJoined, trackSent } from "./analytics";
+import { useRoomWithOwnVote } from "./ownVote";
 import { roomServerHost } from "./roomServer";
 
 const UNREACHABLE_AFTER_MS = 8000;
@@ -87,7 +88,7 @@ function joinMessage(identity: Identity): ClientMessage {
 }
 
 export function useRoomConnection(id: string, identity: Identity | null): RoomConnection {
-  const [room, setRoom] = useState<RoomState | null>(null);
+  const { room, setRoom, showOwnVote, forgetOwnVote } = useRoomWithOwnVote();
   const [selfId, setSelfId] = useState("");
   const [full, setFull] = useState(false);
   const [unreachable, setUnreachable] = useState(false);
@@ -143,6 +144,7 @@ export function useRoomConnection(id: string, identity: Identity | null): RoomCo
     }
     function socketClosed() {
       openRef.current = false;
+      forgetOwnVote();
       showReconnectingSoon();
     }
     let socket = openRoomSocket(id, events);
@@ -179,7 +181,7 @@ export function useRoomConnection(id: string, identity: Identity | null): RoomCo
       openRef.current = false;
       socket.close();
     };
-  }, [id]);
+  }, [id, setRoom, forgetOwnVote]);
 
   useEffect(() => {
     if (name === undefined) return;
@@ -210,6 +212,7 @@ export function useRoomConnection(id: string, identity: Identity | null): RoomCo
     }
     if (room) trackSent(room, selfId, message);
     socketRef.current?.send(JSON.stringify(message));
+    if (openRef.current) showOwnVote(selfId, message);
   }
 
   return { room, selfId, full, unreachable, reconnecting, retry, send };
