@@ -125,7 +125,7 @@ describe("arriving in a room", () => {
     alice.page.unmount();
   });
 
-  it("drops a card tapped on arrival if the connection dies before the server hears you", async () => {
+  it("counts a card tapped on arrival once you reconnect if the connection dies before the server hears you", async () => {
     expect.assertions(3);
     const alice = arrive();
     await wait(2 * ONE_WAY_MS + 10);
@@ -133,8 +133,8 @@ describe("arriving in a room", () => {
     tapFive(alice);
     await wait(10_000);
     expect(net.sockets.filter(({ readyState }) => readyState < 2)).toHaveLength(1);
-    expect(votesIn(net.room.state)).toStrictEqual([null, null]);
-    expect(votesIn(alice.current().room)).toStrictEqual([null, null]);
+    expect(votesIn(net.room.state)).toStrictEqual([null, "5"]);
+    expect(votesIn(alice.current().room)).toStrictEqual([null, "5"]);
     alice.page.unmount();
   });
 
