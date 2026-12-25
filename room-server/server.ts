@@ -64,6 +64,7 @@ function parseClientMessage(raw: string): ClientMessage | null {
   }
 }
 
+const NORMAL_CLOSURE = 1000;
 const POLICY_VIOLATION = 1008;
 const SERVER_ERROR = 1011;
 
@@ -94,6 +95,7 @@ export class PokerRoom extends Server {
 
   onConnect(conn: Connection) {
     const ok = this.report("onConnect", () => {
+      this.closeEarlier(conn);
       if ([...this.getConnections()].length > MAX_CONNECTIONS_PER_ROOM) {
         console.info({ message: "room full", limit: MAX_CONNECTIONS_PER_ROOM });
         conn.close(ROOM_FULL_CODE, "Room is full");
@@ -103,6 +105,12 @@ export class PokerRoom extends Server {
       conn.send(this.stateMessage(conn.id));
     });
     if (!ok) conn.close(SERVER_ERROR, "Server error");
+  }
+
+  private closeEarlier(conn: Connection): void {
+    for (const earlier of this.getConnections()) {
+      if (earlier !== conn && earlier.id === conn.id) earlier.close(NORMAL_CLOSURE, "Reconnected");
+    }
   }
 
   onClose(conn: Connection) {

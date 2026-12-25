@@ -1,5 +1,7 @@
 # The site's look
 
+Superseded in part by [ADR-0016](0016-space-grotesk-and-the-line-mark.md) (type) and [ADR-0017](0017-the-site-look-and-one-vermilion-accent.md) (colour).
+
 Recorded on 2026-12-04. Scott chose to match planning-poker to the new scottmacleod.co ("M2, release notes, colour by status"), because the site now shows poker as a live demo and the two looked like different products. This replaces the type and colour parts of ADR-0013.
 
 **Type.** Hanken Grotesk for headings, the wordmark and everything people read; JetBrains Mono for data (card values, the room id, vote results). Weights 400, 600 and 800 only. The font files are the site's own copies in `src/fonts/`, under the SIL Open Font Licence, so no font package is needed.

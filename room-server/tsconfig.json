@@ -1,7 +1,6 @@
 {
   "extends": "../vendor/base/tooling/tsconfig.base.json",
   "compilerOptions": {
-    "lib": ["ES2022"],
     "types": ["bun-types/vitest"]
   },
   "include": ["**/*.ts", "../lib/*.ts", "../test/vitest.d.ts"]

@@ -1,7 +1,7 @@
 import { cva } from "class-variance-authority";
 
-export const toggleVariants = cva(
-  "focus-ring press border px-space-3 text-sm touch-manipulation first:rounded-l-1 last:rounded-r-1 not-first:-ml-px",
+const toggleVariants = cva(
+  "focus-ring press border px-space-3 text-sm first:rounded-l-1 last:rounded-r-1 not-first:-ml-px",
   {
     variants: {
       selected: {

@@ -15,11 +15,9 @@ export interface RoundResults {
 
 const CANT_ESTIMATE = "?";
 
-const MIN_VOTERS_FOR_OUTLIERS = 3;
 const OUTLIER_DISTANCE = 2;
 
 function clearMode(ranks: number[]): number | null {
-  if (ranks.length < MIN_VOTERS_FOR_OUTLIERS) return null;
   const counts = new Map<number, number>();
   for (const r of ranks) counts.set(r, (counts.get(r) ?? 0) + 1);
   const top = Math.max(...counts.values());

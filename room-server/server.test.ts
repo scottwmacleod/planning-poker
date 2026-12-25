@@ -366,6 +366,43 @@ describe("waking after a sleep", () => {
     ]);
   });
 
+  function drop(conn: Connection): void {
+    const open = connectedTo(room);
+    open.splice(open.indexOf(conn), 1);
+  }
+
+  function makeClosable(id: string): Connection {
+    const conn: Connection = Object.assign(makeConn(id), {
+      close: vi.fn<() => void>(() => {
+        drop(conn);
+      }),
+    });
+    return conn;
+  }
+
+  it("removes someone who reconnected and then left, though their first connection never closed", () => {
+    const dead = makeClosable("cara");
+    const again = makeConn("cara");
+    enter(dead, "Cara");
+    enter(again, "Cara");
+    expect(closes(dead)).toStrictEqual([[1000, "Reconnected"]]);
+    drop(again);
+    room.onClose(again);
+    expect(votesIn(room)).toStrictEqual([
+      ["Alice", null],
+      ["Bob", null],
+    ]);
+  });
+
+  it("lets someone back into a full room when their old connection never closed", () => {
+    const again = makeConn("cara");
+    enter(makeClosable("cara"), "Cara");
+    for (let i = 3; i < MAX_CONNECTIONS_PER_ROOM; i++) enter(makeConn(`p${i}`), `P${i}`);
+    enter(again, "Cara");
+    expect(closes(again)).toHaveLength(0);
+    expect(Object.keys(room.state.participants)).toHaveLength(MAX_CONNECTIONS_PER_ROOM);
+  });
+
   const saved = {
     phase: "voting",
     deck: "fibonacci",
