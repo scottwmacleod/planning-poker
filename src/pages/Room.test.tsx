@@ -418,21 +418,104 @@ describe("RoomPage", () => {
       expect(screen.getByText("abc123")).toBeInTheDocument();
     });
 
-    it("keeps showing connecting… until the room's state includes you, so the header doesn't jump", () => {
+    const bob = { id: "bob", name: "Bob", isObserver: false, vote: null };
+
+    it("shows the room with you in it from the first state, and changes nothing when the room answers", () => {
+      expect.assertions(9);
+      localStorage.setItem("poker-name", "Alice");
+      const { container } = render(<RoomPage id="abc123" />);
+      act(() => {
+        socket().open();
+        socket().receive(state({ participants: { bob } }));
+      });
+      expect(screen.queryByText("Connecting…")).not.toBeInTheDocument();
+      expect(screen.getByRole("heading", { name: "Participants (2)" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: /edit your name/iu })).toBeInTheDocument();
+      act(() => {
+        card("5").focus();
+      });
+      const before = container.innerHTML;
+
+      act(() => {
+        socket().receive(state({ participants: { bob, me: me() } }));
+      });
+      expect(container.innerHTML).toBe(before);
+      expect(card("5")).toHaveFocus();
+      expect(screen.getByRole("log")).toBeEmptyDOMElement();
+    });
+
+    it("shows the latest room the moment you enter your name", () => {
+      expect.assertions(7);
+      render(<RoomPage id="abc123" />);
+      act(() => {
+        socket().open();
+        socket().receive(state({ participants: {} }));
+        socket().receive(state({ participants: { bob } }));
+      });
+      fireEvent.change(screen.getByLabelText("Your name"), { target: { value: "Alice" } });
+      fireEvent.click(screen.getByRole("checkbox", { name: /just observing/iu }));
+      fireEvent.click(screen.getByRole("button", { name: "Enter room" }));
+      expect(screen.getByRole("heading", { name: "Participants (2)" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Observe" })).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      );
+      expect(sentOf("join")).toHaveLength(1);
+    });
+
+    it("waits for the room again if the connection drops while you type your name", () => {
+      expect.assertions(4);
+      render(<RoomPage id="abc123" />);
+      act(() => {
+        socket().open();
+        socket().receive(state({ participants: { bob } }));
+        socket().serverClose(1006);
+      });
+      fireEvent.change(screen.getByLabelText("Your name"), { target: { value: "Alice" } });
+      fireEvent.click(screen.getByRole("button", { name: "Enter room" }));
+      expect(screen.getByRole("status")).toHaveTextContent("Connecting…");
+    });
+
+    it("says who joined while you were arriving, but not that you did", () => {
+      expect.assertions(5);
       localStorage.setItem("poker-name", "Alice");
       render(<RoomPage id="abc123" />);
-
       act(() => {
         socket().open();
         socket().receive(state({ participants: {} }));
       });
-      expect(screen.getByRole("status")).toHaveTextContent("Connecting…");
-
       act(() => {
-        socket().receive(state());
+        socket().receive(state({ participants: { bob } }));
       });
-      expect(screen.queryByText("Connecting…")).not.toBeInTheDocument();
-      expect(screen.getByRole("button", { name: /edit your name/iu })).toBeInTheDocument();
+      act(() => {
+        socket().receive(state({ participants: { bob, me: me() } }));
+      });
+      expect(screen.getByRole("log")).toHaveTextContent(/^Bob joined$/u);
+    });
+
+    it("doesn't flip your name back and forth when you change it before the room has heard you join", async () => {
+      expect.assertions(4);
+      const user = userEvent.setup();
+      await renderInRoom(state({ participants: { bob } }));
+      await renameTo(user, "Carol{Enter}");
+      const shown = screen.getByRole("button", { name: /edit your name/iu }).textContent;
+      act(() => {
+        socket().receive(state({ participants: { bob: { ...bob, vote: "hidden" } } }));
+      });
+      expect(screen.getByRole("button", { name: /edit your name/iu })).toHaveTextContent(shown);
+    });
+
+    it("says the room can't be reached if it never answers, though its first state came", () => {
+      expect.assertions(3);
+      vi.useFakeTimers();
+      localStorage.setItem("poker-name", "Alice");
+      render(<RoomPage id="abc123" />);
+      act(() => {
+        socket().open();
+        socket().receive(state({ participants: { bob } }));
+        vi.advanceTimersByTime(8000);
+      });
+      expect(screen.getByText(/Can’t reach this room/u)).toBeInTheDocument();
     });
   });
 

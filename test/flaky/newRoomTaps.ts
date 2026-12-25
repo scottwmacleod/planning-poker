@@ -10,7 +10,8 @@ import { numbers, wait } from "./clock";
 import { newLine } from "./line";
 import type { FlakyNetwork } from "./network";
 
-export function newRoomId(id: string): string {
+export function newRoomId(net: FlakyNetwork, id: string): string {
+  net.pageCreatedRoom = true;
   rememberNewRoom(id);
   return id;
 }
@@ -36,7 +37,7 @@ export function tapInNewRoom(net: FlakyNetwork, seed: number): NewRoomTaps {
     net.teammateSays(bob, { type: "join", name: "Bob", isObserver: false });
   };
 
-  const id = newRoomId(`tapped-${seed}`);
+  const id = newRoomId(net, `tapped-${seed}`);
   const votesShown: (string | null)[] = [];
   const page = renderHook(() => {
     const connection = useRoomConnection(id, { name: "Alice", isObserver: false });

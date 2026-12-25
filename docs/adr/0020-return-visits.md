@@ -15,7 +15,7 @@ Measured in Chromium on a new connection with the worker asleep, first paint on 
 
 - **All of it or none of it.** The worker fetches the page and every script, stylesheet and core font before it saves any of them. It gives up if one is missing, if a script comes back as a page (Vercel answers a missing file with `index.html`), or if the page names a file from another build. A file the browser remembers wrongly is fetched again past its cache.
 - **Tabs don't mix versions.** File names carry a hash of their contents, and the version before stays saved for tabs that are still open.
-- **The version is a hash of the page, the file names, the worker and the headers in `vercel.json`.** A deploy that changes none of those downloads nothing.
+- **The version is a hash of the page, the file names, the worker, how long a copy is kept and the headers in `vercel.json`.** A deploy that changes none of those downloads nothing.
 - **It starts three seconds after the page has loaded**, with a timer, because Safari has no `requestIdleCallback`. It runs only on the live site, and not inside another page such as the portfolio, so local dev, `bun run preview` and Lighthouse never see it.
 
 ## How a deploy reaches people

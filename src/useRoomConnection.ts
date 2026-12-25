@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { applyMessage } from "../lib/room";
 import type { ClientMessage, RoomState } from "../lib/types";
@@ -61,13 +61,22 @@ export function useRoomConnection(id: string, identity: Identity | null): RoomCo
   const [reconnecting, setReconnecting] = useState(false);
   const reconnectingTimer = useRef<Timer>(null);
   const socketRef = useRef<RoomSocket | null>(null);
-  const openRef = useRef(false);
+  const openId = useRef<string | null>(null);
   const lastSent = useRef<Identity | null>(null);
   const topicWhileClosed = useRef<ClientMessage | null>(null);
   const joinStart = useRef<number | null>(null);
+  const joinSent = useRef<ClientMessage | null>(null);
+  const roomWithoutMe = useRef<RoomState | null>(null);
+  const waitingForAnswer = useRef(ownId === undefined);
 
   const name = identity?.name;
   const isObserver = identity?.isObserver ?? false;
+
+  const showMeInRoom = useCallback(() => {
+    const seen = roomWithoutMe.current;
+    if (!waitingForAnswer.current || !seen || !joinSent.current || openId.current === null) return;
+    setRoom(applyMessage(seen, openId.current, joinSent.current));
+  }, [setRoom]);
 
   useEffect(() => {
     function showConnected() {
@@ -104,14 +113,21 @@ export function useRoomConnection(id: string, identity: Identity | null): RoomCo
     }
     const socket = new RoomSocket(id, ownId, {
       onOpen: (socketId) => {
-        openRef.current = true;
+        openId.current = socketId;
         setSelfId(socketId);
         if (!lastSent.current) return [];
+        const join = joinMessage(lastSent.current);
+        joinSent.current = join;
         const topic = topicWhileClosed.current;
         topicWhileClosed.current = null;
-        return topic ? [joinMessage(lastSent.current), topic] : [joinMessage(lastSent.current)];
+        return topic ? [join, topic] : [join];
+      },
+      onStateBeforeJoin: (next) => {
+        roomWithoutMe.current = next;
+        showMeInRoom();
       },
       onState: (next) => {
+        waitingForAnswer.current = false;
         const started = joinStart.current;
         if (started !== null) {
           joinStart.current = null;
@@ -127,7 +143,8 @@ export function useRoomConnection(id: string, identity: Identity | null): RoomCo
       onAnswer: showConnected,
       onSilent: showReconnectingSoon,
       onLost: () => {
-        openRef.current = false;
+        openId.current = null;
+        roomWithoutMe.current = null;
         forgetOwnVote();
         showReconnectingSoon();
       },
@@ -148,21 +165,25 @@ export function useRoomConnection(id: string, identity: Identity | null): RoomCo
       socket.close();
       stopTimer(unreachableTimer);
       stopTimer(reconnectingTimer);
-      openRef.current = false;
+      openId.current = null;
     };
-  }, [id, ownId, setRoom, showOwnVote, forgetOwnVote, joinedNewRoom]);
+  }, [id, ownId, setRoom, showMeInRoom, showOwnVote, forgetOwnVote, joinedNewRoom]);
 
   useEffect(() => {
     if (name === undefined) return;
     const joining = { name, isObserver };
     lastSent.current = joining;
     joinStart.current = performance.now();
-    tapBeforeJoin(joinMessage(joining));
+    const join = joinMessage(joining);
+    tapBeforeJoin(join);
     armTimer(unreachableTimer, () => {
       setUnreachable(true);
     });
-    if (openRef.current) socketRef.current?.send(joinMessage(joining));
-  }, [name, isObserver, tapBeforeJoin]);
+    if (openId.current === null) return;
+    joinSent.current = join;
+    socketRef.current?.send(join);
+    showMeInRoom();
+  }, [name, isObserver, tapBeforeJoin, showMeInRoom]);
 
   function retry() {
     setUnreachable(false);
@@ -182,10 +203,10 @@ export function useRoomConnection(id: string, identity: Identity | null): RoomCo
       }
     }
     if (tapBeforeJoin(tapped)) return;
-    if (message.type === "setTopic" && !openRef.current) topicWhileClosed.current = message;
+    if (message.type === "setTopic" && openId.current === null) topicWhileClosed.current = message;
     if (before) trackSent(before, selfId, message);
     socketRef.current?.send(message);
-    if (openRef.current && navigator.onLine) showOwnVote(selfId, message);
+    if (openId.current !== null && navigator.onLine) showOwnVote(selfId, message);
   }
 
   function send(...messages: ClientMessage[]) {

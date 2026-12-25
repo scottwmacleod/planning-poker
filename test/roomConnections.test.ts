@@ -160,7 +160,7 @@ async function playToTheEnd(net: FlakyNetwork, alice: ReturnType<typeof enterRoo
 
 function createRoomAlone(net: FlakyNetwork, seed: number) {
   net.delay = [5, 100, 600, 2500][seed % 4] ?? 5;
-  return enterRoom(net, seed, newRoomId(`created-${seed}`));
+  return enterRoom(net, seed, newRoomId(net, `created-${seed}`));
 }
 
 describe("a room on a bad network", () => {

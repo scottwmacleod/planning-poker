@@ -7,6 +7,7 @@ import { roomServerHost } from "./roomServer";
 
 interface RoomSocketEvents {
   onOpen: (socketId: string) => ClientMessage[];
+  onStateBeforeJoin: (room: RoomState) => void;
   onState: (room: RoomState) => void;
   onAnswer: () => void;
   onSilent: () => void;
@@ -110,8 +111,9 @@ export class RoomSocket {
       this.dropSpare();
       this.check.heard(e.data);
       const data = parseFrame(e.data);
-      if (!isStateMessage(data) || !(socket.id in data.participants)) return;
-      this.events.onState(data);
+      if (!isStateMessage(data)) return;
+      if (Object.hasOwn(data.participants, socket.id)) this.events.onState(data);
+      else this.events.onStateBeforeJoin(data);
     });
 
     return socket;
