@@ -142,7 +142,7 @@ describe("the vote to send again", () => {
     ["voting", { type: "vote", value: "5", round: 7 }],
     ["revealed", null],
   ])("while the room is %s", (phase, expected) => {
-    const participants = { me: { name: "Alice", isObserver: false, vote: null } };
+    const participants = { me: { id: "me", name: "Alice", isObserver: false, vote: null } };
     const room: RoomState = { ...createRoom(), participants, phase, round: 7 };
     expect(voteToSendAgain({ value: "5", round: 7 }, room, "me")).toStrictEqual(expected);
   });
