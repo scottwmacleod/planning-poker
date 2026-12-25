@@ -156,6 +156,30 @@ async function dropConnection() {
   });
 }
 
+function leaveAndComeBack() {
+  const visibility = vi.spyOn(document, "visibilityState", "get");
+  act(() => {
+    visibility.mockReturnValue("hidden");
+    document.dispatchEvent(new Event("visibilitychange"));
+    vi.advanceTimersByTime(60_000);
+    visibility.mockReturnValue("visible");
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+}
+
+async function comeBackToOpenRoom() {
+  vi.useFakeTimers();
+  await renderInRoom();
+  const first = socket();
+  first.readyState = WebSocket.OPEN;
+  act(() => {
+    first.pong();
+  });
+  leaveAndComeBack();
+  expect(sockets).toHaveLength(2);
+  return { first, spare: sockets[1]! };
+}
+
 function isPaused(): boolean {
   return screen.getByRole("button", { name: "5" }).closest("[inert]") !== null;
 }
@@ -1182,6 +1206,50 @@ describe("RoomPage", () => {
           const { quiet, spare } = await tapInSilence();
           cleanup();
           expect([quiet.closed, spare.closed]).toStrictEqual([true, true]);
+        });
+      });
+
+      describe("when you come back to a tab after a while", () => {
+        it("tries a second connection at once, and moves to it if it opens first", async () => {
+          expect.hasAssertions();
+          const { first, spare } = await comeBackToOpenRoom();
+          expect(first.closed).toBe(false);
+          act(() => {
+            spare.open();
+          });
+          expect(expectReplaced(first)).toBe(spare);
+        });
+
+        it("drops the second connection when the first one answers", async () => {
+          expect.hasAssertions();
+          const { first, spare } = await comeBackToOpenRoom();
+          act(() => {
+            first.pong();
+            vi.advanceTimersByTime(4000);
+          });
+          expect(spare.closed).toBe(true);
+          expect(socket()).toBe(first);
+          expect(screen.queryByText("Reconnecting…")).not.toBeInTheDocument();
+        });
+
+        it("connects again at once if the connection had already closed", async () => {
+          expect.hasAssertions();
+          await dropConnection();
+          const first = socket();
+          first.readyState = WebSocket.CLOSED;
+          leaveAndComeBack();
+          expectReplaced(first);
+        });
+
+        it("stays out of a full room", async () => {
+          expect.hasAssertions();
+          vi.useFakeTimers();
+          await renderInRoom();
+          act(() => {
+            socket().serverClose(4000);
+          });
+          leaveAndComeBack();
+          expect(sockets).toHaveLength(1);
         });
       });
 

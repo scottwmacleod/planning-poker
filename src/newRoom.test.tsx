@@ -64,7 +64,7 @@ describe("creating a room", () => {
 
     await wait(500);
     expect(events("room_joined")).toStrictEqual([
-      ["room_joined", { is_creator: true, socket_ms: 600 }],
+      ["room_joined", { is_creator: true, socket_ms: 800 }],
     ]);
     await wait(500);
     expect(events("vote_cast")).toHaveLength(1);

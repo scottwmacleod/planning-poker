@@ -6,13 +6,19 @@ import type { ConnectionCheck } from "./connectionCheck";
 const ping = vi.fn<() => void>();
 const onAnswer = vi.fn<() => void>();
 const onSilent = vi.fn<() => void>();
-const onShown = vi.fn<() => void>();
+const onShown = vi.fn<(wasAway: boolean) => void>();
 let check: ConnectionCheck;
 let visibility: DocumentVisibilityState;
 
 function show(next: DocumentVisibilityState): void {
   visibility = next;
   document.dispatchEvent(new Event("visibilitychange"));
+}
+
+function awayFor(ms: number): void {
+  show("hidden");
+  vi.advanceTimersByTime(ms);
+  show("visible");
 }
 
 describe("checking the connection", () => {
@@ -111,6 +117,23 @@ describe("checking the connection", () => {
       expect(ping).toHaveBeenCalledTimes(3);
       vi.advanceTimersByTime(2500);
       expect(onSilent.mock.calls).toStrictEqual([[]]);
+    });
+
+    it("says whether you were away for more than 30 seconds", () => {
+      awayFor(30_000);
+      awayFor(30_001);
+      awayFor(1000);
+      show("visible");
+      expect(onShown.mock.calls).toStrictEqual([[false], [true], [false], [false]]);
+    });
+
+    it("counts a tab that opened in the background as away", () => {
+      check.stop();
+      visibility = "hidden";
+      check = startConnectionCheck({ ping, onAnswer, onSilent, onShown });
+      vi.advanceTimersByTime(30_001);
+      show("visible");
+      expect(onShown.mock.calls).toStrictEqual([[true]]);
     });
 
     it("stops while the browser is offline", () => {

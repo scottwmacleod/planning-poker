@@ -2,12 +2,13 @@ import { PONG } from "../lib/types";
 
 const PING_EVERY_MS = 5000;
 const ANSWER_WITHIN_MS = 2500;
+const AWAY_AFTER_MS = 30_000;
 
 interface CheckEvents {
   ping: () => void;
   onAnswer: () => void;
   onSilent: () => void;
-  onShown: () => void;
+  onShown: (wasAway: boolean) => void;
 }
 
 export interface ConnectionCheck {
@@ -22,6 +23,10 @@ function shouldCheck(): boolean {
   return document.visibilityState === "visible" && navigator.onLine;
 }
 
+function hiddenNow(): number | null {
+  return document.visibilityState === "hidden" ? Date.now() : null;
+}
+
 export function startConnectionCheck({
   ping,
   onAnswer,
@@ -30,6 +35,7 @@ export function startConnectionCheck({
 }: CheckEvents): ConnectionCheck {
   let serverAnswers: boolean | undefined = false;
   let deadline: ReturnType<typeof setTimeout> | undefined;
+  let hiddenSince = hiddenNow();
 
   function stopWaiting() {
     clearTimeout(deadline);
@@ -63,7 +69,9 @@ export function startConnectionCheck({
   }
 
   function visibilityChanged() {
-    if (shouldCheck()) onShown();
+    const wasAway = hiddenSince !== null && Date.now() - hiddenSince > AWAY_AFTER_MS;
+    hiddenSince = hiddenNow();
+    if (shouldCheck()) onShown(wasAway);
     if (!checkNow()) stopWaiting();
   }
 

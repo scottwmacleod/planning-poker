@@ -47,9 +47,6 @@
     "unicorn/consistent-function-scoping": {
       "count": 2
     },
-    "unicorn/new-for-builtins": {
-      "count": 2
-    },
     "vitest/expect-expect": {
       "count": 1
     },

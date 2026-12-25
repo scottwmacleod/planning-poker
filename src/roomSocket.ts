@@ -39,10 +39,11 @@ export class RoomSocket {
     },
     onSilent: () => {
       this.events.onSilent();
-      this.spare ??= this.open(this.socket.id);
+      this.openSpare();
     },
-    onShown: () => {
-      this.restartSpare();
+    onShown: (wasAway) => {
+      if (wasAway) this.back();
+      else this.restartSpare();
     },
   });
   private socket: PartySocket;
@@ -129,10 +130,22 @@ export class RoomSocket {
     this.events.onLost();
   }
 
+  private back(): void {
+    if (this.refused) return;
+    if (this.socket.readyState === WebSocket.OPEN) {
+      this.dropSpare();
+      this.openSpare();
+    } else this.replace();
+  }
+
+  private openSpare(): void {
+    this.spare ??= this.open(this.socket.id);
+  }
+
   private restartSpare(): void {
     if (!this.spare || this.refused) return;
     this.dropSpare();
-    this.spare = this.open(this.socket.id);
+    this.openSpare();
   }
 
   private dropSpare(): void {

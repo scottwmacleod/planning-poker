@@ -113,8 +113,10 @@ export class PokerRoom extends Server {
 
   onConnect(conn: Connection) {
     const ok = this.report("onConnect", () => {
-      this.closeEarlier(conn);
-      if ([...this.getConnections()].length > MAX_CONNECTIONS_PER_ROOM) {
+      for (const other of this.othersLike(conn)) {
+        if (!hasJoined(other.state)) other.close(NORMAL_CLOSURE, "Reconnected");
+      }
+      if (this.peopleConnected() > MAX_CONNECTIONS_PER_ROOM) {
         console.info({ message: "room full", limit: MAX_CONNECTIONS_PER_ROOM });
         conn.close(ROOM_FULL_CODE, "Room is full");
         return;
@@ -126,10 +128,12 @@ export class PokerRoom extends Server {
     if (!ok) conn.close(SERVER_ERROR, "Server error");
   }
 
-  private closeEarlier(conn: Connection): void {
-    for (const earlier of this.getConnections()) {
-      if (earlier !== conn && earlier.id === conn.id) earlier.close(NORMAL_CLOSURE, "Reconnected");
-    }
+  private othersLike(conn: Connection): Connection[] {
+    return [...this.getConnections()].filter((other) => other !== conn && other.id === conn.id);
+  }
+
+  private peopleConnected(): number {
+    return new Set(Array.from(this.getConnections(), ({ id }) => id)).size;
   }
 
   onClose(conn: Connection) {
@@ -138,8 +142,7 @@ export class PokerRoom extends Server {
   }
 
   private removeParticipant(conn: Connection): void {
-    const reconnected = [...this.getConnections()].some((c) => c !== conn && c.id === conn.id);
-    if (!reconnected) this.update(leave(this.roomWith(conn), conn.id));
+    if (this.othersLike(conn).length === 0) this.update(leave(this.roomWith(conn), conn.id));
   }
 
   private roomWith(conn: Connection): RoomState {
@@ -158,7 +161,10 @@ export class PokerRoom extends Server {
       if (message.length > MAX_MESSAGE_LENGTH) return;
       const data = parseClientMessage(message);
       if (!data) return;
-      if (data.type === "join") this.saveTo(sender, true);
+      if (data.type === "join") {
+        for (const other of this.othersLike(sender)) other.close(NORMAL_CLOSURE, "Reconnected");
+        this.saveTo(sender, true);
+      }
       if (hasJoined(sender.state)) this.update(applyMessage(this.state, sender.id, data));
     });
   }

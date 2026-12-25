@@ -6,11 +6,10 @@ import { DECKS } from "../lib/types";
 import type { RoomState } from "../lib/types";
 import { useRoomConnection } from "../src/useRoomConnection";
 import type { RoomConnection } from "../src/useRoomConnection";
-import { BrowserSocket } from "./flaky/browserSocket";
+import { AWAY_MS, comeBack, flakyNetwork, leaveTab, show } from "./flaky/browser";
 import { numbers, wait } from "./flaky/clock";
 import { newLine, OPEN } from "./flaky/line";
-import { FlakyNetwork } from "./flaky/network";
-import type { RoomServer } from "./flaky/network";
+import type { FlakyNetwork, RoomServer } from "./flaky/network";
 import { newRoomId, tapInNewRoom } from "./flaky/newRoomTaps";
 
 vi.mock(import("partyserver"), () => ({
@@ -27,11 +26,6 @@ function setOnline(online: boolean): void {
   if (navigator.onLine === online) return;
   vi.spyOn(navigator, "onLine", "get").mockReturnValue(online);
   globalThis.dispatchEvent(new Event(online ? "online" : "offline"));
-}
-
-function show(visibility: DocumentVisibilityState): void {
-  vi.spyOn(document, "visibilityState", "get").mockReturnValue(visibility);
-  document.dispatchEvent(new Event("visibilitychange"));
 }
 
 function summary(room: RoomState | null): string {
@@ -121,8 +115,10 @@ function enterRoom(net: FlakyNetwork, seed: number, roomId: string) {
   }
 
   async function play(steps: number): Promise<void> {
-    act(pick([tap, tap, tap, teammate, teammate, trouble], tap));
-    await wait(pick([10, 40, 200, 900, 3000], 10));
+    const step = pick([tap, tap, tap, teammate, teammate, trouble, leaveTab], tap);
+    act(step);
+    await wait(step === leaveTab ? AWAY_MS : pick([10, 40, 200, 900, 3000], 10));
+    if (step === leaveTab) act(comeBack);
     if (steps > 1) await play(steps - 1);
   }
 
@@ -185,18 +181,11 @@ describe("a room on a bad network", () => {
     vi.useRealTimers();
   });
 
-  function flakyNetwork(): FlakyNetwork {
-    const net = new FlakyNetwork(startRoom);
-    const dial = vi.fn<(url: string) => BrowserSocket>((url) => new BrowserSocket(url, net));
-    vi.stubGlobal("WebSocket", Object.assign(dial, { OPEN }));
-    return net;
-  }
-
   it.each(SEEDS)(
     "ends with everyone in the same room and every vote in its round (%i)",
     async (seed) => {
       expect.hasAssertions();
-      const net = flakyNetwork();
+      const net = flakyNetwork(startRoom);
       const alice = enterRoom(net, seed, "room");
       alice.gather();
       await playToTheEnd(net, alice);
@@ -205,7 +194,7 @@ describe("a room on a bad network", () => {
 
   it.each(SEEDS)("ends the same way for someone who just created the room (%i)", async (seed) => {
     expect.hasAssertions();
-    const net = flakyNetwork();
+    const net = flakyNetwork(startRoom);
     const alice = createRoomAlone(net, seed);
     expect(alice.current().room).not.toBeNull();
     await alice.play(3);
@@ -215,7 +204,7 @@ describe("a room on a bad network", () => {
 
   it.each(SEEDS)("counts each tap once, before and after a new room answers (%i)", async (seed) => {
     expect.hasAssertions();
-    const net = flakyNetwork();
+    const net = flakyNetwork(startRoom);
     const alice = tapInNewRoom(net, seed);
     await alice.tapAway(12);
     await wait(5000);
