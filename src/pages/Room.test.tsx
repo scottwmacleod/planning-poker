@@ -421,7 +421,7 @@ describe("RoomPage", () => {
     const bob = { id: "bob", name: "Bob", isObserver: false, vote: null };
 
     it("shows the room with you in it from the first state, and changes nothing when the room answers", () => {
-      expect.hasAssertions();
+      expect.assertions(9);
       localStorage.setItem("poker-name", "Alice");
       const { container } = render(<RoomPage id="abc123" />);
       act(() => {
@@ -445,7 +445,7 @@ describe("RoomPage", () => {
     });
 
     it("shows the latest room the moment you enter your name", () => {
-      expect.hasAssertions();
+      expect.assertions(7);
       render(<RoomPage id="abc123" />);
       act(() => {
         socket().open();
@@ -464,7 +464,7 @@ describe("RoomPage", () => {
     });
 
     it("waits for the room again if the connection drops while you type your name", () => {
-      expect.hasAssertions();
+      expect.assertions(4);
       render(<RoomPage id="abc123" />);
       act(() => {
         socket().open();
@@ -477,7 +477,7 @@ describe("RoomPage", () => {
     });
 
     it("says who joined while you were arriving, but not that you did", () => {
-      expect.hasAssertions();
+      expect.assertions(5);
       localStorage.setItem("poker-name", "Alice");
       render(<RoomPage id="abc123" />);
       act(() => {
@@ -494,7 +494,7 @@ describe("RoomPage", () => {
     });
 
     it("doesn't flip your name back and forth when you change it before the room has heard you join", async () => {
-      expect.hasAssertions();
+      expect.assertions(4);
       const user = userEvent.setup();
       await renderInRoom(state({ participants: { bob } }));
       await renameTo(user, "Carol{Enter}");
@@ -506,7 +506,7 @@ describe("RoomPage", () => {
     });
 
     it("says the room can't be reached if it never answers, though its first state came", () => {
-      expect.hasAssertions();
+      expect.assertions(3);
       vi.useFakeTimers();
       localStorage.setItem("poker-name", "Alice");
       render(<RoomPage id="abc123" />);

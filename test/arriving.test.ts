@@ -71,7 +71,7 @@ describe("arriving in a room", () => {
   });
 
   it("shows the room with you in it as soon as the connection opens", async () => {
-    expect.hasAssertions();
+    expect.assertions(4);
     const alice = arrive();
     await wait(2 * ONE_WAY_MS + 10);
     expect(namesIn(alice.current())).toStrictEqual(["Bob", "Alice"]);
@@ -84,7 +84,7 @@ describe("arriving in a room", () => {
   });
 
   it("times the join by the server's answer, and reports it once", async () => {
-    expect.hasAssertions();
+    expect.assertions(3);
     const alice = arrive();
     await wait(4 * ONE_WAY_MS - 10);
     expect(namesIn(alice.current())).toContain("Alice");
@@ -97,7 +97,7 @@ describe("arriving in a room", () => {
   });
 
   it("counts a card tapped before the server has heard you join once, without a flicker", async () => {
-    expect.hasAssertions();
+    expect.assertions(4);
     const alice = arrive();
     await wait(2 * ONE_WAY_MS + 10);
     alice.shown.length = 0;
@@ -113,7 +113,7 @@ describe("arriving in a room", () => {
   });
 
   it("drops a card tapped on arrival when the team has moved on to the next round", async () => {
-    expect.hasAssertions();
+    expect.assertions(3);
     const alice = arrive();
     await wait(2 * ONE_WAY_MS + 10);
     tapFive(alice);
@@ -126,7 +126,7 @@ describe("arriving in a room", () => {
   });
 
   it("drops a card tapped on arrival if the connection dies before the server hears you", async () => {
-    expect.hasAssertions();
+    expect.assertions(3);
     const alice = arrive();
     await wait(2 * ONE_WAY_MS + 10);
     net.sockets[0]!.lifespan = 0;
@@ -139,7 +139,7 @@ describe("arriving in a room", () => {
   });
 
   it("never shows a full room to the person it turns away", async () => {
-    expect.hasAssertions();
+    expect.assertions(2);
     for (let i = 1; i < MAX_CONNECTIONS_PER_ROOM; i++) net.connect(newLine(`p${i}`));
     const alice = arrive();
     await wait(5000);
