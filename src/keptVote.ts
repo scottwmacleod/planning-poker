@@ -1,16 +1,17 @@
 import type { ClientMessage, RoomState } from "../lib/types";
 
 export interface KeptVote {
-  value: string;
+  value: string | null;
   round: number;
 }
 
 export function keptVote(kept: KeptVote | null, message: ClientMessage): KeptVote | null {
-  if (message.type === "vote") {
-    const { value, round } = message;
-    return round === undefined ? null : { value, round };
+  if (message.type === "vote" || message.type === "unvote") {
+    const { round } = message;
+    if (round === undefined) return null;
+    return { value: message.type === "vote" ? message.value : null, round };
   }
-  return message.type === "unvote" || message.type === "setObserver" ? null : kept;
+  return message.type === "setObserver" ? null : kept;
 }
 
 export function voteToSendAgain(
@@ -18,8 +19,9 @@ export function voteToSendAgain(
   room: RoomState,
   selfId: string,
 ): ClientMessage | null {
-  if (kept === null || room.round !== kept.round) return null;
+  if (kept === null || room.round !== kept.round || room.phase === "revealed") return null;
   const self = room.participants[selfId];
-  const isMissing = self !== undefined && !self.isObserver && self.vote === null;
-  return isMissing && room.phase !== "revealed" ? { type: "vote", ...kept } : null;
+  if (self === undefined || self.isObserver || self.vote === kept.value) return null;
+  const { value, round } = kept;
+  return value === null ? { type: "unvote", round } : { type: "vote", value, round };
 }
