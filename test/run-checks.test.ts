@@ -58,7 +58,9 @@ describe("running the checks", () => {
     const scripts = {
       check: "bun vendor/base/tooling/run.mjs check",
       lint: "bun vendor/base/tooling/run.mjs lint",
-      "check:all": "printf x >> .git/ran && test ! -f broken && test ! -f .git/broken",
+      "lint:all": "bun lint --no-script",
+      "check:all":
+        "bun --version && printf x >> .git/ran && test ! -f broken && test ! -f .git/broken",
     };
     const packageManager = `bun@${Bun.version}`;
     await Bun.write(`${state.repo}/package.json`, JSON.stringify({ packageManager, scripts }));
@@ -145,8 +147,23 @@ describe("running the checks", () => {
     await usePinnedBun('echo "$@"');
     await expect(withPinnedBun("run", "lint", "--no-script", "--fix")).resolves.toStrictEqual({
       code: 0,
-      stdout: "lint --no-script --fix",
+      stdout: "pass  bun lint --no-script --fix",
     });
+  });
+
+  it("lists only lint findings on changed lines when older ones share the rule", async () => {
+    expect.hasAssertions();
+    await Bun.write(`${state.repo}/a.ts`, "old\n");
+    await git("add", "--all");
+    await git("commit", "-q", "--no-verify", "-m", "second");
+    await Bun.write(`${state.repo}/a.ts`, "old\nnew\n");
+    await usePinnedBun(
+      'echo "a.ts:1:1: error x(y): old"; echo "a.ts:2:1: error x(y): new"; exit 1',
+    );
+    const { code, stdout } = await withPinnedBun("run", "lint");
+    expect(code).toBe(1);
+    expect(stdout).toContain("a.ts:2:1");
+    expect(stdout).not.toContain("a.ts:1:1");
   });
 
   it("refuses options it would otherwise drop", async () => {

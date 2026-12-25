@@ -16,8 +16,10 @@
     "typecheck:all": "bun check --no-script && bun check --no-script -p room-server",
     "lint": "bun vendor/base/tooling/run.mjs lint",
     "lint:all": "bun lint --no-script && biome lint . && bun fmt --no-script --check .",
-    "format": "bun fmt --no-script",
-    "test": "bun test --parallel",
+    "format": "bun vendor/base/tooling/run.mjs format",
+    "format:all": "bun fmt --no-script",
+    "test": "bun vendor/base/tooling/run.mjs test",
+    "test:all": "bun test --parallel",
     "test:watch": "bun test --isolate --watch",
     "cf-typegen": "bun --bun x wrangler types room-server/worker-configuration.d.ts"
   },
