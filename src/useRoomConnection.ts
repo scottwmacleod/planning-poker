@@ -96,7 +96,7 @@ export function useRoomConnection(id: string, identity: Identity | null): RoomCo
       }
       for (const change of changesSinceJoin(newRoom, joined)) sendNow(change);
       setRoom(latest);
-      for (const tap of tapsToSend(newRoom, joined)) {
+      for (const tap of tapsToSend(newRoom, latest)) {
         const message = inRound(tap, joined.round);
         sendNow(message);
         showOwnVote(me, message);

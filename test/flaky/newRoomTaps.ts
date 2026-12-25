@@ -27,8 +27,14 @@ export function tapInNewRoom(net: FlakyNetwork, seed: number): NewRoomTaps {
   const below = numbers(seed);
   const bob = newLine("bob");
   net.delay = below(700) + 5;
-  net.connect(bob);
-  net.teammateSays(bob, { type: "join", name: "Bob", isObserver: false });
+  const { room } = net;
+  const hear = room.onMessage.bind(room);
+  room.onMessage = (line, raw) => {
+    hear(line, raw);
+    if (room.getConnections().includes(bob)) return;
+    net.connect(bob);
+    net.teammateSays(bob, { type: "join", name: "Bob", isObserver: false });
+  };
 
   const id = newRoomId(`tapped-${seed}`);
   const votesShown: (string | null)[] = [];
