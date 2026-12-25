@@ -3,6 +3,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { applyMessage } from "../lib/room";
 import type { ClientMessage, Phase, RoomState } from "../lib/types";
 import { trackRoomJoined, trackSent } from "./analytics";
+import { keptVote, voteToSendAgain } from "./keptVote";
+import type { KeptVote } from "./keptVote";
 import { changesSinceJoin, tapsToSend, useNewRoom } from "./newRoom";
 import type { NewRoom } from "./newRoom";
 import { useRoomWithOwnTaps } from "./ownTaps";
@@ -69,6 +71,8 @@ export function useRoomConnection(id: string, identity: Identity | null): RoomCo
   const joinSent = useRef<ClientMessage | null>(null);
   const roomWithoutMe = useRef<RoomState | null>(null);
   const waitingForAnswer = useRef(ownId === undefined);
+  const vote = useRef<KeptVote | null>(null);
+  const rejoining = useRef(false);
 
   const name = identity?.name;
   const isObserver = identity?.isObserver ?? false;
@@ -101,6 +105,7 @@ export function useRoomConnection(id: string, identity: Identity | null): RoomCo
       let latest = joined;
       function sendNow(message: ClientMessage) {
         trackSent(latest, me, message);
+        vote.current = keptVote(vote.current, message);
         socketRef.current?.send(message);
         showOwnTap(me, message);
         latest = applyMessage(latest, me, message);
@@ -108,6 +113,13 @@ export function useRoomConnection(id: string, identity: Identity | null): RoomCo
       setRoom(joined);
       for (const change of changesSinceJoin(newRoom, joined)) sendNow(change);
       for (const tap of tapsToSend(newRoom, latest)) sendNow(inRound(tap, joined.round));
+    }
+    function sendVoteAgain(joined: RoomState) {
+      const me = openId.current;
+      const again = me === null ? null : voteToSendAgain(vote.current, joined, me);
+      if (me === null || again === null) return;
+      socketRef.current?.send(again);
+      showOwnTap(me, again);
     }
     const socket = new RoomSocket(id, ownId, {
       onOpen: (socketId) => {
@@ -137,11 +149,14 @@ export function useRoomConnection(id: string, identity: Identity | null): RoomCo
         const newRoom = joinedNewRoom();
         if (newRoom) catchUp(newRoom, next);
         else setRoom(next);
+        if (!newRoom && rejoining.current) sendVoteAgain(next);
+        rejoining.current = false;
       },
       onAnswer: showConnected,
       onSilent: showReconnectingSoon,
       onLost: () => {
         openId.current = null;
+        rejoining.current = true;
         roomWithoutMe.current = null;
         forgetOwnTaps();
         showReconnectingSoon();
@@ -203,6 +218,7 @@ export function useRoomConnection(id: string, identity: Identity | null): RoomCo
     if (tapBeforeJoin(tapped)) return;
     if (message.type === "setTopic" && openId.current === null) topicWhileClosed.current = message;
     if (before) trackSent(before, selfId, message);
+    vote.current = keptVote(vote.current, message);
     socketRef.current?.send(message);
     if (openId.current !== null && navigator.onLine) showOwnTap(selfId, message);
   }
