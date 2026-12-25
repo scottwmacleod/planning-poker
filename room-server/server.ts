@@ -8,6 +8,8 @@ import {
   MAX_CONNECTIONS_PER_ROOM,
   MAX_MESSAGE_LENGTH,
   MAX_MESSAGES_PER_SECOND,
+  PING,
+  PONG,
   ROOM_FULL_CODE,
 } from "../lib/types";
 import type { ClientMessage, RoomState, ServerMessage } from "../lib/types";
@@ -95,6 +97,7 @@ export class PokerRoom extends Server {
   private readonly windows = new Map<string, MessageWindow>();
 
   public onStart(): void {
+    this.ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair(PING, PONG));
     this.report("onStart", () => {
       const connections: SavedConnection[] = [];
       for (const conn of this.getConnections()) {
@@ -147,6 +150,7 @@ export class PokerRoom extends Server {
   }
 
   onMessage(sender: Connection, message: string) {
+    if (sender.readyState !== WebSocket.OPEN) return;
     this.report("onMessage", () => {
       if (!this.withinRate(sender)) return;
       if (message.length > MAX_MESSAGE_LENGTH) return;
