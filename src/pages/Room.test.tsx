@@ -1211,7 +1211,7 @@ describe("RoomPage", () => {
 
       describe("when you come back to a tab after a while", () => {
         it("tries a second connection at once, and moves to it if it opens first", async () => {
-          expect.hasAssertions();
+          expect.assertions(12);
           const { first, spare } = await comeBackToOpenRoom();
           expect(first.closed).toBe(false);
           act(() => {
@@ -1221,7 +1221,7 @@ describe("RoomPage", () => {
         });
 
         it("drops the second connection when the first one answers", async () => {
-          expect.hasAssertions();
+          expect.assertions(8);
           const { first, spare } = await comeBackToOpenRoom();
           act(() => {
             first.pong();
@@ -1233,7 +1233,7 @@ describe("RoomPage", () => {
         });
 
         it("connects again at once if the connection had already closed", async () => {
-          expect.hasAssertions();
+          expect.assertions(10);
           await dropConnection();
           const first = socket();
           first.readyState = WebSocket.CLOSED;
@@ -1242,7 +1242,7 @@ describe("RoomPage", () => {
         });
 
         it("stays out of a full room", async () => {
-          expect.hasAssertions();
+          expect.assertions(4);
           vi.useFakeTimers();
           await renderInRoom();
           act(() => {
@@ -1555,7 +1555,7 @@ describe("RoomPage", () => {
     });
 
     it("doesn't flip an empty round if the connection drops while asking", async () => {
-      expect.hasAssertions();
+      expect.assertions(7);
       await renderInRoom(state({ participants: { me: me(), bob } }));
       press("1");
       press("f");

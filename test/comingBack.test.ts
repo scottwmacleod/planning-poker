@@ -55,7 +55,7 @@ describe("coming back to a tab after more than 30 seconds", () => {
   });
 
   it("changes nothing for a teammate while the connection still works", async () => {
-    expect.hasAssertions();
+    expect.assertions(5);
     const { page, seen } = await voteThenLeaveTab(net);
     await comeAndGo(5);
     expect(seen).toStrictEqual([]);
@@ -67,7 +67,7 @@ describe("coming back to a tab after more than 30 seconds", () => {
   });
 
   it("has you back at once, vote and all, if the connection died", async () => {
-    expect.hasAssertions();
+    expect.assertions(2);
     const { page, seen } = await voteThenLeaveTab(net);
     for (const socket of net.sockets) socket.lifespan = 0;
     net.delay = 100;
