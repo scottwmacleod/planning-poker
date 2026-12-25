@@ -11,7 +11,7 @@ export function keptVote(kept: KeptVote | null, message: ClientMessage): KeptVot
     if (round === undefined) return null;
     return { value: message.type === "vote" ? message.value : null, round };
   }
-  return message.type === "setObserver" ? null : kept;
+  return message.type === "setObserver" && kept !== null ? { ...kept, value: null } : kept;
 }
 
 export function voteToSendAgain(
