@@ -53,10 +53,7 @@ export class BrowserSocket {
     const frame = this.net.newFrame();
     this.arrive(() => {
       if (this.readyState !== OPEN) return;
-      if (raw !== "pong") {
-        const people = [...raw.matchAll(/"id":"(?<id>[^"]+)"/gu)].map(([, id]) => id ?? "");
-        this.net.shown(frame.round, people, this.line.id);
-      }
+      if (raw !== "pong") this.net.shown(frame.round, raw, this.line.id);
       this.emit("message", { data: raw });
     });
   }

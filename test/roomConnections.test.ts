@@ -3,7 +3,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 
 import { viewFor } from "../lib/room";
 import { DECKS } from "../lib/types";
-import type { RoomState } from "../lib/types";
+import type { ClientMessage, RoomState } from "../lib/types";
 import { useRoomConnection } from "../src/useRoomConnection";
 import type { RoomConnection } from "../src/useRoomConnection";
 import { AWAY_MS, comeBack, flakyNetwork, leaveTab, show } from "./flaky/browser";
@@ -29,8 +29,9 @@ function setOnline(online: boolean): void {
 }
 
 function summary(room: RoomState | null): string {
-  const people = Object.values(room?.participants ?? {});
-  return JSON.stringify([room?.phase, room?.deck, people.map(({ id, vote }) => [id, vote])]);
+  if (room === null) return "no room";
+  const { participants, phase, deck, topic, round, lastRound } = room;
+  return JSON.stringify([Object.values(participants), phase, deck, topic, round, lastRound]);
 }
 
 function enterRoom(net: FlakyNetwork, seed: number, roomId: string) {
@@ -55,7 +56,7 @@ function enterRoom(net: FlakyNetwork, seed: number, roomId: string) {
   }
 
   function vote(value: string): void {
-    net.tapped(value);
+    net.tapped(value, current().room?.round);
     current().send({ type: "vote", value });
   }
 
@@ -72,6 +73,26 @@ function enterRoom(net: FlakyNetwork, seed: number, roomId: string) {
     else vote(value);
   }
 
+  function otherTap(): void {
+    const { room, selfId, reconnecting, send } = current();
+    const self = room?.participants[selfId];
+    if (room === null || self === undefined || reconnecting) return;
+    const newDeck = room.deck === "tshirt" ? "fibonacci" : "tshirt";
+    const nextStep: ClientMessage =
+      room.phase === "revealed"
+        ? { type: "newRound" }
+        : { type: room.lastRound === null ? "reveal" : "restoreRound" };
+    const messages: ClientMessage[] = [
+      nextStep,
+      nextStep,
+      { type: "changeDeck", deck: newDeck },
+      { type: "setObserver", isObserver: !self.isObserver },
+      { type: "rename", name: `Alice ${below(3)}` },
+      { type: "setTopic", topic: `Ticket ${below(3)}` },
+    ];
+    send(pick(messages, nextStep));
+  }
+
   function teammate(): void {
     const messages = [
       { type: "vote", value: "?" },
@@ -79,6 +100,8 @@ function enterRoom(net: FlakyNetwork, seed: number, roomId: string) {
       { type: "unvote" },
       { type: "reveal" },
       { type: "newRound" },
+      { type: "restoreRound" },
+      { type: "setTopic", topic: "The team's" },
       { type: "changeDeck", deck: pick(["fibonacci", "tshirt"], "tshirt") },
     ];
     net.teammateSays(pick(team, newLine("")), pick<object>(messages, {}));
@@ -114,12 +137,13 @@ function enterRoom(net: FlakyNetwork, seed: number, roomId: string) {
     pick(troubles, gather)();
   }
 
-  async function play(steps: number): Promise<void> {
-    const step = pick([tap, tap, tap, teammate, teammate, trouble, leaveTab], tap);
+  async function play(count: number): Promise<void> {
+    const steps = [tap, tap, otherTap, otherTap, teammate, teammate, trouble, leaveTab];
+    const step = pick(steps, tap);
     act(step);
     await wait(step === leaveTab ? AWAY_MS : pick([10, 40, 200, 900, 3000], 10));
     if (step === leaveTab) act(comeBack);
-    if (steps > 1) await play(steps - 1);
+    if (count > 1) await play(count - 1);
   }
 
   async function calmDown(): Promise<void> {
@@ -135,6 +159,7 @@ function enterRoom(net: FlakyNetwork, seed: number, roomId: string) {
     await wait(100);
     net.wakeRoom();
     act(() => {
+      current().send({ type: "setObserver", isObserver: false });
       vote("8");
     });
     await wait(100);
@@ -214,7 +239,7 @@ describe("a room on a bad network", () => {
     expect(state.participants[selfId]).toStrictEqual(alice.expected().participants[selfId]);
     expect(state.topic).toBe(alice.expected().topic);
     expect(summary(room)).toBe(summary(viewFor(state, selfId)));
-    expect(alice.votesOutOfTurn()).toStrictEqual([]);
+    expect(alice.screensOutOfTurn()).toStrictEqual([]);
     alice.leave();
   });
 });

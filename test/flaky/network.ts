@@ -23,6 +23,7 @@ export class FlakyNetwork {
   public readonly strayVotes: string[] = [];
   private round = 0;
   private roundOnScreen: number | null = null;
+  private numberOnScreen = 0;
   private earlyVote: string | null = null;
   private lines: Line[] = [];
   private frames: { round: number }[] = [];
@@ -66,14 +67,19 @@ export class FlakyNetwork {
     this.room.onClose(line);
   }
 
-  public tapped(value: string | null): void {
+  public tapped(value: string | null, shownNumber = this.numberOnScreen): void {
     if (this.roundOnScreen === null) this.earlyVote = value;
-    else if (value !== null) this.votesTapped.add(`${this.roundOnScreen} ${value}`);
+    else if (value !== null) {
+      const roundsAhead = shownNumber - this.numberOnScreen;
+      this.votesTapped.add(`${this.roundOnScreen + roundsAhead} ${value}`);
+    }
   }
 
-  public shown(round: number, people: string[], page: string): void {
+  public shown(round: number, raw: string, page: string): void {
+    const people = [...raw.matchAll(/"id":"(?<id>[^"]+)"/gu)].map(([, id]) => id ?? "");
     if (this.pageCreatedRoom && this.roundOnScreen === null && !people.includes(page)) return;
     this.roundOnScreen = round;
+    this.numberOnScreen = Number(/"round":(?<number>\d+)/u.exec(raw)?.groups?.number);
     if (this.earlyVote !== null && people.length === 1) this.tapped(this.earlyVote);
     this.earlyVote = null;
   }

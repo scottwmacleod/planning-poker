@@ -259,6 +259,26 @@ function answerWith(
   });
 }
 
+function clickButton(name: string) {
+  fireEvent.click(screen.getByRole("button", { name }));
+}
+
+function focus(name: string) {
+  act(() => {
+    screen.getByRole("button", { name }).focus();
+  });
+}
+
+function serverSays(room: RoomState) {
+  act(() => {
+    socket().receive(room);
+  });
+}
+
+function announced() {
+  return screen.getByText(/^(?:Cards revealed|Voting in progress)$/u).textContent;
+}
+
 function blocked(): never {
   throw new DOMException("Access is denied for this document.", "SecurityError");
 }
@@ -1838,18 +1858,16 @@ describe("RoomPage", () => {
       expect(eventsSent("vote_cast")).toStrictEqual([]);
     });
 
-    it("is dropped when you change the deck or undo the new round", async () => {
-      expect.hasAssertions();
+    it.each(["T-shirt", "Undo new round"])("is dropped when you press %s", async (button) => {
+      expect.assertions(7);
       await renderInRoom(state({ participants: { me: me(), bob }, lastRound: { bob: "3" } }));
       press("1");
-      fireEvent.click(screen.getByRole("button", { name: "T-shirt" }));
-      expectPicked();
-      press("1");
       expectPicked("1");
-      fireEvent.click(screen.getByRole("button", { name: "Undo new round" }));
-      expectPicked();
+      fireEvent.click(screen.getByRole("button", { name: button }));
+      expect(screen.queryByRole("button", { pressed: true, name: "1" })).not.toBeInTheDocument();
       wait();
       expect(votesSent()).toStrictEqual([]);
+      expect(eventsSent("vote_cast")).toStrictEqual([]);
     });
 
     it("is still sent once if you switch to another tab", async () => {
@@ -2045,6 +2063,170 @@ describe("RoomPage", () => {
       expect(card("5")).toHaveAttribute("aria-pressed", "false");
       tap("8");
       expect(card("8")).toHaveAttribute("aria-pressed", "false");
+    });
+  });
+
+  describe("your other taps before the server answers", () => {
+    const bob = me({ id: "bob", name: "Bob" });
+    const waitingRoom = state({ participants: { me: me(), bob } });
+    const flippedRoom = state({
+      phase: "revealed",
+      participants: { me: me({ vote: "5" }), bob: { ...bob, vote: "3" } },
+    });
+    const nextRound = state({
+      round: 1,
+      participants: { me: me(), bob },
+      lastRound: { me: "5", bob: "3" },
+    });
+
+    beforeEach(() => {
+      capture.mockClear();
+      vi.stubGlobal("posthog", { capture });
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+    });
+
+    it("shows a new round and its undo at once, and reads each out when the server answers", async () => {
+      expect.assertions(12);
+      await renderInRoom(flippedRoom);
+      clickButton("New round");
+      expectPicked();
+      expect(screen.getByText(/of 2 voted/u)).toHaveTextContent("0 of 2 voted");
+      expect(announced()).toBe("Cards revealed");
+      serverSays(nextRound);
+      expect(announced()).toBe("Voting in progress");
+
+      clickButton("Undo new round");
+      expect(screen.getByRole("img", { name: "Bob: 3" })).toBeInTheDocument();
+      expect(announced()).toBe("Voting in progress");
+      serverSays({ ...flippedRoom, round: 1 });
+      expect(screen.getByRole("img", { name: "Bob: 3" })).toBeInTheDocument();
+      expect(announced()).toBe("Cards revealed");
+    });
+
+    it("doesn't undo the new round with the second half of a double click", async () => {
+      expect.assertions(7);
+      await renderInRoom(flippedRoom);
+      fireEvent.click(screen.getByRole("button", { name: "New round" }), { detail: 1 });
+      const undo = screen.getByRole("button", { name: "Undo new round" });
+      fireEvent.click(undo, { detail: 2 });
+      expectPicked();
+      expect(sentOf("restoreRound")).toStrictEqual([]);
+      fireEvent.click(undo, { detail: 1 });
+      expect(sentOf("restoreRound")).toHaveLength(1);
+    });
+
+    it("shows a new deck at once, with nothing left to undo", async () => {
+      expect.assertions(6);
+      await renderInRoom(nextRound);
+      clickButton("T-shirt");
+      expect(card("XXL")).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Undo new round" })).not.toBeInTheDocument();
+      expect(sentOf("changeDeck")).toStrictEqual([
+        { type: "changeDeck", deck: "tshirt", round: 1 },
+      ]);
+    });
+
+    it("sends a card tapped in the new round once, with that round's number", async () => {
+      expect.assertions(8);
+      await renderInRoom(flippedRoom);
+      clickButton("New round");
+      tap("8");
+      expectPicked("8");
+      serverSays(nextRound);
+      expectPicked("8");
+      expect(sentOf("vote")).toStrictEqual([{ type: "vote", value: "8", round: 1 }]);
+      expect(capture.mock.calls.filter(([event]) => event !== "room_joined")).toStrictEqual([
+        ["vote_cast", { deck: "fibonacci" }],
+      ]);
+    });
+
+    it("shows a new role at once, and lets the server say that everyone has voted", async () => {
+      expect.assertions(8);
+      const voted = { ...bob, vote: "hidden" };
+      await renderInRoom(state({ participants: { me: me(), bob: voted } }));
+      clickButton("Observe");
+      expect(screen.queryByRole("group", { name: "Cards" })).not.toBeInTheDocument();
+      expect(screen.getByText(/of 1 voted/u)).toHaveTextContent("1 of 1 voted");
+      expect(screen.queryByText(/Everyone’s voted/u)).not.toBeInTheDocument();
+      serverSays(
+        state({ phase: "countdown", participants: { me: me({ isObserver: true }), bob: voted } }),
+      );
+      expect(screen.getByText(/Everyone’s voted/u)).toBeInTheDocument();
+      expect(eventsSent("votes_revealed")).toStrictEqual([
+        ["votes_revealed", { voters: 1, auto: true }],
+      ]);
+    });
+
+    it("never shows the old round name or your old name after you press Enter", async () => {
+      expect.assertions(5);
+      const user = userEvent.setup();
+      await renderInRoom(waitingRoom);
+      const roundName = screen.getByRole("textbox", { name: "Round name" });
+      await user.type(roundName, "Login page{Enter}");
+      expect(roundName).toHaveValue("Login page");
+      await renameTo(user, "Zoe{Enter}");
+      const nameButton = screen.getByRole("button", { name: /edit your name/iu });
+      expect(nameButton).toHaveTextContent("Zoe");
+      expect(nameButton).toHaveFocus();
+    });
+
+    it("leaves focus where you put it when the server answers", async () => {
+      expect.assertions(7);
+      await renderInRoom(flippedRoom);
+      focus("New round");
+      clickButton("New round");
+      expect(document.body).toHaveFocus();
+      focus("8");
+      serverSays(nextRound);
+      expect(card("8")).toHaveFocus();
+      focus("T-shirt");
+      clickButton("T-shirt");
+      serverSays(state({ round: 2, deck: "tshirt", participants: { me: me(), bob } }));
+      expect(screen.getByRole("button", { name: "T-shirt" })).toHaveFocus();
+    });
+
+    it.each<[string, () => void]>([
+      [
+        "goes unanswered for five seconds",
+        () => {
+          vi.advanceTimersByTime(5100);
+        },
+      ],
+      [
+        "is on its way when the connection drops",
+        () => {
+          sockets[0]!.serverClose(1006);
+        },
+      ],
+    ])("goes back to the results when a new round %s", async (_what, trouble) => {
+      expect.assertions(5);
+      vi.useFakeTimers();
+      await renderInRoom(flippedRoom);
+      clickButton("New round");
+      expect(screen.queryByRole("img", { name: "Bob: 3" })).not.toBeInTheDocument();
+      act(trouble);
+      expect(screen.getByRole("img", { name: "Bob: 3" })).toBeInTheDocument();
+      expect(announced()).toBe("Cards revealed");
+    });
+
+    it("shows nothing early while the browser is offline or the connection is down", async () => {
+      expect.assertions(6);
+      await renderInRoom(flippedRoom);
+      const online = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+      clickButton("New round");
+      expect(screen.getByRole("img", { name: "Bob: 3" })).toBeInTheDocument();
+      online.mockReturnValue(true);
+      act(() => {
+        socket().serverClose(1006);
+      });
+      clickButton("New round");
+      clickButton("Observe");
+      expect(screen.getByRole("img", { name: "Bob: 3" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Vote" })).toHaveAttribute("aria-pressed", "true");
     });
   });
 

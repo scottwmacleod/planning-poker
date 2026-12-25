@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { applyMessage } from "../lib/room";
-import type { ClientMessage, RoomState } from "../lib/types";
+import type { ClientMessage, Phase, RoomState } from "../lib/types";
 import { trackRoomJoined, trackSent } from "./analytics";
 import { changesSinceJoin, tapsToSend, useNewRoom } from "./newRoom";
 import type { NewRoom } from "./newRoom";
-import { useRoomWithOwnVote } from "./ownVote";
+import { useRoomWithOwnTaps } from "./ownTaps";
 import { RoomSocket } from "./roomSocket";
 
 const UNREACHABLE_AFTER_MS = 8000;
@@ -30,6 +30,7 @@ export interface Identity {
 
 export interface RoomConnection {
   room: RoomState | null;
+  confirmedPhase: Phase | null;
   selfId: string;
   full: boolean;
   unreachable: boolean;
@@ -53,7 +54,7 @@ export function useRoomConnection(id: string, identity: Identity | null): RoomCo
     id,
     identity && joinMessage(identity),
   );
-  const { room, setRoom, showOwnVote, forgetOwnVote } = useRoomWithOwnVote();
+  const { room, confirmed, setRoom, showOwnTap, forgetOwnTaps } = useRoomWithOwnTaps();
   const [selfId, setSelfId] = useState(ownId ?? "");
   const [full, setFull] = useState(false);
   const [unreachable, setUnreachable] = useState(false);
@@ -101,15 +102,12 @@ export function useRoomConnection(id: string, identity: Identity | null): RoomCo
       function sendNow(message: ClientMessage) {
         trackSent(latest, me, message);
         socketRef.current?.send(message);
+        showOwnTap(me, message);
         latest = applyMessage(latest, me, message);
       }
+      setRoom(joined);
       for (const change of changesSinceJoin(newRoom, joined)) sendNow(change);
-      setRoom(latest);
-      for (const tap of tapsToSend(newRoom, latest)) {
-        const message = inRound(tap, joined.round);
-        sendNow(message);
-        showOwnVote(me, message);
-      }
+      for (const tap of tapsToSend(newRoom, latest)) sendNow(inRound(tap, joined.round));
     }
     const socket = new RoomSocket(id, ownId, {
       onOpen: (socketId) => {
@@ -145,7 +143,7 @@ export function useRoomConnection(id: string, identity: Identity | null): RoomCo
       onLost: () => {
         openId.current = null;
         roomWithoutMe.current = null;
-        forgetOwnVote();
+        forgetOwnTaps();
         showReconnectingSoon();
       },
       onFull: () => {
@@ -167,7 +165,7 @@ export function useRoomConnection(id: string, identity: Identity | null): RoomCo
       stopTimer(reconnectingTimer);
       openId.current = null;
     };
-  }, [id, ownId, setRoom, showMeInRoom, showOwnVote, forgetOwnVote, joinedNewRoom]);
+  }, [id, ownId, setRoom, showMeInRoom, showOwnTap, forgetOwnTaps, joinedNewRoom]);
 
   useEffect(() => {
     if (name === undefined) return;
@@ -206,7 +204,7 @@ export function useRoomConnection(id: string, identity: Identity | null): RoomCo
     if (message.type === "setTopic" && openId.current === null) topicWhileClosed.current = message;
     if (before) trackSent(before, selfId, message);
     socketRef.current?.send(message);
-    if (openId.current !== null && navigator.onLine) showOwnVote(selfId, message);
+    if (openId.current !== null && navigator.onLine) showOwnTap(selfId, message);
   }
 
   function send(...messages: ClientMessage[]) {
@@ -217,5 +215,14 @@ export function useRoomConnection(id: string, identity: Identity | null): RoomCo
     }
   }
 
-  return { room: room ?? roomBeforeJoin, selfId, full, unreachable, reconnecting, retry, send };
+  return {
+    room: room ?? roomBeforeJoin,
+    confirmedPhase: (confirmed ?? roomBeforeJoin)?.phase ?? null,
+    selfId,
+    full,
+    unreachable,
+    reconnecting,
+    retry,
+    send,
+  };
 }

@@ -8,7 +8,7 @@ import {
   trackRoomJoined,
   trackSent,
 } from "./analytics";
-import { NOTHING_YET, ownVoteReducer } from "./ownVote";
+import { NOTHING_YET, ownTapsReducer } from "./ownTaps";
 
 const { capture, startPostHog } = vi.hoisted(() => ({
   capture: vi.fn(),
@@ -37,9 +37,9 @@ function roomOf(...participants: Participant[]): RoomState {
 }
 
 function shownAfterVote(room: RoomState, value: string): RoomState {
-  const joined = ownVoteReducer(NOTHING_YET, { type: "received", room });
-  const message = { type: "vote", value } as const;
-  const { shown } = ownVoteReducer(joined, { type: "sent", selfId: "me", message });
+  const joined = ownTapsReducer(NOTHING_YET, { type: "received", room });
+  const tap = { type: "vote", value } as const;
+  const { shown } = ownTapsReducer(joined, { type: "sent", selfId: "me", tap });
   if (shown === null) throw new Error("No room to show");
   return shown;
 }
