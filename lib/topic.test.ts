@@ -22,7 +22,7 @@ describe("setTopic", () => {
     expect(play(["a", join("Alice")], ["a", topic("x".repeat(200))]).topic).toBe("x".repeat(80));
   });
 
-  it("lets a spectator name the round and anyone clear it", () => {
+  it("lets an observer name the round and anyone clear it", () => {
     const named = play(["a", join("Alice", true)], ["a", topic("Login page")]);
     expect(named.topic).toBe("Login page");
     expect(applyMessage(named, "a", topic("   ")).topic).toBe("");
