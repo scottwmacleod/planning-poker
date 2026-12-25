@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 
+import { applyMessage } from "../lib/room";
 import type { ClientMessage, RoomState } from "../lib/types";
 import { trackRoomJoined, trackSent } from "./analytics";
+import { changesSinceJoin, tapsToSend, useNewRoom } from "./newRoom";
+import type { NewRoom } from "./newRoom";
 import { useRoomWithOwnVote } from "./ownVote";
 import { RoomSocket } from "./roomSocket";
 
@@ -46,8 +49,12 @@ function inRound(message: ClientMessage, round: number | undefined): ClientMessa
 }
 
 export function useRoomConnection(id: string, identity: Identity | null): RoomConnection {
+  const { roomBeforeJoin, ownId, tapBeforeJoin, joinedNewRoom } = useNewRoom(
+    id,
+    identity && joinMessage(identity),
+  );
   const { room, setRoom, showOwnVote, forgetOwnVote } = useRoomWithOwnVote();
-  const [selfId, setSelfId] = useState("");
+  const [selfId, setSelfId] = useState(ownId ?? "");
   const [full, setFull] = useState(false);
   const [unreachable, setUnreachable] = useState(false);
   const unreachableTimer = useRef<Timer>(null);
@@ -79,7 +86,23 @@ export function useRoomConnection(id: string, identity: Identity | null): RoomCo
         );
       }
     }
-    const socket = new RoomSocket(id, {
+    function catchUp(newRoom: NewRoom, joined: RoomState) {
+      const me = newRoom.selfId;
+      let latest = joined;
+      function sendNow(message: ClientMessage) {
+        trackSent(latest, me, message);
+        socketRef.current?.send(message);
+        latest = applyMessage(latest, me, message);
+      }
+      for (const change of changesSinceJoin(newRoom, joined)) sendNow(change);
+      setRoom(latest);
+      for (const tap of tapsToSend(newRoom, joined)) {
+        const message = inRound(tap, joined.round);
+        sendNow(message);
+        showOwnVote(me, message);
+      }
+    }
+    const socket = new RoomSocket(id, ownId, {
       onOpen: (socketId) => {
         openRef.current = true;
         setSelfId(socketId);
@@ -97,7 +120,9 @@ export function useRoomConnection(id: string, identity: Identity | null): RoomCo
           trackRoomJoined(id, performance.now() - started);
         }
         showConnected();
-        setRoom(next);
+        const newRoom = joinedNewRoom();
+        if (newRoom) catchUp(newRoom, next);
+        else setRoom(next);
       },
       onAnswer: showConnected,
       onSilent: showReconnectingSoon,
@@ -125,18 +150,19 @@ export function useRoomConnection(id: string, identity: Identity | null): RoomCo
       stopTimer(reconnectingTimer);
       openRef.current = false;
     };
-  }, [id, setRoom, forgetOwnVote]);
+  }, [id, ownId, setRoom, showOwnVote, forgetOwnVote, joinedNewRoom]);
 
   useEffect(() => {
     if (name === undefined) return;
     const joining = { name, isObserver };
     lastSent.current = joining;
     joinStart.current = performance.now();
+    tapBeforeJoin(joinMessage(joining));
     armTimer(unreachableTimer, () => {
       setUnreachable(true);
     });
     if (openRef.current) socketRef.current?.send(joinMessage(joining));
-  }, [name, isObserver]);
+  }, [name, isObserver, tapBeforeJoin]);
 
   function retry() {
     setUnreachable(false);
@@ -155,11 +181,12 @@ export function useRoomConnection(id: string, identity: Identity | null): RoomCo
         lastSent.current = { ...sent, isObserver: message.isObserver };
       }
     }
+    if (tapBeforeJoin(tapped)) return;
     if (message.type === "setTopic" && !openRef.current) topicWhileClosed.current = message;
     if (room) trackSent(room, selfId, message);
     socketRef.current?.send(message);
     if (openRef.current && navigator.onLine) showOwnVote(selfId, message);
   }
 
-  return { room, selfId, full, unreachable, reconnecting, retry, send };
+  return { room: room ?? roomBeforeJoin, selfId, full, unreachable, reconnecting, retry, send };
 }

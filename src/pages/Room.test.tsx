@@ -1,9 +1,11 @@
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { ClientMessage, Participant, RoomState } from "../../lib/types";
 import { expectNoAxeViolations } from "../../test/axe";
+import { rememberNewRoom } from "../newRoom";
 
 const goHome = vi.hoisted(() => vi.fn());
 vi.mock("../navigation", async (original) => ({
@@ -185,6 +187,31 @@ async function renderAlone() {
   await renderInRoom(state(), { invitePassed: false });
 }
 
+function renderNewRoom({ name = "Alice", invitePassed = true } = {}) {
+  const id = crypto.randomUUID();
+  if (name) localStorage.setItem("poker-name", name);
+  if (invitePassed) sessionStorage.setItem(`poker-invite-skipped:${id}`, "true");
+  rememberNewRoom(id);
+  const page = render(<RoomPage id={id} />);
+  return { id, self: socket().id, ...page };
+}
+
+function answerWith(
+  self: string,
+  overrides: Partial<Participant> = {},
+  { participants = {}, ...room }: Partial<RoomState> = {},
+) {
+  act(() => {
+    socket().receive(
+      state({
+        round: 700,
+        ...room,
+        participants: { ...participants, [self]: me({ id: self, ...overrides }) },
+      }),
+    );
+  });
+}
+
 function blocked(): never {
   throw new DOMException("Access is denied for this document.", "SecurityError");
 }
@@ -359,6 +386,260 @@ describe("RoomPage", () => {
       });
       expect(screen.queryByText("Connecting…")).not.toBeInTheDocument();
       expect(screen.getByRole("button", { name: /edit your name/iu })).toBeInTheDocument();
+    });
+  });
+
+  describe("a room you've just created", () => {
+    const bob = { bob: { id: "bob", name: "Bob", isObserver: false, vote: null } };
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it("has you in the room on the very first render", () => {
+      expect.hasAssertions();
+      localStorage.setItem("poker-name", "Alice");
+      rememberNewRoom("first-render");
+      expect(renderToString(<RoomPage id="first-render" />)).toContain("Participants (");
+    });
+
+    it("shows the room with you in it, and changes nothing when the room answers", () => {
+      expect.hasAssertions();
+      const { container, self } = renderNewRoom({ invitePassed: false });
+      expect(screen.queryByText("Connecting…")).not.toBeInTheDocument();
+      expect(screen.getByRole("heading", { name: "Invite your team" })).toBeInTheDocument();
+      expect(screen.getByRole("heading", { name: "Participants (1)" })).toBeInTheDocument();
+      const start = screen.getByRole("button", { name: "Start voting on my own" });
+      start.focus();
+      const before = container.innerHTML;
+
+      act(() => {
+        socket().open();
+      });
+      answerWith(self);
+      expect(container.innerHTML).toBe(before);
+      expect(start).toHaveFocus();
+    });
+
+    it("sends a card tapped before the room answers once, in the room's own round", () => {
+      expect.hasAssertions();
+      const { self } = renderNewRoom();
+      const five = card("5");
+      five.focus();
+      tap("5");
+      expect(five).toHaveAttribute("aria-pressed", "true");
+      expect(socket().sent).toStrictEqual([]);
+      act(() => {
+        socket().open();
+      });
+      expect(socket().sent).toStrictEqual([{ type: "join", name: "Alice", isObserver: false }]);
+
+      answerWith(self);
+      expect(five).toHaveAttribute("aria-pressed", "true");
+      expect(five).toHaveFocus();
+      expect(sentOf("vote")).toStrictEqual([{ type: "vote", value: "5", round: 700 }]);
+      answerWith(self, { vote: "5" });
+      expect(sentOf("vote")).toHaveLength(1);
+    });
+
+    it("sends a card tapped between joining and the room's answer", () => {
+      expect.hasAssertions();
+      const { self } = renderNewRoom();
+      act(() => {
+        socket().open();
+      });
+      tap("3");
+      tap("3");
+      tap("8");
+      expect(sentOf("vote")).toStrictEqual([]);
+      answerWith(self);
+      expect(sentOf("vote")).toStrictEqual([{ type: "vote", value: "8", round: 700 }]);
+      expect(sentOf("unvote")).toStrictEqual([]);
+    });
+
+    it("sends nothing for a card you took back", () => {
+      expect.hasAssertions();
+      const { self } = renderNewRoom();
+      tap("5");
+      tap("5");
+      act(() => {
+        socket().open();
+      });
+      answerWith(self);
+      expect(socket().sent).toStrictEqual([{ type: "join", name: "Alice", isObserver: false }]);
+      expect(card("5")).toHaveAttribute("aria-pressed", "false");
+    });
+
+    it("keeps your card through a first connection that fails, and sends it once", () => {
+      expect.hasAssertions();
+      vi.useFakeTimers();
+      const { self } = renderNewRoom();
+      tap("5");
+      act(() => {
+        socket().serverClose(1006);
+        vi.advanceTimersByTime(1000);
+      });
+      expect(screen.getByText("Reconnecting…")).toBeInTheDocument();
+      expect(card("5")).toHaveAttribute("aria-pressed", "true");
+      act(() => {
+        socket().open();
+      });
+      answerWith(self);
+      expect(screen.queryByText("Reconnecting…")).not.toBeInTheDocument();
+      expect(sentOf("vote")).toHaveLength(1);
+    });
+
+    it("keeps a new name, role and round name", () => {
+      expect.hasAssertions();
+      vi.useFakeTimers();
+      const { self } = renderNewRoom();
+      act(() => {
+        socket().open();
+      });
+      fireEvent.click(screen.getByRole("button", { name: /edit your name/iu }));
+      const name = screen.getByRole("textbox", { name: "Your name" });
+      fireEvent.change(name, { target: { value: "Alicia" } });
+      fireEvent.blur(name);
+      const roundName = screen.getByRole("textbox", { name: "Round name" });
+      fireEvent.change(roundName, { target: { value: "Login page" } });
+      fireEvent.blur(roundName);
+      fireEvent.click(screen.getByRole("button", { name: "Observe" }));
+      answerWith(self);
+      expect(socket().sent.slice(1)).toStrictEqual([
+        { type: "rename", name: "Alicia" },
+        { type: "setObserver", isObserver: true },
+        { type: "setTopic", topic: "Login page" },
+      ]);
+      expect(screen.getByRole("button", { name: /^Alicia/u })).toBeInTheDocument();
+      expect(screen.getByRole("textbox", { name: "Round name" })).toHaveValue("Login page");
+      expect(screen.getByRole("button", { name: "Observe" })).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      );
+    });
+
+    it("sends a flip and a deck change once the room answers", () => {
+      expect.hasAssertions();
+      const { self } = renderNewRoom();
+      fireEvent.click(screen.getByRole("button", { name: "T-shirt" }));
+      fireEvent.click(screen.getByRole("button", { name: "T-shirt" }));
+      tap("5");
+      fireEvent.click(screen.getByRole("button", { name: /^Flip cards/u }));
+      act(() => {
+        socket().open();
+      });
+      answerWith(self);
+      expect(socket().sent.slice(1)).toStrictEqual([
+        { type: "vote", value: "5", round: 700 },
+        { type: "changeDeck", deck: "tshirt", round: 700 },
+        { type: "reveal", round: 700 },
+      ]);
+    });
+
+    it("sends only your card when a teammate got there first", () => {
+      expect.hasAssertions();
+      const { self } = renderNewRoom();
+      tap("5");
+      fireEvent.click(screen.getByRole("button", { name: /^Flip cards/u }));
+      act(() => {
+        socket().open();
+        socket().receive(state({ participants: bob, topic: "Login page" }));
+      });
+      expect(card("5")).toHaveAttribute("aria-pressed", "true");
+      answerWith(self, {}, { participants: bob, topic: "Login page" });
+      expect(socket().sent.slice(1)).toStrictEqual([{ type: "vote", value: "5", round: 700 }]);
+      expect(screen.getByRole("textbox", { name: "Round name" })).toHaveValue("Login page");
+      expect(screen.getByRole("log")).toHaveTextContent("Bob joined");
+      expect(screen.getByText("1", { selector: "span" }).parentElement).toHaveTextContent(
+        "1 of 2 voted",
+      );
+    });
+
+    it("asks for a name first, then shows the room as soon as you enter it", async () => {
+      expect.hasAssertions();
+      const { container } = renderNewRoom({ name: "" });
+      const added: (string | null)[] = [];
+      const watcher = new MutationObserver((changes) => {
+        for (const { addedNodes } of changes) {
+          for (const node of addedNodes) added.push(node.textContent);
+        }
+      });
+      watcher.observe(container, { childList: true, subtree: true });
+      expect(screen.getByRole("heading", { name: /^Join room/u })).toBeInTheDocument();
+      fireEvent.change(screen.getByLabelText("Your name"), { target: { value: "Bea" } });
+      fireEvent.click(screen.getByRole("checkbox", { name: /just observing/iu }));
+      fireEvent.click(screen.getByRole("button", { name: "Enter room" }));
+      await Promise.resolve();
+      watcher.disconnect();
+      expect(added).not.toContain("Connecting…");
+      expect(screen.getByRole("button", { name: /^Bea/u })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Observe" })).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      );
+      expect(screen.queryByRole("group", { name: "Cards" })).not.toBeInTheDocument();
+    });
+
+    it("says the room is full when it is", () => {
+      expect.hasAssertions();
+      renderNewRoom();
+      act(() => {
+        socket().serverClose(4000);
+      });
+      expect(screen.getByRole("status")).toHaveTextContent("This room is full.");
+    });
+
+    it("says the room can't be reached after 8 seconds, then keeps your card on try again", () => {
+      expect.hasAssertions();
+      vi.useFakeTimers();
+      const { self } = renderNewRoom();
+      tap("5");
+      act(() => {
+        vi.advanceTimersByTime(8000);
+      });
+      expect(screen.getByRole("status")).toHaveTextContent("Can’t reach this room.");
+      fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+      expect(card("5")).toHaveAttribute("aria-pressed", "true");
+      act(() => {
+        socket().open();
+      });
+      answerWith(self);
+      expect(sentOf("vote")).toHaveLength(1);
+      act(() => {
+        vi.advanceTimersByTime(8000);
+      });
+      expect(screen.queryByText(/Can’t reach this room/u)).not.toBeInTheDocument();
+    });
+
+    it("waits for the room like anyone else once it has been joined", () => {
+      expect.hasAssertions();
+      const { id, self, unmount } = renderNewRoom();
+      act(() => {
+        socket().open();
+      });
+      answerWith(self);
+      unmount();
+      render(<RoomPage id={id} />);
+      expect(screen.getByRole("status")).toHaveTextContent("Connecting…");
+    });
+
+    it("doesn't change the phase it reads out when the room answers", () => {
+      expect.hasAssertions();
+      const { self } = renderNewRoom();
+      const phase = screen.getByText("Voting in progress");
+      expect(phase).toHaveAttribute("aria-live", "polite");
+      act(() => {
+        socket().open();
+      });
+      answerWith(self);
+      expect(phase).toBeInTheDocument();
+      expect(phase).toHaveTextContent("Voting in progress");
+    });
+
+    it("has no axe violations before the room answers", async () => {
+      expect.hasAssertions();
+      const { container } = renderNewRoom();
+      await expectNoAxeViolations(container);
     });
   });
 

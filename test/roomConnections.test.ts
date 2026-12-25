@@ -7,9 +7,11 @@ import type { RoomState } from "../lib/types";
 import { useRoomConnection } from "../src/useRoomConnection";
 import type { RoomConnection } from "../src/useRoomConnection";
 import { BrowserSocket } from "./flaky/browserSocket";
+import { numbers, wait } from "./flaky/clock";
 import { newLine, OPEN } from "./flaky/line";
 import { FlakyNetwork } from "./flaky/network";
 import type { RoomServer } from "./flaky/network";
+import { newRoomId, tapInNewRoom } from "./flaky/newRoomTaps";
 
 vi.mock(import("partyserver"), () => ({
   Server: class {
@@ -32,42 +34,15 @@ function show(visibility: DocumentVisibilityState): void {
   document.dispatchEvent(new Event("visibilitychange"));
 }
 
-function numbers(seed: number): (below: number) => number {
-  let value = seed;
-  return (below) => {
-    value = (value * 48_271) % 2_147_483_647;
-    return value % below;
-  };
-}
-
-async function finishPromises(ticks = 4): Promise<void> {
-  await Promise.resolve();
-  if (ticks > 1) await finishPromises(ticks - 1);
-}
-
-async function waitUntil(end: number): Promise<void> {
-  if (Date.now() >= end) return;
-  act(() => {
-    vi.advanceTimersToNextTimer();
-  });
-  await finishPromises();
-  await waitUntil(end);
-}
-
-async function wait(ms: number): Promise<void> {
-  setTimeout(vi.fn<() => void>(), ms);
-  await waitUntil(Date.now() + ms);
-}
-
 function summary(room: RoomState | null): string {
   const people = Object.values(room?.participants ?? {});
   return JSON.stringify([room?.phase, room?.deck, people.map(({ id, vote }) => [id, vote])]);
 }
 
-function enterRoom(net: FlakyNetwork, seed: number) {
+function enterRoom(net: FlakyNetwork, seed: number, roomId: string) {
   const below = numbers(seed);
   const team = [newLine("bob"), newLine("cat")];
-  const page = renderHook(() => useRoomConnection("room", ALICE));
+  const page = renderHook(() => useRoomConnection(roomId, ALICE));
 
   function pick<T>(options: readonly T[], fallback: T): T {
     return options[below(options.length)] ?? fallback;
@@ -90,11 +65,16 @@ function enterRoom(net: FlakyNetwork, seed: number) {
     current().send({ type: "vote", value });
   }
 
+  function unvote(): void {
+    net.tapped(null);
+    current().send({ type: "unvote" });
+  }
+
   function tap(): void {
-    const { room, selfId, reconnecting, send } = current();
+    const { room, selfId, reconnecting } = current();
     if (room === null || reconnecting) return;
     const value = pick(DECKS[room.deck], "?");
-    if (room.participants[selfId]?.vote === value) send({ type: "unvote" });
+    if (room.participants[selfId]?.vote === value) unvote();
     else vote(value);
   }
 
@@ -164,8 +144,27 @@ function enterRoom(net: FlakyNetwork, seed: number) {
     await wait(100);
   }
 
-  gather();
-  return { play, calmDown, current, leave: page.unmount };
+  return { gather, play, calmDown, current, leave: page.unmount };
+}
+
+async function playToTheEnd(net: FlakyNetwork, alice: ReturnType<typeof enterRoom>) {
+  await alice.play(25);
+  await alice.calmDown();
+
+  const { room, selfId, reconnecting } = alice.current();
+  const { state } = net.room;
+  expect(net.strayVotes).toStrictEqual([]);
+  expect(net.sockets.filter(({ readyState }) => readyState < 2)).toHaveLength(1);
+  expect(reconnecting).toBe(false);
+  expect(Object.keys(state.participants)).toHaveLength(3);
+  expect(state.participants[selfId]?.vote).toBe("8");
+  expect(summary(room)).toBe(summary(viewFor(state, selfId)));
+  alice.leave();
+}
+
+function createRoomAlone(net: FlakyNetwork, seed: number) {
+  net.delay = [5, 100, 600, 2500][seed % 4] ?? 5;
+  return enterRoom(net, seed, newRoomId(`created-${seed}`));
 }
 
 describe("a room on a bad network", () => {
@@ -186,26 +185,47 @@ describe("a room on a bad network", () => {
     vi.useRealTimers();
   });
 
+  function flakyNetwork(): FlakyNetwork {
+    const net = new FlakyNetwork(startRoom);
+    const dial = vi.fn<(url: string) => BrowserSocket>((url) => new BrowserSocket(url, net));
+    vi.stubGlobal("WebSocket", Object.assign(dial, { OPEN }));
+    return net;
+  }
+
   it.each(SEEDS)(
     "ends with everyone in the same room and every vote in its round (%i)",
     async (seed) => {
       expect.hasAssertions();
-      const net = new FlakyNetwork(startRoom);
-      const dial = vi.fn<(url: string) => BrowserSocket>((url) => new BrowserSocket(url, net));
-      vi.stubGlobal("WebSocket", Object.assign(dial, { OPEN }));
-      const alice = enterRoom(net, seed);
-      await alice.play(25);
-      await alice.calmDown();
-
-      const { room, selfId, reconnecting } = alice.current();
-      const { state } = net.room;
-      expect(net.strayVotes).toStrictEqual([]);
-      expect(net.sockets.filter(({ readyState }) => readyState < 2)).toHaveLength(1);
-      expect(reconnecting).toBe(false);
-      expect(Object.keys(state.participants)).toHaveLength(3);
-      expect(state.participants[selfId]?.vote).toBe("8");
-      expect(summary(room)).toBe(summary(viewFor(state, selfId)));
-      alice.leave();
+      const net = flakyNetwork();
+      const alice = enterRoom(net, seed, "room");
+      alice.gather();
+      await playToTheEnd(net, alice);
     },
   );
+
+  it.each(SEEDS)("ends the same way for someone who just created the room (%i)", async (seed) => {
+    expect.hasAssertions();
+    const net = flakyNetwork();
+    const alice = createRoomAlone(net, seed);
+    expect(alice.current().room).not.toBeNull();
+    await alice.play(3);
+    act(alice.gather);
+    await playToTheEnd(net, alice);
+  });
+
+  it.each(SEEDS)("counts each tap once, before and after a new room answers (%i)", async (seed) => {
+    expect.hasAssertions();
+    const net = flakyNetwork();
+    const alice = tapInNewRoom(net, seed);
+    await alice.tapAway(12);
+    await wait(5000);
+
+    const { room, selfId } = alice.current();
+    const { state } = net.room;
+    expect(state.participants[selfId]).toStrictEqual(alice.expected().participants[selfId]);
+    expect(state.topic).toBe(alice.expected().topic);
+    expect(summary(room)).toBe(summary(viewFor(state, selfId)));
+    expect(alice.votesOutOfTurn()).toStrictEqual([]);
+    alice.leave();
+  });
 });

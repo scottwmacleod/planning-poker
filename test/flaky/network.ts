@@ -18,10 +18,11 @@ export class FlakyNetwork {
   public room: RoomServer;
   public delay = 25;
   public lifespan = Infinity;
-  public roundOnScreen = 0;
   public readonly sockets: BrowserSocket[] = [];
   public readonly strayVotes: string[] = [];
   private round = 0;
+  private roundOnScreen: number | null = null;
+  private earlyVote: string | null = null;
   private lines: Line[] = [];
   private frames: { round: number }[] = [];
   private readonly votesTapped = new Set<string>();
@@ -33,10 +34,12 @@ export class FlakyNetwork {
   }
 
   public wakeRoom(): RoomServer {
-    this.room = this.startRoom();
-    this.room.getConnections = () => this.lines.filter((line) => line.readyState === OPEN);
-    this.room.onStart();
-    return this.room;
+    const room = this.startRoom();
+    this.room = room;
+    room.getConnections = () =>
+      this.room === room ? this.lines.filter((line) => line.readyState === OPEN) : [];
+    room.onStart();
+    return room;
   }
 
   public restartRoom(): void {
@@ -62,8 +65,16 @@ export class FlakyNetwork {
     this.room.onClose(line);
   }
 
-  public tapped(value: string): void {
-    this.votesTapped.add(`${this.roundOnScreen} ${value}`);
+  public tapped(value: string | null): void {
+    if (this.roundOnScreen === null) this.earlyVote = value;
+    else if (value !== null) this.votesTapped.add(`${this.roundOnScreen} ${value}`);
+  }
+
+  public shown(round: number, includesPage: boolean): void {
+    if (this.roundOnScreen === null && !includesPage) return;
+    this.roundOnScreen = round;
+    if (this.earlyVote !== null) this.tapped(this.earlyVote);
+    this.earlyVote = null;
   }
 
   public newFrame(): { round: number } {
