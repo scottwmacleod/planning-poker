@@ -441,6 +441,25 @@ describe("RoomPage", () => {
     });
   });
 
+  describe("round name", () => {
+    it("shows the round name above the cards and the results, and sends a new one", async () => {
+      expect.hasAssertions();
+      const user = userEvent.setup();
+      await renderInRoom(state({ topic: "Login page" }));
+      const field = screen.getByRole("textbox", { name: "Round name" });
+      expect(field).toHaveValue("Login page");
+
+      await user.clear(field);
+      await user.type(field, "Sign-up form{Enter}");
+      expect(sentOf("setTopic")).toStrictEqual([{ type: "setTopic", topic: "Sign-up form" }]);
+
+      act(() => {
+        socket().receive(state({ phase: "revealed", topic: "Sign-up form" }));
+      });
+      expect(screen.getByRole("textbox", { name: "Round name" })).toHaveValue("Sign-up form");
+    });
+  });
+
   describe("observer toggle", () => {
     it("sends setObserver and saves the choice", async () => {
       const user = userEvent.setup();

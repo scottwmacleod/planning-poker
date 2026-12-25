@@ -5,6 +5,7 @@ import type { ClientMessage, RoomState } from "../../lib/types";
 import { readStored, writeStored } from "../storage";
 import { HowItWorks } from "./HowItWorks";
 import { InviteTeam } from "./InviteTeam";
+import { RoundName } from "./RoundName";
 import VoteResults from "./VoteResults";
 import { VotingPanel } from "./VotingPanel";
 
@@ -54,7 +55,14 @@ export function RoomStage({
 
   return (
     <>
-      {inviteDone ? round() : <InviteTeam roomId={roomId} onSkip={skip} />}
+      {inviteDone ? (
+        <>
+          <RoundName topic={room.topic} send={send} />
+          {round()}
+        </>
+      ) : (
+        <InviteTeam roomId={roomId} onSkip={skip} />
+      )}
       <HowItWorks />
     </>
   );
