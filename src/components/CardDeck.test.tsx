@@ -8,6 +8,7 @@ import CardDeck from "./CardDeck";
 const defaultProps = {
   deck: "fibonacci" as const,
   selectedCard: null,
+  votedCard: null,
   onVote: vi.fn<(value: string) => void>(),
   onUnvote: vi.fn<() => void>(),
   onChangeDeck: vi.fn<(deck: string) => void>(),
@@ -58,7 +59,7 @@ describe("CardDeck", () => {
     });
 
     it("says which card you voted for below the deck", () => {
-      render(<CardDeck {...defaultProps} selectedCard="8" />);
+      render(<CardDeck {...defaultProps} selectedCard="8" votedCard="8" />);
       expect(screen.getByText(/You voted 8/)).toHaveTextContent("+ You voted 8");
     });
   });

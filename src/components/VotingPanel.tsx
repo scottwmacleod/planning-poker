@@ -85,7 +85,10 @@ export function VotingPanel({ room, self, reconnecting, send }: VotingPanelProps
     const pendingVote = takePendingVote();
     let next = room;
     for (const message of pendingVote) next = applyMessage(next, self?.id ?? "", message);
-    if (votedCount(next) === 0) return;
+    if (votedCount(next) === 0) {
+      setConfirmingFlip(false);
+      return;
+    }
     if (asking || votedCount(next) === playerCount) {
       reveal(pendingVote);
     } else {
@@ -134,6 +137,7 @@ export function VotingPanel({ room, self, reconnecting, send }: VotingPanelProps
         <CardDeck
           deck={room.deck}
           selectedCard={pendingCard ?? self.vote}
+          votedCard={self.vote}
           onVote={(val) => {
             cardKeys.drop();
             vote(val);
@@ -183,13 +187,7 @@ export function VotingPanel({ room, self, reconnecting, send }: VotingPanelProps
             Flip now? {stillThinking(othersThinking, youAreThinking)}
           </p>
           <div className="flex gap-space-2">
-            <Button
-              aria-describedby={questionId}
-              aria-keyshortcuts="F"
-              onClick={() => {
-                reveal(takePendingVote());
-              }}
-            >
+            <Button aria-describedby={questionId} aria-keyshortcuts="F" onClick={flip}>
               Flip anyway
             </Button>
             <Button

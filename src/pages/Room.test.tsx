@@ -1524,10 +1524,12 @@ describe("RoomPage", () => {
       expectPicked("1");
       expect(count).toHaveTextContent("0 of 2 voted");
       expect(screen.queryByText("voted", { selector: "li .sr-only" })).not.toBeInTheDocument();
+      expect(screen.queryByText(/You voted/u)).not.toBeInTheDocument();
       expect(votesSent()).toStrictEqual([]);
 
       wait(1);
       expectPicked("1");
+      expect(screen.getByText(/You voted 1/u)).toBeInTheDocument();
       expect(count).toHaveTextContent("1 of 2 voted");
       expect(votesSent()).toStrictEqual(["1"]);
       expect(eventsSent("vote_cast")).toHaveLength(1);
@@ -1550,6 +1552,22 @@ describe("RoomPage", () => {
       expect(votesSent()).toStrictEqual([c]);
       expect(eventsSent("vote_cast")).toHaveLength(1);
       expect(eventsSent("votes_revealed")).toHaveLength(1);
+    });
+
+    it("doesn't flip an empty round if the connection drops while asking", async () => {
+      expect.hasAssertions();
+      await renderInRoom(state({ participants: { me: me(), bob } }));
+      press("1");
+      press("f");
+      act(() => {
+        socket().serverClose(1006);
+      });
+      act(() => {
+        screen.getByRole("button", { name: "Flip anyway" }).click();
+      });
+      expect(screen.queryByText(/Flip now/u)).not.toBeInTheDocument();
+      expect(sentOf("reveal")).toStrictEqual([]);
+      expect(eventsSent("votes_revealed")).toHaveLength(0);
     });
 
     it("goes to the last key when two different cards are typed quickly", async () => {
