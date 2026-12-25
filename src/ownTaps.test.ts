@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import { applyMessage, createRoom, leave, viewFor } from "../lib/room";
 import type { ClientMessage, RoomState } from "../lib/types";
-import { NOTHING_YET, ownVoteReducer } from "./ownVote";
-import type { OwnVoteState } from "./ownVote";
+import { NOTHING_YET, ownTapsReducer } from "./ownTaps";
+import type { OwnTapsState } from "./ownTaps";
 
 const ME = "me";
 
@@ -23,19 +23,19 @@ function roomWith(...ids: string[]): RoomState {
 
 class Line {
   public server: RoomState;
-  public view: OwnVoteState;
+  public view: OwnTapsState;
   private readonly toServer: ClientMessage[] = [];
   private readonly toMe: RoomState[] = [];
 
   public constructor(server: RoomState) {
     this.server = server;
-    this.view = ownVoteReducer(NOTHING_YET, { type: "received", room: viewFor(server, ME) });
+    this.view = ownTapsReducer(NOTHING_YET, { type: "received", room: viewFor(server, ME) });
   }
 
   public tap(message: ClientMessage): void {
     this.toServer.push(message);
     if (message.type === "vote" || message.type === "unvote") {
-      this.view = ownVoteReducer(this.view, { type: "sent", selfId: ME, message });
+      this.view = ownTapsReducer(this.view, { type: "sent", selfId: ME, message });
     }
   }
 
@@ -52,7 +52,7 @@ class Line {
 
   public browserReads(): void {
     const room = this.toMe.shift();
-    if (room) this.view = ownVoteReducer(this.view, { type: "received", room });
+    if (room) this.view = ownTapsReducer(this.view, { type: "received", room });
   }
 
   public settle(): void {
@@ -161,7 +161,7 @@ describe("your own vote before the server answers", () => {
   it("goes back to what the server last said when it is told to forget", () => {
     const line = new Line(applyMessage(roomWith(ME, "bob"), ME, vote("3")));
     line.tap(vote("5"));
-    line.view = ownVoteReducer(line.view, { type: "forget" });
+    line.view = ownTapsReducer(line.view, { type: "forget" });
     expect(line.card).toBe("3");
   });
 
