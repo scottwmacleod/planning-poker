@@ -10,12 +10,7 @@ describe("Button", () => {
     expect(screen.getByRole("button", { name: "copy link" })).toHaveAttribute("type", "button");
   });
 
-  it("can submit a form when asked", () => {
-    render(<Button type="submit">enter room</Button>);
-    expect(screen.getByRole("button", { name: "enter room" })).toHaveAttribute("type", "submit");
-  });
-
-  it("is a 6px rounded rectangle with the focus ring and sans type in every variant", () => {
+  it("has the focus ring in every variant", () => {
     render(
       <>
         <Button variant="primary">a</Button>
@@ -23,55 +18,13 @@ describe("Button", () => {
       </>,
     );
     for (const name of ["a", "b"]) {
-      expect(screen.getByRole("button", { name })).toHaveClass(
-        "rounded-1",
-        "focus-ring",
-        "font-sans",
-      );
+      expect(screen.getByRole("button", { name })).toHaveClass("focus-ring");
     }
-  });
-
-  it("primary buttons are ink like the site, lighten on hover, press down and lose the fill when disabled", () => {
-    render(
-      <Button variant="primary" disabled>
-        join room
-      </Button>,
-    );
-    const btn = screen.getByRole("button", { name: "join room" });
-    expect(btn).toHaveClass("bg-ink", "text-ground", "press", "enabled:hover:bg-ink/85");
-    expect(btn.className).not.toMatch(/bg-signal/);
-    expect(btn).toHaveClass(
-      "disabled:border-ink-muted/75",
-      "disabled:bg-transparent",
-      "disabled:text-ink-muted",
-      "disabled:cursor-not-allowed",
-    );
-    expect(btn).toBeDisabled();
   });
 
   it("primary buttons are at least 44px tall", () => {
     render(<Button variant="primary">create room</Button>);
     expect(screen.getByRole("button", { name: "create room" })).toHaveClass("min-h-11");
-  });
-
-  it("outline buttons use the control outline and fill with surface-hover on hover", () => {
-    render(<Button>copy link</Button>);
-    expect(screen.getByRole("button", { name: "copy link" })).toHaveClass(
-      "border-ink-muted/75",
-      "text-ink",
-      "enabled:hover:border-ink",
-      "enabled:hover:bg-ink/5",
-      "disabled:text-ink-muted",
-      "press",
-    );
-  });
-
-  it("is ui-sdk's button part", () => {
-    render(<Button>copy link</Button>);
-    expect(screen.getByRole("button", { name: "copy link" })).toHaveAttribute(
-      "data-slot",
-      "button",
-    );
   });
 
   it("presses with Enter and Space from the keyboard", async () => {

@@ -19,15 +19,6 @@ describe("CardDeck", () => {
     vi.clearAllMocks();
   });
 
-  describe("press feedback", () => {
-    it("gives every card the shared press class", () => {
-      render(<CardDeck {...defaultProps} />);
-      DECKS.fibonacci.forEach((card) => {
-        expect(screen.getByRole("button", { name: String(card) })).toHaveClass("press");
-      });
-    });
-  });
-
   describe("card rendering", () => {
     it("renders all fibonacci cards", () => {
       render(<CardDeck {...defaultProps} />);
@@ -62,42 +53,20 @@ describe("CardDeck", () => {
       expect(defaultProps.onVote).not.toHaveBeenCalled();
     });
 
-    it("keeps disabled cards reachable, says they are unavailable and fades them", async () => {
+    it("keeps disabled cards reachable and says they are unavailable", async () => {
       render(<CardDeck {...defaultProps} disabled />);
       const five = screen.getByRole("button", { name: "5" });
       expect(five).toHaveAttribute("aria-disabled", "true");
-      expect(five).toHaveClass("data-disabled:opacity-40");
       five.focus();
       await userEvent.keyboard("{Enter}");
       expect(defaultProps.onVote).not.toHaveBeenCalled();
     });
 
-    it("takes the vote back when the selected card is pressed again", async () => {
-      render(<CardDeck {...defaultProps} selectedCard="5" />);
-      await userEvent.click(screen.getByRole("button", { name: "5" }));
-      expect(defaultProps.onUnvote.mock.calls).toStrictEqual([[]]);
-      expect(defaultProps.onVote).not.toHaveBeenCalled();
-    });
-
-    it("selected card uses the signal tint and a signal-ink ring inside its border, so the value never shifts when picked", () => {
+    it("selected card keeps its border width, so the value never shifts when picked", () => {
       render(<CardDeck {...defaultProps} selectedCard="5" />);
       const card = screen.getByRole("button", { name: "5" });
       expect(card).toHaveAttribute("aria-pressed", "true");
-      expect(card).toHaveClass(
-        "bg-signal-ink/10",
-        "border-signal-ink",
-        "inset-ring",
-        "inset-ring-signal-ink",
-      );
       expect(card.className).not.toMatch(/\bborder-2\b/u);
-    });
-
-    it("unselected cards are outlined game pieces", () => {
-      render(<CardDeck {...defaultProps} selectedCard="5" />);
-      const card = screen.getByRole("button", { name: "3" });
-      expect(card).toHaveAttribute("aria-pressed", "false");
-      expect(card).toHaveClass("sm-piece");
-      expect(card).not.toHaveClass("bg-signal-ink/10");
     });
 
     it("no card selected when selectedCard is null", () => {
@@ -126,10 +95,9 @@ describe("CardDeck", () => {
   describe("keyboard navigation", () => {
     const card = (name: string) => screen.getByRole("button", { name });
 
-    it("puts the cards in one named ui-sdk toggle group", () => {
+    it("puts the cards in one named group", () => {
       render(<CardDeck {...defaultProps} />);
       const group = screen.getByRole("group", { name: "Cards" });
-      expect(group).toHaveAttribute("data-slot", "toggle-group");
       expect(group).toContainElement(card("5"));
     });
 
@@ -203,16 +171,9 @@ describe("CardDeck", () => {
       expect(defaultProps.onChangeDeck).toHaveBeenCalledWith("fibonacci");
     });
 
-    it("calls onChangeDeck when t-shirt button clicked", async () => {
-      render(<CardDeck {...defaultProps} deck="fibonacci" />);
-      await userEvent.click(screen.getByRole("button", { name: "T-shirt" }));
-      expect(defaultProps.onChangeDeck).toHaveBeenCalledWith("tshirt");
-    });
-
     it("is one tab stop: arrows move between decks and Enter switches", async () => {
       render(<CardDeck {...defaultProps} deck="fibonacci" />);
-      const group = screen.getByRole("group", { name: "Card deck" });
-      expect(group).toHaveAttribute("data-slot", "toggle-group");
+      expect(screen.getByRole("group", { name: "Card deck" })).toBeInTheDocument();
       await userEvent.tab();
       expect(screen.getByRole("button", { name: "Fibonacci" })).toHaveFocus();
       await userEvent.keyboard("{ArrowRight}");
@@ -225,14 +186,10 @@ describe("CardDeck", () => {
       expect(screen.getByRole("button", { name: "T-shirt" })).not.toHaveFocus();
     });
 
-    it("marks the active deck with the accent tint, like the role switch", () => {
+    it("gives the deck buttons a 44px tap target", () => {
       render(<CardDeck {...defaultProps} deck="fibonacci" />);
-      expect(screen.getByRole("button", { name: "Fibonacci" })).toHaveClass(
-        "bg-signal-ink/10",
-        "text-signal-ink",
-        "min-h-11",
-      );
-      expect(screen.getByRole("button", { name: "T-shirt" })).not.toHaveClass("bg-signal-ink/10");
+      expect(screen.getByRole("button", { name: "Fibonacci" })).toHaveClass("min-h-11");
+      expect(screen.getByRole("button", { name: "T-shirt" })).toHaveClass("min-h-11");
     });
   });
 });

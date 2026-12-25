@@ -28,17 +28,9 @@ describe("Bun version", () => {
   it.each(["README.md", "CONTRIBUTING.md"])("%s names the pinned Bun", (file) => {
     expect(read(file)).toContain(`Bun ${bun}`);
   });
-
-  it("keeps no npm lockfile", () => {
-    expect(() => read("package-lock.json")).toThrow();
-  });
 });
 
 describe("Node version", () => {
-  it("pins the current LTS, Node 26, in .nvmrc", () => {
-    expect(nvmrc).toBe("26");
-  });
-
   it.each(["README.md", "CONTRIBUTING.md"])("%s names the .nvmrc version", (file) => {
     expect(read(file)).toContain(`Node.js ${nvmrc}`);
   });

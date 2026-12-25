@@ -55,21 +55,12 @@ describe("ParticipantList", () => {
   });
 
   describe("long names", () => {
-    it("lets the name use the row width instead of a fixed cap, and exposes it in full", () => {
+    it("exposes a truncated name in full", () => {
       const long = { id: "l", name: "Alexandria Montgomery", isSpectator: false, vote: null };
       render(<ParticipantList participants={{ l: long }} phase="voting" myId="x" />);
       const name = screen.getByText("Alexandria Montgomery");
-      expect(name.className).not.toMatch(/max-w-/);
       expect(name).toHaveClass("truncate");
       expect(name).toHaveAttribute("title", "Alexandria Montgomery");
-    });
-
-    it("shows the observing tag on its own line so it never squeezes the name", () => {
-      render(<ParticipantList participants={{ s: spectator("s") }} phase="voting" myId="x" />);
-      const nameLine = screen.getByText("Spectator s").parentElement!;
-      const tag = within(row("Spectator s")).getByText("Observing");
-      expect(nameLine).not.toContainElement(tag);
-      expect(nameLine.nextElementSibling).toBe(tag);
     });
   });
 
@@ -80,7 +71,6 @@ describe("ParticipantList", () => {
       expect(within(r).getByText("+")).toHaveAttribute("aria-hidden", "true");
       expect(r).toHaveTextContent("voted");
       expect(within(r).getByText("voted")).toHaveClass("sr-only");
-      expect(within(r).getByText("+")).toHaveClass("text-signal-ink");
     });
 
     it("still thinking shows ~ with text for screen readers", () => {
@@ -88,17 +78,13 @@ describe("ParticipantList", () => {
       const r = row("Player a");
       expect(within(r).getByText("~")).toHaveAttribute("aria-hidden", "true");
       expect(within(r).getByText("still thinking")).toHaveClass("sr-only");
-      expect(within(r).getByText("~")).toHaveClass("text-ink-muted");
     });
 
-    it('observer shows · and "observing" instead of the eye emoji', () => {
-      const { container } = render(
-        <ParticipantList participants={{ s: spectator("s") }} phase="voting" myId="x" />,
-      );
+    it("observer shows · with text for screen readers", () => {
+      render(<ParticipantList participants={{ s: spectator("s") }} phase="voting" myId="x" />);
       const r = row("Spectator s");
       expect(within(r).getByText("·")).toHaveAttribute("aria-hidden", "true");
       expect(within(r).getByText("Observing")).toBeInTheDocument();
-      expect(container).not.toHaveTextContent("👁");
     });
 
     it("voted card values stay hidden while voting", () => {

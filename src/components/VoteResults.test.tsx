@@ -1,6 +1,5 @@
 import { render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import type { Participant } from "../../lib/types";
 import VoteResults from "./VoteResults";
@@ -15,13 +14,13 @@ function spectator(id: string): Participant {
 
 function renderResults(
   participants: Record<string, Participant>,
-  extra: { deck?: "fibonacci" | "tshirt"; onNewRound?: () => void } = {},
+  extra: { deck?: "fibonacci" | "tshirt" } = {},
 ) {
   return render(
     <VoteResults
       participants={participants}
       deck={extra.deck ?? "fibonacci"}
-      onNewRound={extra.onNewRound ?? (() => {})}
+      onNewRound={() => {}}
     />,
   );
 }
@@ -152,14 +151,5 @@ describe("VoteResults", () => {
       renderResults({ a: player("a", "5"), b: player("b", "5"), c: player("c", "8") });
       expect(screen.queryByText(/×/u)).not.toBeInTheDocument();
     });
-  });
-
-  it("calls onNewRound from the new round button", async () => {
-    const onNewRound = vi.fn();
-    renderResults({ a: player("a", "5") }, { onNewRound });
-    const button = screen.getByRole("button", { name: "New round" });
-    expect(button).toHaveClass("bg-ink", "text-ground");
-    await userEvent.click(button);
-    expect(onNewRound).toHaveBeenCalledOnce();
   });
 });

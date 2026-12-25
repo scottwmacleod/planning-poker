@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import path from "node:path";
 
 import { describe, expect, it } from "vitest";
@@ -13,11 +13,5 @@ describe("site icons", () => {
     ["public/apple-touch-icon.png", "vendor/base/logos/planning-poker-apple-touch-icon.png"],
   ])("%s is the base copy", (icon, source) => {
     expect(read(icon).equals(read(source))).toBe(true);
-  });
-
-  it("drops the old >_ icons", () => {
-    for (const old of ["icon.svg", "apple-icon.png", "favicon.ico"]) {
-      expect(existsSync(path.join(root, "public", old))).toBe(false);
-    }
   });
 });

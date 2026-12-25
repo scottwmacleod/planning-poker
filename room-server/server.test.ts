@@ -463,7 +463,7 @@ describe("bad messages", () => {
 
   function expectIgnored(raw: string) {
     const before = JSON.stringify(room.state);
-    expect(() => room.onMessage(alice, raw)).not.toThrow();
+    room.onMessage(alice, raw);
     expect(JSON.stringify(room.state)).toBe(before);
     expect(sent(alice)).toHaveLength(0);
   }

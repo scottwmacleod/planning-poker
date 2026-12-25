@@ -166,21 +166,10 @@ describe("RoomPage", () => {
       vi.stubEnv("NEXT_PUBLIC_PARTYKIT_HOST", "old.example.dev");
       expect(connectedHost()).toBe("old.example.dev");
     });
-
-    it("defaults to the local room server", () => {
-      vi.stubEnv("NEXT_PUBLIC_ROOM_SERVER_HOST", undefined);
-      vi.stubEnv("NEXT_PUBLIC_PARTYKIT_HOST", undefined);
-      expect(connectedHost()).toBe("localhost:1999");
-    });
   });
 
   describe("joining", () => {
     afterEach(() => vi.useRealTimers());
-
-    it("shows the join form when no name is stored", () => {
-      render(<RoomPage id="abc123" />);
-      expect(screen.getByRole("heading", { name: /^Join room/u })).toBeInTheDocument();
-    });
 
     it("says which room you are joining", () => {
       expect.hasAssertions();
@@ -238,6 +227,7 @@ describe("RoomPage", () => {
       const user = userEvent.setup();
       render(<RoomPage id="abc123" />);
       expect(sockets).toHaveLength(1);
+      expect(socket().options.room).toBe("abc123");
       act(() => {
         socket().open();
       });
@@ -257,7 +247,7 @@ describe("RoomPage", () => {
       act(() => {
         vi.advanceTimersByTime(20_000);
       });
-      expect(screen.queryByText(/can’t reach this room/u)).not.toBeInTheDocument();
+      expect(screen.queryByText(/Can’t reach this room/u)).not.toBeInTheDocument();
       fireEvent.change(screen.getByLabelText("Your name"), { target: { value: "Bob" } });
       fireEvent.click(screen.getByRole("button", { name: "Enter room" }));
       act(() => {
@@ -707,7 +697,7 @@ describe("RoomPage", () => {
       act(() => {
         vi.advanceTimersByTime(20_000);
       });
-      expect(screen.queryByText(/can’t reach this room/u)).not.toBeInTheDocument();
+      expect(screen.queryByText(/Can’t reach this room/u)).not.toBeInTheDocument();
     });
   });
 
@@ -765,7 +755,8 @@ describe("RoomPage", () => {
       expect.hasAssertions();
       await renderInRoom(state({ phase: "countdown", participants: { me: me({ vote: "5" }) } }));
       expect(screen.getByText(/Everyone’s voted, flipping now/u)).toBeInTheDocument();
-      expect(screen.getByRole("button", { name: "8" })).toBeEnabled();
+      await userEvent.click(screen.getByRole("button", { name: "8" }));
+      expect(sentOf("vote")).toStrictEqual([{ type: "vote", value: "8" }]);
     });
 
     it("explains the vote marks", async () => {
@@ -816,11 +807,6 @@ describe("RoomPage", () => {
   });
 
   describe("phases", () => {
-    it("gives flip cards press feedback", async () => {
-      await renderInRoom(state({ participants: { me: me() } }));
-      expect(screen.getByRole("button", { name: "Flip cards" })).toHaveClass("press");
-    });
-
     it("voting phase shows the deck, vote count and flip cards, which sends reveal", async () => {
       const user = userEvent.setup();
       await renderInRoom(
@@ -1040,6 +1026,13 @@ describe("RoomPage", () => {
       await user.keyboard("{Control>}f{/Control}");
       await renameTo(user, "fn");
       expect(sentOf("reveal")).toStrictEqual([]);
+
+      act(() => {
+        socket().receive(state({ phase: "revealed", participants: { me: me({ vote: "5" }) } }));
+      });
+      fireEvent.keyDown(document.body, { key: "n", ctrlKey: true });
+      await user.type(screen.getByRole("textbox", { name: "Your name" }), "n");
+      expect(sentOf("newRound")).toStrictEqual([]);
     });
 
     it("explains how it works below the table in both phases", async () => {

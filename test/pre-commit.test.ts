@@ -3,9 +3,14 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 const root = `${import.meta.dir}/..`;
 const room = "src/pages/Room.tsx";
 
+function envWithoutGit() {
+  return Object.fromEntries(Object.entries(Bun.env).filter(([name]) => !name.startsWith("GIT_")));
+}
+
 async function run(cwd: string, command: string, ...args: string[]): Promise<string> {
   const child = Bun.spawn([command, ...args], {
     cwd,
+    env: envWithoutGit(),
     stdout: "pipe",
     stderr: "pipe",
     windowsHide: true,
@@ -26,7 +31,7 @@ describe("pre-commit hook", () => {
     const tree = `${root}/node_modules/.cache/pre-commit-${crypto.randomUUID()}`;
     await run(root, "git", "worktree", "add", "--detach", tree, "HEAD");
     state.tree = tree;
-    await run(state.tree, "bun", "install", "--frozen-lockfile", "--ignore-scripts");
+    await run(root, "ln", "-s", `${root}/node_modules`, `${tree}/node_modules`);
   });
 
   afterEach(async () => {
