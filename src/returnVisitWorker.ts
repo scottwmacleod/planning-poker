@@ -4,20 +4,40 @@ interface WorkerEvent {
 
 interface PageRequestEvent extends WorkerEvent {
   request: Request & { isReloadNavigation?: boolean };
+  resultingClientId?: string;
   respondWith: (response: Promise<Response>) => void;
 }
 
+interface OpenPage {
+  id: string;
+  url: string;
+  visibilityState: DocumentVisibilityState;
+  navigate: (url: string) => Promise<unknown>;
+}
+
+interface PageNewsEvent extends WorkerEvent {
+  data: PageNews;
+  source: OpenPage;
+}
+
+export type PageNews = "started" | "stopped";
+
 export interface WorkerScope {
   caches: CacheStorage;
+  clients: { get: (id: string) => Promise<OpenPage | undefined> };
   fetch: (input: Request | string, init?: RequestInit) => Promise<Response>;
   location: { origin: string };
-  registration: { unregister: () => Promise<boolean> };
+  registration: {
+    unregister: () => Promise<boolean>;
+    addEventListener: (type: "updatefound", listener: () => void) => void;
+  };
   skipWaiting: () => Promise<void>;
   addEventListener: ((
     type: "activate" | "install",
     listener: (event: WorkerEvent) => void,
   ) => void) &
-    ((type: "fetch", listener: (event: PageRequestEvent) => void) => void);
+    ((type: "fetch", listener: (event: PageRequestEvent) => void) => void) &
+    ((type: "message", listener: (event: PageNewsEvent) => void) => void);
 }
 
 export interface Build {
@@ -31,6 +51,8 @@ export function serveReturnVisits(scope: WorkerScope, build: Build): void {
   const { caches } = scope;
   const cacheName = build.prefix + build.version;
   const savedAt = "x-saved-at";
+  const startWithinMs = 10_000;
+  const starting = new Map<string, (hasStarted: boolean) => void>();
 
   async function pageToSave(response: Response) {
     const html = await response.text();
@@ -61,8 +83,24 @@ export function serveReturnVisits(scope: WorkerScope, build: Build): void {
     return response;
   }
 
+  async function olderBuilds() {
+    const names = await caches.keys();
+    return names.filter((name) => name.startsWith(build.prefix) && name !== cacheName);
+  }
+
+  async function forgetOldPages() {
+    const names = await olderBuilds();
+    await Promise.all(
+      names.map(async (name) => {
+        const cache = await caches.open(name);
+        await cache.delete("/");
+      }),
+    );
+  }
+
   async function saveBuild() {
     const [page, ...files] = await Promise.all([fetchPage(), ...build.files.map(fileToSave)]);
+    await forgetOldPages();
     try {
       await caches.delete(cacheName);
       const cache = await caches.open(cacheName);
@@ -80,8 +118,7 @@ export function serveReturnVisits(scope: WorkerScope, build: Build): void {
   }
 
   async function forgetOldBuilds() {
-    const names = await caches.keys();
-    const older = names.filter((name) => name.startsWith(build.prefix) && name !== cacheName);
+    const older = await olderBuilds();
     await Promise.all(
       older.slice(0, -1).map(async (name) => {
         await caches.delete(name);
@@ -109,11 +146,34 @@ export function serveReturnVisits(scope: WorkerScope, build: Build): void {
     }
   }
 
+  async function openFromNetwork(page: OpenPage) {
+    const cache = await caches.open(cacheName);
+    const wasSaved = await cache.delete("/");
+    if (wasSaved) await page.navigate(page.url);
+  }
+
+  async function makeSureItStarts(id: string) {
+    const hasStarted = await new Promise<boolean>((resolve) => {
+      starting.set(id, resolve);
+      setTimeout(() => {
+        resolve(false);
+      }, startWithinMs);
+    });
+    starting.delete(id);
+    if (hasStarted) return;
+    const page = await scope.clients.get(id);
+    if (page?.visibilityState === "visible") await openFromNetwork(page);
+  }
+
   async function answerPage(event: PageRequestEvent) {
     const saved = await findSaved("/", { cacheName });
     if (saved === null) return scope.fetch(event.request);
     const age = Date.now() - Number(saved.headers.get(savedAt));
-    if (age >= 0 && age < build.keepForMs) return saved;
+    if (age >= 0 && age < build.keepForMs) {
+      const { resultingClientId: id = "" } = event;
+      if (id !== "") event.waitUntil(makeSureItStarts(id));
+      return saved;
+    }
     const response = await scope.fetch(event.request);
     event.waitUntil(renewPage(response.clone()));
     return response;
@@ -130,6 +190,15 @@ export function serveReturnVisits(scope: WorkerScope, build: Build): void {
 
   scope.addEventListener("activate", (event) => {
     event.waitUntil(forgetOldBuilds());
+  });
+
+  scope.registration.addEventListener("updatefound", () => {
+    for (const settle of starting.values()) settle(false);
+  });
+
+  scope.addEventListener("message", (event) => {
+    if (event.data === "started") starting.get(event.source.id)?.(true);
+    if (event.data === "stopped") event.waitUntil(openFromNetwork(event.source));
   });
 
   scope.addEventListener("fetch", (event) => {

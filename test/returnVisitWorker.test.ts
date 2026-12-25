@@ -2,24 +2,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { RETURN_VISITS } from "../src/returnVisits";
-import { removeReturnVisits, serveReturnVisits, workerSource } from "../src/returnVisitWorker";
+import { removeReturnVisits, workerSource } from "../src/returnVisitWorker";
 import { buildSite } from "./browser/builtSite";
+import { DAY_MS, deploy, deployed, pageOf, visited, workerOf } from "./browser/releases";
 import { fakeBrowser } from "./browser/worker";
-import type { FakeBrowser, Site } from "./browser/worker";
-
-const DAY_MS = 24 * 60 * 60 * 1000;
-const PAGE_HEADERS = { "content-type": "text/html; charset=utf-8", "x-frame-rule": "portfolio" };
-
-function pageOf(version: string) {
-  return `<script src="/assets/index-${version}.js"></script><p>${version}</p>`;
-}
-
-function deployed(version: string) {
-  return (file: string) =>
-    file.endsWith(`-${version}.js`)
-      ? new Response(file, { headers: { "content-type": "text/javascript" } })
-      : new Response(pageOf(version), { headers: PAGE_HEADERS });
-}
+import type { Site } from "./browser/worker";
 
 function partlyDeployed(rest: string, swapped: string, broken: () => Response) {
   return (file: string) => (file === swapped ? broken() : deployed(rest)(file));
@@ -27,25 +14,6 @@ function partlyDeployed(rest: string, swapped: string, broken: () => Response) {
 
 function rememberedWrongly(remembered: string, live: string): Site {
   return (file, cache) => deployed(cache === "default" ? remembered : live)(file);
-}
-
-function workerOf(version: string) {
-  const files = [`/assets/index-${version}.js`, `/assets/Room-${version}.js`];
-  const keepForMs = 15 * DAY_MS;
-  return workerSource(serveReturnVisits, { prefix: "poker-", version, files, keepForMs });
-}
-
-async function deploy(browser: FakeBrowser, version: string) {
-  browser.state.site = deployed(version);
-  const isInstalled = await browser.install(workerOf(version));
-  browser.fetched.length = 0;
-  return isInstalled;
-}
-
-async function visited(version: string) {
-  const browser = fakeBrowser(deployed(version));
-  await deploy(browser, version);
-  return browser;
 }
 
 function whileOn<Saved, None>(saved: Saved, otherwise: None): Saved | None {
@@ -202,12 +170,13 @@ describe("a new version", () => {
     await expect(browser.open("/")).resolves.toBe(pageOf("a"));
   });
 
-  it("isn't half saved when storage is full", async () => {
-    expect.assertions(2);
+  it("isn't half saved when storage is full, and the old page isn't kept", async () => {
+    expect.assertions(3);
     const browser = await visited("a");
     browser.storage.isFull = true;
     await expect(deploy(browser, "b")).resolves.toBe(false);
     expect([...browser.saved.keys()]).toStrictEqual(["poker-a"]);
+    await expect(browser.open("/")).resolves.toBe(pageOf("b"));
   });
 });
 

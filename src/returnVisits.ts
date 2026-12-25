@@ -1,8 +1,28 @@
+import type { PageNews } from "./returnVisitWorker";
+
 export const RETURN_VISITS = { on: true };
 
 const SITE_HOST = "planning-poker.scottmacleod.co";
 const SETTLE_MS = 3000;
 const CHECK_EVERY_MS = 60 * 60 * 1000;
+
+const openVersion = { isOutdated: false };
+
+export function tellWorker(news: PageNews): void {
+  if ("serviceWorker" in navigator) navigator.serviceWorker.controller?.postMessage(news);
+}
+
+function noticeNewVersion() {
+  if (!("serviceWorker" in navigator)) return;
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    openVersion.isOutdated = true;
+  });
+}
+
+export function reloadIfOutdated(): boolean {
+  if (openVersion.isOutdated) globalThis.location.reload();
+  return openVersion.isOutdated;
+}
 
 async function saveLatestBuild() {
   try {
@@ -50,6 +70,8 @@ function startOnceSettled() {
 }
 
 export function startReturnVisits(isLive: boolean): void {
+  tellWorker("started");
+  noticeNewVersion();
   const { location, top, self } = globalThis;
   if (!isLive || location.hostname !== SITE_HOST || top !== self) return;
   if (document.readyState === "complete") startOnceSettled();

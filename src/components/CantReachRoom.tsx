@@ -1,5 +1,6 @@
 import type { ReactElement } from "react";
 
+import { reloadIfOutdated } from "../returnVisits";
 import { Button } from "./ui";
 
 export function CantReachRoom({ onRetry }: { onRetry: () => void }): ReactElement {
@@ -8,7 +9,13 @@ export function CantReachRoom({ onRetry }: { onRetry: () => void }): ReactElemen
       <output className="max-w-sm text-center text-ink-muted">
         Can’t reach this room. Check your connection or VPN, then try again.
       </output>
-      <Button variant="primary" size="md" onClick={onRetry}>
+      <Button
+        variant="primary"
+        size="md"
+        onClick={() => {
+          if (!reloadIfOutdated()) onRetry();
+        }}
+      >
         Try again
       </Button>
     </main>
