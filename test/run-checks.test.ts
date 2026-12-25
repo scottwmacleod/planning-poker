@@ -179,6 +179,17 @@ describe("running the checks", () => {
     await expect(Bun.file(`${state.repo}/.git/tidied`).exists()).resolves.toBe(true);
   });
 
+  it("keeps lint allowances when a file can't be formatted", async () => {
+    expect.assertions(2);
+    await Bun.write(`${state.repo}/oxlint-suppressions.json`, "{}");
+    await usePinnedBun('echo "$@" >> .git/calls');
+    const pkg = await Bun.file(`${state.repo}/package.json`).text();
+    const broken = '"scripts":{"format:all":"false",';
+    await Bun.write(`${state.repo}/package.json`, pkg.replace('"scripts":{', broken));
+    await expect(withPinnedBun("run", "lint")).resolves.toMatchObject({ code: 0 });
+    await expect(Bun.file(`${state.repo}/.git/calls`).text()).resolves.not.toContain("prune");
+  });
+
   it("refuses options it would otherwise drop", async () => {
     expect.hasAssertions();
     await expect(run(state.repo, ["bun", "run", "check", "--fix"])).resolves.toMatchObject({
