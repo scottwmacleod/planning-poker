@@ -5,11 +5,11 @@ import type { Participant } from "../../lib/types";
 import VoteResults from "./VoteResults";
 
 function player(id: string, vote: string | null, name = `Player ${id}`): Participant {
-  return { id, name, isSpectator: false, vote };
+  return { id, name, isObserver: false, vote };
 }
 
-function spectator(id: string): Participant {
-  return { id, name: `Spectator ${id}`, isSpectator: true, vote: null };
+function observer(id: string): Participant {
+  return { id, name: `Observer ${id}`, isObserver: true, vote: null };
 }
 
 function renderResults(
@@ -67,9 +67,9 @@ describe("VoteResults", () => {
       ]);
     });
 
-    it("excludes spectators", () => {
-      renderResults({ a: player("a", "5"), s: spectator("s") });
-      expect(screen.queryByText("Spectator s")).not.toBeInTheDocument();
+    it("excludes observers", () => {
+      renderResults({ a: player("a", "5"), s: observer("s") });
+      expect(screen.queryByText("Observer s")).not.toBeInTheDocument();
     });
 
     it("shows a dashed − card for players who did not vote", () => {

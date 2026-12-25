@@ -5,11 +5,11 @@ import type { Participant } from "../../lib/types";
 import ParticipantList from "./ParticipantList";
 
 function player(id: string, vote: string | null = null): Participant {
-  return { id, name: `Player ${id}`, isSpectator: false, vote };
+  return { id, name: `Player ${id}`, isObserver: false, vote };
 }
 
-function spectator(id: string): Participant {
-  return { id, name: `Spectator ${id}`, isSpectator: true, vote: null };
+function observer(id: string): Participant {
+  return { id, name: `Observer ${id}`, isObserver: true, vote: null };
 }
 
 function row(name: string) {
@@ -56,7 +56,7 @@ describe("ParticipantList", () => {
 
   describe("long names", () => {
     it("exposes a truncated name in full", () => {
-      const long = { id: "l", name: "Alexandria Montgomery", isSpectator: false, vote: null };
+      const long = { id: "l", name: "Alexandria Montgomery", isObserver: false, vote: null };
       render(<ParticipantList participants={{ l: long }} phase="voting" myId="x" />);
       const name = screen.getByText("Alexandria Montgomery");
       expect(name).toHaveClass("truncate");
@@ -81,8 +81,8 @@ describe("ParticipantList", () => {
     });
 
     it("observer shows · with text for screen readers", () => {
-      render(<ParticipantList participants={{ s: spectator("s") }} phase="voting" myId="x" />);
-      const r = row("Spectator s");
+      render(<ParticipantList participants={{ s: observer("s") }} phase="voting" myId="x" />);
+      const r = row("Observer s");
       expect(within(r).getByText("·")).toHaveAttribute("aria-hidden", "true");
       expect(within(r).getByText("Observing")).toBeInTheDocument();
     });
@@ -110,8 +110,8 @@ describe("ParticipantList", () => {
     });
 
     it("observers still read as observing", () => {
-      render(<ParticipantList participants={{ s: spectator("s") }} phase="revealed" myId="x" />);
-      expect(within(row("Spectator s")).getByText("Observing")).toBeInTheDocument();
+      render(<ParticipantList participants={{ s: observer("s") }} phase="revealed" myId="x" />);
+      expect(within(row("Observer s")).getByText("Observing")).toBeInTheDocument();
     });
   });
 
@@ -119,7 +119,7 @@ describe("ParticipantList", () => {
     it("renders participants as chips with the same signs", () => {
       render(
         <ParticipantList
-          participants={{ a: player("a", "5"), b: player("b"), s: spectator("s") }}
+          participants={{ a: player("a", "5"), b: player("b"), s: observer("s") }}
           phase="voting"
           myId="x"
           compact
@@ -129,8 +129,8 @@ describe("ParticipantList", () => {
       expect(within(row("Player a")).getByText("voted")).toBeInTheDocument();
       expect(within(row("Player b")).getByText("~")).toBeInTheDocument();
       expect(within(row("Player b")).getByText("still thinking")).toBeInTheDocument();
-      expect(within(row("Spectator s")).getByText("·")).toBeInTheDocument();
-      expect(within(row("Spectator s")).getByText("Observing")).toBeInTheDocument();
+      expect(within(row("Observer s")).getByText("·")).toBeInTheDocument();
+      expect(within(row("Observer s")).getByText("Observing")).toBeInTheDocument();
     });
 
     it("does not render the participants label", () => {

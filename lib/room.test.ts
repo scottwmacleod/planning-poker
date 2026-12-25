@@ -9,10 +9,10 @@ function play(...steps: [string, ClientMessage][]): RoomState {
   return state;
 }
 
-const join = (name: string, isSpectator = false): ClientMessage => ({
+const join = (name: string, isObserver = false): ClientMessage => ({
   type: "join",
   name,
-  isSpectator,
+  isObserver,
 });
 const vote = (value: string): ClientMessage => ({ type: "vote", value });
 
@@ -22,7 +22,7 @@ describe("join", () => {
     expect(room.participants.a).toStrictEqual({
       id: "a",
       name: "Alice",
-      isSpectator: false,
+      isObserver: false,
       vote: null,
     });
   });
@@ -83,7 +83,7 @@ describe("auto-reveal", () => {
       ["a", join("Alice")],
       ["b", join("Bob")],
       ["b", vote("5")],
-      ["a", { type: "setSpectator", isSpectator: true }],
+      ["a", { type: "setObserver", isObserver: true }],
     );
     expect(room.phase).toBe("countdown");
   });
@@ -177,7 +177,7 @@ describe("rename", () => {
       ["a", vote("5")],
       ["a", { type: "rename", name: "  Alicia  " }],
     );
-    expect(room.participants.a).toMatchObject({ name: "Alicia", vote: "5", isSpectator: false });
+    expect(room.participants.a).toMatchObject({ name: "Alicia", vote: "5", isObserver: false });
   });
 
   it("caps the name at 24 characters", () => {
@@ -198,27 +198,27 @@ describe("rename", () => {
   });
 });
 
-describe("setSpectator", () => {
+describe("setObserver", () => {
   it("switches a player to observing and discards their vote", () => {
     const room = play(
       ["a", join("Alice")],
       ["b", join("Bob")],
       ["a", vote("5")],
-      ["a", { type: "setSpectator", isSpectator: true }],
+      ["a", { type: "setObserver", isObserver: true }],
     );
-    expect(room.participants.a).toMatchObject({ isSpectator: true, vote: null });
+    expect(room.participants.a).toMatchObject({ isObserver: true, vote: null });
   });
 
   it("switches an observer back to playing", () => {
     expect(
-      play(["a", join("Alice", true)], ["a", { type: "setSpectator", isSpectator: false }])
-        .participants.a?.isSpectator,
+      play(["a", join("Alice", true)], ["a", { type: "setObserver", isObserver: false }])
+        .participants.a?.isObserver,
     ).toBe(false);
   });
 
   it("ignores someone who never joined", () => {
     const room = createRoom();
-    expect(applyMessage(room, "ghost", { type: "setSpectator", isSpectator: true })).toBe(room);
+    expect(applyMessage(room, "ghost", { type: "setObserver", isObserver: true })).toBe(room);
   });
 });
 

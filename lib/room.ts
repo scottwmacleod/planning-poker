@@ -13,7 +13,7 @@ export function createRoom(): RoomState {
 }
 
 export function players(room: Pick<RoomState, "participants">): Participant[] {
-  return Object.values(room.participants).filter((p) => !p.isSpectator);
+  return Object.values(room.participants).filter((p) => !p.isObserver);
 }
 
 export function votedCount(room: Pick<RoomState, "participants">): number {
@@ -59,7 +59,7 @@ function restoreRound(room: RoomState): RoomState {
   const participants = Object.fromEntries(
     Object.entries(room.participants).map(([id, p]) => [
       id,
-      { ...p, vote: p.isSpectator ? null : (lastRound[id] ?? null) },
+      { ...p, vote: p.isObserver ? null : (lastRound[id] ?? null) },
     ]),
   );
   return { ...room, participants, phase: "revealed", lastRound: null };
@@ -74,7 +74,7 @@ function autoReveal(room: RoomState): RoomState {
 }
 
 function castVote(room: RoomState, self: Participant | undefined, value: string): RoomState {
-  const canVote = self !== undefined && !self.isSpectator && room.phase !== "revealed";
+  const canVote = self !== undefined && !self.isObserver && room.phase !== "revealed";
   if (!canVote || !isCard(room.deck, value)) return room;
   return autoReveal({ ...withParticipant(room, { ...self, vote: value }), lastRound: null });
 }
@@ -100,7 +100,7 @@ export function applyMessage(
         withParticipant(room, {
           id: participantId,
           name,
-          isSpectator: message.isSpectator,
+          isObserver: message.isObserver,
           vote: null,
         }),
       );
@@ -110,12 +110,12 @@ export function applyMessage(
       if (!self || name === null || name === self.name) return room;
       return withParticipant(room, { ...self, name });
     }
-    case "setSpectator": {
-      if (!self || self.isSpectator === message.isSpectator) return room;
+    case "setObserver": {
+      if (!self || self.isObserver === message.isObserver) return room;
       return autoReveal(
         withParticipant(room, {
           ...self,
-          isSpectator: message.isSpectator,
+          isObserver: message.isObserver,
           vote: null,
         }),
       );

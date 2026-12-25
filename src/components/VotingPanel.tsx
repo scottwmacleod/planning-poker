@@ -93,12 +93,12 @@ export function VotingPanel({ room, self, send }: VotingPanelProps): ReactElemen
             · <span>Observing</span>
           </span>
         </p>
-        {self?.isSpectator === true && (
+        {self?.isObserver === true && (
           <p className="text-ink-muted text-sm mt-space-1">Observing</p>
         )}
       </div>
 
-      {self?.isSpectator === false && (
+      {self?.isObserver === false && (
         <CardDeck
           deck={room.deck}
           selectedCard={self.vote}

@@ -28,8 +28,14 @@ function persistName(n: string) {
   writeStored("localStorage", "poker-name", n);
 }
 
-function persistSpectator(v: boolean) {
-  writeStored("localStorage", "poker-spectator", String(v));
+function persistObserver(v: boolean) {
+  writeStored("localStorage", "poker-observer", String(v));
+}
+
+function storedObserver(): boolean {
+  const stored =
+    readStored("localStorage", "poker-observer") ?? readStored("localStorage", "poker-spectator");
+  return stored === "true";
 }
 
 function NameEditor({
@@ -123,14 +129,14 @@ const ROLES = [
   { value: "observe", label: "Observe" },
 ] as const;
 
-function SpectatorToggle({
+function ObserverToggle({
   participant,
   onToggle,
 }: {
   participant: Participant;
   onToggle: () => void;
 }) {
-  const current = participant.isSpectator ? "observe" : "vote";
+  const current = participant.isObserver ? "observe" : "vote";
 
   return (
     <ToggleGroup
@@ -199,9 +205,7 @@ function waitingScreen({
 
 export default function RoomPage({ id }: { id: string }) {
   const [name, setName] = useState<string | null>(() => readStored("localStorage", "poker-name"));
-  const [isSpectator, setIsSpectator] = useState(
-    () => readStored("localStorage", "poker-spectator") === "true",
-  );
+  const [isObserver, setIsObserver] = useState(storedObserver);
   const [nameInput, setNameInput] = useState("");
   const [copyStatus, setCopyStatus] = useState<keyof typeof COPY_LABELS>("idle");
   const [isEditingName, setIsEditingName] = useState(false);
@@ -215,7 +219,7 @@ export default function RoomPage({ id }: { id: string }) {
     reconnecting,
     retry,
     send,
-  } = useRoomConnection(id, name === null || name === "" ? null : { name, isSpectator });
+  } = useRoomConnection(id, name === null || name === "" ? null : { name, isObserver });
 
   useEffect(() => () => clearTimeout(copyResetRef.current), []);
 
@@ -224,7 +228,7 @@ export default function RoomPage({ id }: { id: string }) {
     const n = nameInput.trim();
     if (!n) return;
     persistName(n);
-    persistSpectator(isSpectator);
+    persistObserver(isObserver);
     setName(n);
   }
 
@@ -247,11 +251,11 @@ export default function RoomPage({ id }: { id: string }) {
     send({ type: "rename", name: n });
   }
 
-  function toggleSpectator() {
+  function toggleObserver() {
     if (!myParticipant) return;
-    const next = !myParticipant.isSpectator;
-    persistSpectator(next);
-    send({ type: "setSpectator", isSpectator: next });
+    const next = !myParticipant.isObserver;
+    persistObserver(next);
+    send({ type: "setObserver", isObserver: next });
   }
 
   if (!name) {
@@ -274,8 +278,8 @@ export default function RoomPage({ id }: { id: string }) {
           />
           <Checkbox
             label="I’m just observing"
-            checked={isSpectator}
-            onChange={(e) => setIsSpectator(e.target.checked)}
+            checked={isObserver}
+            onChange={(e) => setIsObserver(e.target.checked)}
           />
           <Button
             type="submit"
@@ -333,7 +337,7 @@ export default function RoomPage({ id }: { id: string }) {
                 onCommit={commitRename}
                 onCancel={() => setIsEditingName(false)}
               />
-              <SpectatorToggle participant={myParticipant} onToggle={toggleSpectator} />
+              <ObserverToggle participant={myParticipant} onToggle={toggleObserver} />
             </>
           )}
         </div>

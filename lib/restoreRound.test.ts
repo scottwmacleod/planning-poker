@@ -9,7 +9,7 @@ function play(...steps: [string, ClientMessage][]): RoomState {
   return state;
 }
 
-const join = (name: string): ClientMessage => ({ type: "join", name, isSpectator: false });
+const join = (name: string): ClientMessage => ({ type: "join", name, isObserver: false });
 const vote = (value: string): ClientMessage => ({ type: "vote", value });
 
 describe("restoreRound", () => {

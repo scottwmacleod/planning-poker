@@ -19,7 +19,7 @@ const SIGN: Record<Status, { sign: string; classes: string }> = {
 };
 
 function statusOf(p: Participant, phase: Phase): Status {
-  if (p.isSpectator) return "observing";
+  if (p.isObserver) return "observing";
   if (p.vote !== null) return "voted";
   return phase === "revealed" ? "no-vote" : "thinking";
 }

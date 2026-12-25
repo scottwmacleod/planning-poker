@@ -6,8 +6,8 @@ import type { RoomState } from "./types";
 
 function aliceVotedFive(): RoomState {
   let room = createRoom();
-  room = applyMessage(room, "a", { type: "join", name: "Alice", isSpectator: false });
-  room = applyMessage(room, "b", { type: "join", name: "Bob", isSpectator: false });
+  room = applyMessage(room, "a", { type: "join", name: "Alice", isObserver: false });
+  room = applyMessage(room, "b", { type: "join", name: "Bob", isObserver: false });
   return applyMessage(room, "a", { type: "vote", value: "5" });
 }
 

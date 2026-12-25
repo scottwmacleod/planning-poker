@@ -7,7 +7,7 @@ export function readObserving(value: Record<string, unknown>): boolean | undefin
 
 export function withBothWords(room: RoomState): RoomState {
   const participants = Object.fromEntries(
-    Object.entries(room.participants).map(([id, p]) => [id, { ...p, isObserver: p.isSpectator }]),
+    Object.entries(room.participants).map(([id, p]) => [id, { ...p, isSpectator: p.isObserver }]),
   );
   return { ...room, participants };
 }

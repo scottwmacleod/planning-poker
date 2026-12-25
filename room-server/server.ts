@@ -28,9 +28,9 @@ function isAllowedOrigin(origin: string | null): boolean {
   return origin !== null && ALLOWED_ORIGINS.some((re) => re.test(origin));
 }
 
-function setSpectatorMessage(msg: Record<string, unknown>): ClientMessage | null {
-  const isSpectator = readObserving(msg);
-  return isSpectator === undefined ? null : { type: "setSpectator", isSpectator };
+function setObserverMessage(msg: Record<string, unknown>): ClientMessage | null {
+  const isObserver = readObserving(msg);
+  return isObserver === undefined ? null : { type: "setObserver", isObserver };
 }
 
 function parseClientMessage(raw: string): ClientMessage | null {
@@ -45,9 +45,9 @@ function parseClientMessage(raw: string): ClientMessage | null {
 
   switch (msg.type) {
     case "join": {
-      const isSpectator = readObserving(msg);
-      if (typeof msg.name !== "string" || isSpectator === undefined) return null;
-      return { type: "join", name: msg.name, isSpectator };
+      const isObserver = readObserving(msg);
+      if (typeof msg.name !== "string" || isObserver === undefined) return null;
+      return { type: "join", name: msg.name, isObserver };
     }
     case "rename": {
       if (typeof msg.name !== "string") return null;
@@ -57,7 +57,7 @@ function parseClientMessage(raw: string): ClientMessage | null {
       return typeof msg.value === "string" ? { type: "vote", value: msg.value } : null;
     case "setObserver":
     case "setSpectator":
-      return setSpectatorMessage(msg);
+      return setObserverMessage(msg);
     case "changeDeck":
       return isDeck(msg.deck) ? { type: "changeDeck", deck: msg.deck } : null;
     case "unvote":

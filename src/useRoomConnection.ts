@@ -24,7 +24,7 @@ function armTimer(timer: { current: Timer }, onTimeout: () => void, ms = UNREACH
 
 export interface Identity {
   name: string;
-  isSpectator: boolean;
+  isObserver: boolean;
 }
 
 export interface RoomConnection {
@@ -102,7 +102,7 @@ export function useRoomConnection(id: string, identity: Identity | null): RoomCo
   const joinStart = useRef<number | null>(null);
 
   const name = identity?.name;
-  const isSpectator = identity?.isSpectator ?? false;
+  const isObserver = identity?.isObserver ?? false;
 
   useEffect(() => {
     let refused = false;
@@ -185,14 +185,14 @@ export function useRoomConnection(id: string, identity: Identity | null): RoomCo
 
   useEffect(() => {
     if (name === undefined) return;
-    const joining = { name, isSpectator };
+    const joining = { name, isObserver };
     lastSent.current = joining;
     joinStart.current = performance.now();
     armTimer(unreachableTimer, () => {
       setUnreachable(true);
     });
     if (openRef.current) socketRef.current?.send(JSON.stringify(joinMessage(joining)));
-  }, [name, isSpectator]);
+  }, [name, isObserver]);
 
   function retry() {
     setUnreachable(false);
@@ -206,8 +206,8 @@ export function useRoomConnection(id: string, identity: Identity | null): RoomCo
     const sent = lastSent.current;
     if (sent) {
       if (message.type === "rename") lastSent.current = { ...sent, name: message.name };
-      if (message.type === "setSpectator") {
-        lastSent.current = { ...sent, isSpectator: message.isSpectator };
+      if (message.type === "setObserver") {
+        lastSent.current = { ...sent, isObserver: message.isObserver };
       }
     }
     if (room) trackSent(room, selfId, message);

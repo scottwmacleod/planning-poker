@@ -23,7 +23,7 @@ vi.mock("../vendor/base/tooling/analytics/sm-posthog.js", () => ({
 beforeEach(() => capture.mockClear());
 
 function player(id: string, vote: string | null): Participant {
-  return { id, name: id, isSpectator: false, vote };
+  return { id, name: id, isObserver: false, vote };
 }
 
 function roomOf(...participants: Participant[]): RoomState {
@@ -99,8 +99,8 @@ describe("goal events", () => {
 
   it("counts the automatic reveal when the last player still thinking starts observing", () => {
     trackSent(roomOf(player("me", null), player("them", "5")), "me", {
-      type: "setSpectator",
-      isSpectator: true,
+      type: "setObserver",
+      isObserver: true,
     });
     expect(capture).toHaveBeenCalledExactlyOnceWith("votes_revealed", { voters: 1, auto: true });
   });
@@ -111,7 +111,7 @@ describe("goal events", () => {
   });
 
   it("sends no vote the room would ignore", () => {
-    trackSent(roomOf({ ...player("me", null), isSpectator: true }), "me", {
+    trackSent(roomOf({ ...player("me", null), isObserver: true }), "me", {
       type: "vote",
       value: "3",
     });

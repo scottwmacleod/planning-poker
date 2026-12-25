@@ -54,10 +54,10 @@ function connectedTo(room: PokerRoom): Connection[] {
   return created;
 }
 
-function join(room: PokerRoom, conn: Connection, name: string, isSpectator = false) {
+function join(room: PokerRoom, conn: Connection, name: string, isObserver = false) {
   const connected = connectedTo(room);
   if (!connected.includes(conn)) connected.push(conn);
-  send(room, conn, { type: "join", name, isSpectator });
+  send(room, conn, { type: "join", name, isObserver });
 }
 
 function newRoom(): PokerRoom {
@@ -78,7 +78,7 @@ function sentTo(room: PokerRoom): number {
 
 function stateOf(room: PokerRoom) {
   const participants = Object.fromEntries(
-    Object.values(room.state.participants).map((p) => [p.id, { ...p, isObserver: p.isSpectator }]),
+    Object.values(room.state.participants).map((p) => [p.id, { ...p, isSpectator: p.isObserver }]),
   );
   return [JSON.stringify({ type: "state", ...room.state, participants })];
 }
@@ -412,7 +412,7 @@ describe("waking after a sleep", () => {
     canUndoRound: false,
     lastVote: null,
     position: 0,
-    participant: { name: "Alice", isSpectator: false, vote: null },
+    participant: { name: "Alice", isObserver: false, vote: null },
   };
 
   it.each([
@@ -425,7 +425,7 @@ describe("waking after a sleep", () => {
     ["a non-boolean undo flag", { ...saved, canUndoRound: 1 }],
     ["a last vote outside the deck", { ...saved, lastVote: "XL" }],
     ["a participant that isn't an object", { ...saved, participant: "Alice" }],
-    ["a participant without a name", { ...saved, participant: { isSpectator: false, vote: null } }],
+    ["a participant without a name", { ...saved, participant: { isObserver: false, vote: null } }],
     ["a vote outside the deck", { ...saved, participant: { ...saved.participant, vote: "XL" } }],
   ])("reconnects a connection that saved %s, and keeps everyone else", (_label, state) => {
     alice.setState(state);
@@ -509,7 +509,7 @@ describe("bad messages", () => {
     function joinRaw(conn: Connection, msg: object) {
       room.onMessage(
         conn,
-        JSON.stringify({ type: "join", name: "Bob", isSpectator: false, ...msg }),
+        JSON.stringify({ type: "join", name: "Bob", isObserver: false, ...msg }),
       );
     }
 
@@ -517,7 +517,7 @@ describe("bad messages", () => {
       ["an empty name", { name: "" }],
       ["a whitespace-only name", { name: "   " }],
       ["a non-string name", { name: 7 }],
-      ["a non-boolean isSpectator", { isSpectator: "no" }],
+      ["a non-boolean isObserver", { isObserver: "no" }],
     ])("rejects %s", (_label, msg) => {
       const bob = makeConn("bob");
       joinRaw(bob, msg);
@@ -556,7 +556,7 @@ describe("spectator and observer, while both words are in use", () => {
     const bob = makeConn("bob");
     connectedTo(room).push(bob);
     send(room, bob, { type: "join", name: "Bob", ...word });
-    expect(room.state.participants.bob!.isSpectator).toBe(true);
+    expect(room.state.participants.bob!.isObserver).toBe(true);
   });
 
   it.each([
@@ -564,7 +564,7 @@ describe("spectator and observer, while both words are in use", () => {
     ["setObserver", { type: "setObserver", isObserver: true }],
   ])("switches a player to an observer with %s", (_label, message) => {
     send(room, alice, message);
-    expect(room.state.participants.alice!.isSpectator).toBe(true);
+    expect(room.state.participants.alice!.isObserver).toBe(true);
   });
 
   it("tells every app who is observing in both words", () => {
@@ -590,7 +590,7 @@ describe("spectator and observer, while both words are in use", () => {
     });
     connectedTo(woken).push(...copies);
     woken.onStart();
-    expect(Object.values(woken.state.participants).map((p) => p.isSpectator)).toStrictEqual([
+    expect(Object.values(woken.state.participants).map((p) => p.isObserver)).toStrictEqual([
       true,
       true,
     ]);
