@@ -486,6 +486,18 @@ describe("waking after a sleep", () => {
     ]);
   });
 
+  it("never shows someone's vote to a second connection that hasn't joined", () => {
+    const second = makeConn("bob");
+    enter(second);
+    send(room, bob, { type: "vote", value: "3" });
+    drop(bob);
+    room.onClose(bob);
+    send(room, alice, { type: "setTopic", topic: "Login page" });
+    expect(sent(second)).toStrictEqual([["pong"]]);
+    send(room, second, { type: "join", name: "Bob", isObserver: false });
+    expect(sent(second).at(-1)?.[0]).toContain('"vote":"3"');
+  });
+
   it("closes someone's first connection at once when it never joined", () => {
     const first = makeClosable("cara");
     enter(first);

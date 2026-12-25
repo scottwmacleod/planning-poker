@@ -123,7 +123,7 @@ export class PokerRoom extends Server {
       }
       conn.setState({ ...saveFor(this.state, conn.id), joined: false });
       conn.send(PONG);
-      conn.send(this.stateMessage(conn.id));
+      this.sendRoom(conn);
     });
     if (!ok) conn.close(SERVER_ERROR, "Server error");
   }
@@ -200,7 +200,7 @@ export class PokerRoom extends Server {
     const countdownStarted = next.phase === "countdown" && this.state.phase !== "countdown";
     this.state = next;
     this.save();
-    for (const conn of this.getConnections()) conn.send(this.stateMessage(conn.id));
+    for (const conn of this.getConnections()) this.sendRoom(conn);
     if (countdownStarted) this.startCountdown();
     if (next.phase !== "countdown") this.stopCountdown();
   }
@@ -232,9 +232,12 @@ export class PokerRoom extends Server {
     this.countdown = null;
   }
 
-  private stateMessage(viewerId: string) {
-    const msg: ServerMessage = { type: "state", ...withBothWords(viewFor(this.state, viewerId)) };
-    return JSON.stringify(msg);
+  private sendRoom(conn: Connection): void {
+    const isWaitingToTakeOver =
+      !hasJoined(conn.state) && Object.hasOwn(this.state.participants, conn.id);
+    if (isWaitingToTakeOver) return;
+    const msg: ServerMessage = { type: "state", ...withBothWords(viewFor(this.state, conn.id)) };
+    conn.send(JSON.stringify(msg));
   }
 }
 
