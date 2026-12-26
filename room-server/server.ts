@@ -86,6 +86,11 @@ function keyOf({ uri }: Connection): string | null {
   return uri === null ? null : new URL(uri).searchParams.get("key");
 }
 
+function closeReplaced(old: Connection): void {
+  old.setState(null);
+  old.close(NORMAL_CLOSURE, "Reconnected");
+}
+
 interface FlippedCard {
   vote: string;
   key: string;
@@ -121,7 +126,7 @@ export class PokerRoom extends Server {
   onConnect(conn: Connection) {
     const ok = this.report("onConnect", () => {
       for (const other of this.othersLike(conn)) {
-        if (!hasJoined(other.state)) other.close(NORMAL_CLOSURE, "Reconnected");
+        if (!hasJoined(other.state)) closeReplaced(other);
       }
       if (this.peopleConnected() > MAX_CONNECTIONS_PER_ROOM) {
         console.info({ message: "room full", limit: MAX_CONNECTIONS_PER_ROOM });
@@ -189,7 +194,7 @@ export class PokerRoom extends Server {
       const data = parseClientMessage(message);
       if (!data) return;
       if (data.type === "join") {
-        for (const other of this.othersLike(sender)) other.close(NORMAL_CLOSURE, "Reconnected");
+        for (const other of this.othersLike(sender)) closeReplaced(other);
         this.saveTo(sender, true);
       }
       if (!hasJoined(sender.state)) return;

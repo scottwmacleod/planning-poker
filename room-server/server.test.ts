@@ -436,8 +436,8 @@ describe("waking after a sleep", () => {
     open.splice(open.indexOf(conn), 1);
   }
 
-  function makeClosable(id: string): Connection {
-    const conn: Connection = Object.assign(makeConn(id), {
+  function makeClosable(id: string, key?: string): Connection {
+    const conn: Connection = Object.assign(makeConn(id, key), {
       close: vi.fn<() => void>(() => {
         drop(conn);
       }),
@@ -503,6 +503,23 @@ describe("waking after a sleep", () => {
       send(room, alice, { type: "reveal" });
       enter(makeConn("cara", "secret"), "Cara");
       expect(caraVote()).toBeNull();
+    });
+
+    it("gets no card from an old connection that closes late", () => {
+      const first = makeClosable("cara", "secret");
+      const second = makeConn("cara", "secret");
+      enter(first, "Cara");
+      send(room, first, { type: "vote", value: "5" });
+      send(room, first, { type: "reveal" });
+      enter(second, "Cara");
+      send(room, second, { type: "newRound" });
+      send(room, second, { type: "vote", value: "8" });
+      send(room, second, { type: "reveal" });
+      drop(second);
+      room.onClose(second);
+      room.onClose(first);
+      enter(makeConn("cara", "secret"), "Cara");
+      expect(caraVote()).toBe("8");
     });
 
     it("never has their key sent to anyone", () => {
