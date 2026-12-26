@@ -21,6 +21,12 @@ describe("index.html", () => {
     );
   });
 
+  it("starts with a graphic big enough for Safari to show the page before every script is in", () => {
+    expect(html).toMatch(
+      /<body[^>]*>\s*<svg class="pointer-events-none absolute" width="40" height="40" aria-hidden="true"><\/svg>\s*<div id="root">/u,
+    );
+  });
+
   it("links the base copy's p_ icons", () => {
     expect(html).toContain('<link rel="icon" type="image/svg+xml" href="/favicon.svg"');
     expect(html).toContain(

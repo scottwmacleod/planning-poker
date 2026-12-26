@@ -69,6 +69,8 @@ Our tests run the built worker against a stand-in browser, and the change was ch
 - **Firefox** allows workers in private windows since version 139, and older versions load as they do now. ([Bug 1320796](https://bugzilla.mozilla.org/show_bug.cgi?id=1320796))
 - **All of them** skip the HTTP cache when they check `sw.js`, so it needs no header of its own. ([MDN](https://developer.mozilla.org/docs/Web/API/ServiceWorkerRegistration/updateViaCache))
 
+**Showing the page as soon as it's ready in Safari.** Safari's engine keeps a page blank until it holds over 200 characters or a graphic over 32 by 32 pixels, or until every script, style sheet and font has finished, analytics included (`checkAndDispatchDidReachVisuallyNonEmptyState` in WebKit's `LocalFrameView.cpp`). The loading screen and the join form are both shorter than that, so a slow analytics script hid them. So the body starts with an empty 40 by 40 graphic, which nobody sees and screen readers skip (2026-12-26). Our checks only run Chromium, which doesn't wait, so a test holds the graphic in place.
+
 ## Not done
 
 - **Waiting briefly for the network before using the saved copy.** We built a 100 ms wait. It caught a new version only at round trips of 10 and 20 ms, not at 40 or 100, and every visit then painted in about 200 ms instead of 80.
