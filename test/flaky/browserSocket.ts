@@ -14,7 +14,7 @@ export class BrowserSocket {
 
   public constructor(url: string, net: FlakyNetwork) {
     this.net = net;
-    this.line = newLine(new URL(url).searchParams.get("_pk") ?? "", this);
+    this.line = newLine(new URL(url).searchParams.get("_pk") ?? "", this, url);
     this.lifespan = net.lifespan;
     net.sockets.push(this);
     this.arrive(() => {

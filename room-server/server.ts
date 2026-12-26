@@ -82,6 +82,15 @@ const NORMAL_CLOSURE = 1000;
 const POLICY_VIOLATION = 1008;
 const SERVER_ERROR = 1011;
 
+function keyOf({ uri }: Connection): string | null {
+  return uri === null ? null : new URL(uri).searchParams.get("key");
+}
+
+interface FlippedCard {
+  vote: string;
+  key: string;
+}
+
 interface MessageWindow {
   startedAt: number;
   count: number;
@@ -93,6 +102,7 @@ export class PokerRoom extends Server {
   state: RoomState = this.blank;
   private countdown: ReturnType<typeof setTimeout> | null = null;
   private readonly windows = new Map<string, MessageWindow>();
+  private readonly flippedCards = new Map<string, FlippedCard>();
 
   public onStart(): void {
     this.ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair(PING, PONG));
@@ -139,7 +149,27 @@ export class PokerRoom extends Server {
   }
 
   private removeParticipant(conn: Connection): void {
-    if (this.othersLike(conn).length === 0) this.update(leave(this.roomWith(conn), conn.id));
+    if (this.othersLike(conn).length > 0) return;
+    const room = this.roomWith(conn);
+    this.update(leave(room, conn.id));
+    this.keepFlippedCard(room, conn);
+  }
+
+  private keepFlippedCard({ phase, participants }: RoomState, conn: Connection): void {
+    const vote = participants[conn.id]?.vote ?? null;
+    const key = keyOf(conn);
+    if (phase !== "revealed" || vote === null || key === null) return;
+    this.flippedCards.set(conn.id, { vote, key });
+  }
+
+  private withFlippedCard(room: RoomState, conn: Connection): RoomState {
+    const card = this.flippedCards.get(conn.id);
+    const self = room.participants[conn.id];
+    if (card === undefined || self === undefined || card.key !== keyOf(conn)) return room;
+    this.flippedCards.delete(conn.id);
+    if (self.isObserver) return room;
+    const participants = { ...room.participants, [conn.id]: { ...self, vote: card.vote } };
+    return { ...room, participants };
   }
 
   private roomWith(conn: Connection): RoomState {
@@ -162,7 +192,9 @@ export class PokerRoom extends Server {
         for (const other of this.othersLike(sender)) other.close(NORMAL_CLOSURE, "Reconnected");
         this.saveTo(sender, true);
       }
-      if (hasJoined(sender.state)) this.update(applyMessage(this.state, sender.id, data));
+      if (!hasJoined(sender.state)) return;
+      const next = applyMessage(this.state, sender.id, data);
+      this.update(data.type === "join" ? this.withFlippedCard(next, sender) : next);
     });
   }
 
@@ -195,6 +227,7 @@ export class PokerRoom extends Server {
   private update(next: RoomState) {
     if (next === this.state) return;
     const countdownStarted = next.phase === "countdown" && this.state.phase !== "countdown";
+    if (next.round !== this.state.round) this.flippedCards.clear();
     this.state = next;
     this.save();
     for (const conn of this.getConnections()) this.sendRoom(conn);

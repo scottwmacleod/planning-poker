@@ -51,6 +51,7 @@ The browser looks for a new `sw.js` on every visit. The page asks as well, on ea
 **Any app version that was live in the last 15 days, plus as long as its tab stays open.** Before this, only the open tab counted. So a change to the protocol needs both sides to work for 15 days after the app stops using the old form:
 
 - the `/parties/main/<id>` path on the same host, and the app's `Origin`
+- the `key` in a connection's address, and apps that send none ([ADR-0007](0007-room-connections.md))
 - every message and field in `ClientMessage`, including messages with no `round`
 - every field in the room state the app reads (add the new name beside the old one)
 - `pong` first on a new connection and after each `ping`, and close code 4000 for a full room
