@@ -106,12 +106,12 @@ describe("Home page", () => {
     expect(link.closest("footer")).not.toBeNull();
   });
 
-  it("fetches the room chunk once the browser is idle", () => {
+  it("fetches the room chunk straight after showing in a browser that can't say when it's idle", () => {
     vi.useFakeTimers();
     try {
       render(<Home />);
       expect(prefetchRoom).not.toHaveBeenCalled();
-      vi.advanceTimersByTime(1000);
+      vi.advanceTimersByTime(1);
       expect(prefetchRoom).toHaveBeenCalledWith();
     } finally {
       vi.useRealTimers();

@@ -14,7 +14,7 @@ function usePrefetchRoomWhenIdle() {
       const id = requestIdleCallback(prefetchRoom, { timeout: 3000 });
       return () => cancelIdleCallback(id);
     }
-    const id = setTimeout(prefetchRoom, 1000);
+    const id = setTimeout(prefetchRoom, 1);
     return () => clearTimeout(id);
   }, []);
 }
