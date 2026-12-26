@@ -114,6 +114,10 @@ function socket() {
   return live[0]!;
 }
 
+function voteCount() {
+  return screen.getByText(/^of \d+ voted$/u).closest("p");
+}
+
 function sentOf(type: ClientMessage["type"]) {
   return socket().sent.filter((m) => m.type === type);
 }
@@ -1626,7 +1630,7 @@ describe("RoomPage", () => {
     it("is picked at once, but only counts and is only sent once it can't grow", async () => {
       expect.hasAssertions();
       await renderInRoom(state({ participants: { me: me(), bob } }));
-      const count = screen.getByText(/of 2 voted/u);
+      const count = voteCount();
       card("5").focus();
       press("1");
       expectPicked("1");
@@ -1983,13 +1987,13 @@ describe("RoomPage", () => {
       await renderInRoom(waitingRoom);
       tap("5");
       expect(card("5")).toHaveAttribute("aria-pressed", "true");
-      expect(screen.getByText(/of 2 voted/u)).toHaveTextContent("1 of 2 voted");
+      expect(voteCount()).toHaveTextContent("1 of 2 voted");
       expect(screen.getAllByText("voted", { selector: "li .sr-only" })).not.toHaveLength(0);
       expect(screen.getByText(/You voted 5/u)).toBeInTheDocument();
 
       tap("5");
       expect(card("5")).toHaveAttribute("aria-pressed", "false");
-      expect(screen.getByText(/of 2 voted/u)).toHaveTextContent("0 of 2 voted");
+      expect(voteCount()).toHaveTextContent("0 of 2 voted");
       expect(sentOf("vote")).toHaveLength(1);
       expect(sentOf("unvote")).toHaveLength(1);
     });
@@ -2034,7 +2038,7 @@ describe("RoomPage", () => {
         vi.advanceTimersByTime(200);
       });
       expect(card("5")).toHaveAttribute("aria-pressed", "false");
-      expect(screen.getByText(/of 2 voted/u)).toHaveTextContent("0 of 2 voted");
+      expect(voteCount()).toHaveTextContent("0 of 2 voted");
     });
 
     it("counts the five seconds from the oldest unanswered tap", async () => {
@@ -2101,7 +2105,7 @@ describe("RoomPage", () => {
       await renderInRoom(flippedRoom);
       clickButton("New round");
       expectPicked();
-      expect(screen.getByText(/of 2 voted/u)).toHaveTextContent("0 of 2 voted");
+      expect(voteCount()).toHaveTextContent("0 of 2 voted");
       expect(announced()).toBe("Cards revealed");
       serverSays(nextRound);
       expect(announced()).toBe("Voting in progress");
@@ -2169,7 +2173,7 @@ describe("RoomPage", () => {
       await renderInRoom(state({ participants: { me: me(), bob: voted } }));
       clickButton("Observe");
       expect(screen.queryByRole("group", { name: "Cards" })).not.toBeInTheDocument();
-      expect(screen.getByText(/of 1 voted/u)).toHaveTextContent("1 of 1 voted");
+      expect(voteCount()).toHaveTextContent("1 of 1 voted");
       expect(screen.queryByText(/Everyone’s voted/u)).not.toBeInTheDocument();
       serverSays(
         state({ phase: "countdown", participants: { me: me({ isObserver: true }), bob: voted } }),
@@ -2262,7 +2266,7 @@ describe("RoomPage", () => {
       );
 
       expect(screen.getByRole("group", { name: "Card deck" })).toBeInTheDocument();
-      expect(screen.getByText(/of 2 voted/)).toHaveTextContent("1 of 2 voted");
+      expect(voteCount()).toHaveTextContent("1 of 2 voted");
       expect(screen.queryByRole("button", { name: "New round" })).not.toBeInTheDocument();
 
       await user.click(screen.getByRole("button", { name: "Flip cards" }));

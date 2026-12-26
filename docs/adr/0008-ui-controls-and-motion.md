@@ -12,6 +12,7 @@ Superseded in part: the look is in [ADR-0017](0017-the-site-look-and-one-vermili
 - **`Checkbox` keeps the native input**, drawn to match a selected vote card, so keyboard, form and screen reader behaviour come for free.
 - **`Field`** puts a visible label above the input in sentence case (Scott, 3 Dec 2026); ui-sdk's field ties the label (and any error text) to the input.
 - **The card and deck rows are ui-sdk toggle groups**: one tab stop each, arrow keys and Home/End move between toggles. `deselectable={false}` means pressing the pressed toggle does nothing, so a vote or deck can't be cleared by accident.
+- **Text that can change sits alone in its element, as one string** (since 26 December 2026). Google Translate and similar tools swap each piece of text for a `<font>` element of their own. React doesn't know, so when it next removed that text, or put something in front of it, the browser refused, React gave up and the page went white. Picking a card was enough. Text React had split up, such as the count in "Participants (3)", stayed at its old number instead. So write ``{`Participants (${n})`}``, and put a `<span>` around text that sits beside something that comes, goes or changes. `test/translated.test.tsx` plays a whole round on a page that's being translated.
 - **The room id field** turns off autocapitalise and autocorrect, because ids are case-sensitive.
 - **Tokens** all come from the pinned sm-core copy. Dark is the default and light follows the OS. Product-only tokens use the `--poker-` prefix.
 
