@@ -1,3 +1,4 @@
+import { nanoid } from "nanoid";
 import { PartySocket } from "partysocket";
 
 import { PING, ROOM_FULL_CODE } from "../lib/types";
@@ -32,6 +33,7 @@ function isStateMessage(data: unknown): data is ServerMessage {
 export class RoomSocket {
   private readonly room: string;
   private readonly events: RoomSocketEvents;
+  private readonly key = nanoid();
   private readonly openingLimit = new OpeningLimit();
   private readonly check = startConnectionCheck({
     ping: () => {
@@ -96,6 +98,7 @@ export class RoomSocket {
       host,
       room: this.room,
       id,
+      query: { key: this.key },
       minReconnectionDelay: 300,
       maxReconnectionDelay: 2000,
       connectionTimeout,

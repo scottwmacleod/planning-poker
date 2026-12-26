@@ -18,7 +18,7 @@ The domain terms of planning-poker, as the code and UI use them. Where the two d
 
 **Observer**: a participant who watches without voting; the adjective is _observing_, which is what the UI says. A participant can switch between player and observer at any time; becoming an observer discards their vote. _Avoid_: spectator (the old term), viewer.
 
-**Connection**: one open WebSocket from one browser tab. A participant is identified by their connection id, so a second tab is a second participant. A dropped connection removes the participant; a reconnect of the same socket rejoins under the same id with the latest name and observer setting.
+**Connection**: one open WebSocket from one browser tab. A participant is identified by their connection id, so a second tab is a second participant. A dropped connection removes the participant; a reconnect of the same socket rejoins under the same id with the latest name and observer setting, and with their card if it had already been flipped.
 
 **Join and leave notices**: the short "Bob joined" and "Alice left" lines that show under the room header for about 4 seconds. The browser works them out by comparing participants between state updates, so any closed connection counts as leaving, and a dropped connection that comes back shows as left, then joined. There is no leave button: closing the tab or going back leaves the room.
 

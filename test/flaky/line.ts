@@ -9,6 +9,7 @@ interface FarEnd {
 
 export interface Line {
   id: string;
+  uri: string | null;
   readyState: number;
   state: unknown;
   setState: (state: unknown) => void;
@@ -16,9 +17,10 @@ export interface Line {
   close: (code: number) => void;
 }
 
-export function newLine(id: string, browser?: FarEnd): Line {
+export function newLine(id: string, browser?: FarEnd, uri: string | null = null): Line {
   const line: Line = {
     id,
+    uri,
     readyState: OPEN,
     state: null,
     setState(state) {

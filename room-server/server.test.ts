@@ -25,9 +25,10 @@ import {
 } from "../lib/types";
 import worker, { PokerRoom } from "./server";
 
-function makeConn(id: string): Connection {
+function makeConn(id: string, key?: string): Connection {
   const conn = {
     id,
+    uri: key === undefined ? null : `https://rooms.example/parties/main/room?_pk=${id}&key=${key}`,
     readyState: WebSocket.OPEN,
     state: null as unknown,
     send: vi.fn(),
@@ -443,6 +444,86 @@ describe("waking after a sleep", () => {
     });
     return conn;
   }
+
+  function dropAfterFlip(key?: string): void {
+    const cara = makeConn("cara", key);
+    enter(cara, "Cara");
+    send(room, cara, { type: "vote", value: "5" });
+    send(room, cara, { type: "reveal" });
+    drop(cara);
+    room.onClose(cara);
+  }
+
+  function caraVote(): string | null | undefined {
+    return room.state.participants.cara?.vote;
+  }
+
+  describe("someone who drops out after the flip", () => {
+    const outsiders: [string, string | undefined][] = [
+      ["a stranger using their id", "someone else"],
+      ["an older app, which has no key", undefined],
+    ];
+
+    it("gets their card back with their own key, and only once", () => {
+      dropAfterFlip("secret");
+      const back = makeConn("cara", "secret");
+      enter(back, "Cara");
+      expect(caraVote()).toBe("5");
+      send(room, back, { type: "setObserver", isObserver: true });
+      send(room, back, { type: "setObserver", isObserver: false });
+      drop(back);
+      room.onClose(back);
+      enter(makeConn("cara", "secret"), "Cara");
+      expect(caraVote()).toBeNull();
+    });
+
+    it.each(outsiders)("doesn't lose it to %s", (_label, key) => {
+      dropAfterFlip("secret");
+      const outsider = makeConn("cara", key);
+      enter(outsider, "Mallory");
+      expect(caraVote()).toBeNull();
+      drop(outsider);
+      room.onClose(outsider);
+      enter(makeConn("cara", "secret"), "Cara");
+      expect(caraVote()).toBe("5");
+    });
+
+    it("gets no card back on an older app, whose id anyone could use", () => {
+      dropAfterFlip();
+      enter(makeConn("cara"), "Cara");
+      expect(caraVote()).toBeNull();
+    });
+
+    it("gets no card back that was still face down when they dropped", () => {
+      const cara = makeConn("cara", "secret");
+      enter(cara, "Cara");
+      send(room, cara, { type: "vote", value: "5" });
+      drop(cara);
+      room.onClose(cara);
+      send(room, alice, { type: "reveal" });
+      enter(makeConn("cara", "secret"), "Cara");
+      expect(caraVote()).toBeNull();
+    });
+
+    it("never has their key sent to anyone", () => {
+      dropAfterFlip("secret");
+      enter(makeConn("cara", "secret"), "Cara");
+      expect(JSON.stringify([...sent(alice), ...sent(bob)])).not.toContain("secret");
+    });
+
+    it("gets it back when they were alone and the room was asleep", () => {
+      const cara = makeConn("cara", "secret");
+      connectedTo(room).length = 0;
+      enter(cara, "Cara");
+      send(room, cara, { type: "vote", value: "5" });
+      send(room, cara, { type: "reveal" });
+      vi.advanceTimersByTime(60_000);
+      room = sleepAndWake([]);
+      room.onClose(cara);
+      enter(makeConn("cara", "secret"), "Cara");
+      expect(caraVote()).toBe("5");
+    });
+  });
 
   it("removes someone who reconnected and then left, though their first connection never closed", () => {
     const dead = makeClosable("cara");
