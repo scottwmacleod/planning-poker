@@ -3,9 +3,11 @@ import { PartySocket } from "partysocket";
 
 import { PING, ROOM_FULL_CODE } from "../lib/types";
 import type { ClientMessage, RoomState, ServerMessage } from "../lib/types";
-import { startConnectionCheck } from "./connectionCheck";
+import { shouldCheck, startConnectionCheck } from "./connectionCheck";
 import { OpeningLimit } from "./openingLimit";
 import { roomServerHost } from "./roomServer";
+
+const REFUSALS_BEFORE_SAYING_SO = 4;
 
 interface RoomSocketEvents {
   onOpen: (socketId: string) => ClientMessage[];
@@ -15,6 +17,7 @@ interface RoomSocketEvents {
   onSilent: () => void;
   onLost: () => void;
   onFull: () => void;
+  onRefused: () => void;
 }
 
 function parseFrame(raw: string): unknown {
@@ -53,7 +56,8 @@ export class RoomSocket {
   });
   private socket: PartySocket;
   private spare: PartySocket | undefined;
-  private refused = false;
+  private isFull = false;
+  private refusals = 0;
 
   public constructor(room: string, id: string | undefined, events: RoomSocketEvents) {
     this.room = room;
@@ -67,12 +71,13 @@ export class RoomSocket {
   }
 
   public replace(): void {
+    this.refusals = 0;
     this.dropSpare();
     this.swapTo(this.open(this.socket.id));
   }
 
   public backOnline(): void {
-    if (this.refused) return;
+    if (this.isFull) return;
     if (this.socket.readyState !== WebSocket.OPEN) {
       this.replace();
       return;
@@ -110,6 +115,7 @@ export class RoomSocket {
     }
 
     socket.addEventListener("open", () => {
+      this.refusals = 0;
       const isFirstTry = socket.retryCount === 0;
       this.openingLimit.opened(isFirstTry ? performance.now() - startedAt : null);
       if (socket === this.spare) this.swapTo(socket);
@@ -120,7 +126,7 @@ export class RoomSocket {
     socket.addEventListener("close", (e: CloseEvent) => {
       if (e.code === ROOM_FULL_CODE) {
         socket.close();
-        this.refused = true;
+        this.isFull = true;
         this.events.onFull();
       }
       if (gaveUpOpening()) {
@@ -130,6 +136,7 @@ export class RoomSocket {
         return;
       }
       if (socket !== this.socket) return;
+      this.countRefusal();
       if (this.spare) this.swapTo(this.spare);
       else this.lost();
     });
@@ -154,13 +161,18 @@ export class RoomSocket {
     this.lost();
   }
 
+  private countRefusal(): void {
+    this.refusals = shouldCheck() ? this.refusals + 1 : 0;
+    if (this.refusals >= REFUSALS_BEFORE_SAYING_SO) this.events.onRefused();
+  }
+
   private lost(): void {
     this.check.closed();
     this.events.onLost();
   }
 
   private back(): void {
-    if (this.refused) return;
+    if (this.isFull) return;
     if (this.socket.readyState === WebSocket.OPEN) {
       this.dropSpare();
       this.openSpare();
@@ -172,7 +184,7 @@ export class RoomSocket {
   }
 
   private restartSpare(): void {
-    if (!this.spare || this.refused) return;
+    if (!this.spare || this.isFull) return;
     this.dropSpare();
     this.openSpare();
   }

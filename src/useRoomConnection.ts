@@ -165,6 +165,11 @@ export function useRoomConnection(id: string, identity: Identity | null): RoomCo
         stopTimer(unreachableTimer);
         setFull(true);
       },
+      onRefused: () => {
+        if (joinStart.current === null) return;
+        stopTimer(unreachableTimer);
+        setUnreachable(true);
+      },
     });
     function backOnline() {
       socket.backOnline();

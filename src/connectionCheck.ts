@@ -19,7 +19,7 @@ export interface ConnectionCheck {
   stop: () => void;
 }
 
-function shouldCheck(): boolean {
+export function shouldCheck(): boolean {
   return document.visibilityState === "visible" && navigator.onLine;
 }
 

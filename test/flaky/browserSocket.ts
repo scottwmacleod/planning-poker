@@ -2,6 +2,8 @@ import { CLOSED, CLOSING, newLine, OPEN } from "./line";
 import type { Line } from "./line";
 import type { FlakyNetwork } from "./network";
 
+const REFUSED = 1006;
+
 type Listener = (event: object) => void;
 
 export class BrowserSocket {
@@ -17,6 +19,10 @@ export class BrowserSocket {
     this.line = newLine(new URL(url).searchParams.get("_pk") ?? "", this, url);
     this.lifespan = net.lifespan;
     net.sockets.push(this);
+    if (net.isRefusing) {
+      this.ended(REFUSED);
+      return;
+    }
     this.arrive(() => {
       this.arrive(() => {
         if (this.readyState !== 0) return;
