@@ -18,6 +18,7 @@ export class FlakyNetwork {
   public room: RoomServer;
   public delay = 25;
   public lifespan = Infinity;
+  public isRefusing = false;
   public pageCreatedRoom = false;
   public readonly sockets: BrowserSocket[] = [];
   public readonly strayVotes: string[] = [];
