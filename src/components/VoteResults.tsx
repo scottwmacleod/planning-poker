@@ -86,7 +86,7 @@ export default function VoteResults({ participants, deck, onNewRound }: VoteResu
                 <span
                   className={`w-8 font-mono ${isWinner ? "text-signal-ink" : "text-ink-muted"}`}
                 >
-                  ×{c}
+                  {`×${c}`}
                 </span>
               </li>
             );

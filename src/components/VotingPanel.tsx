@@ -109,9 +109,9 @@ export function VotingPanel({ room, self, reconnecting, send }: VotingPanelProps
           {room.phase === "countdown" ? (
             "Everyone’s voted, flipping now…"
           ) : (
-            <>
-              <span className="text-ink">{voted}</span> of {playerCount} voted
-            </>
+            <span>
+              <span className="text-ink">{voted}</span> <span>{`of ${playerCount} voted`}</span>
+            </span>
           )}
         </p>
         <p
@@ -157,8 +157,7 @@ export function VotingPanel({ room, self, reconnecting, send }: VotingPanelProps
         <fieldset className={CONFIRM_BOX}>
           <legend className="sr-only">Confirm deck change</legend>
           <p className="text-sm text-ink">
-            Switch to {DECK_LABELS[pendingDeck]}? This clears {voted}{" "}
-            {voted === 1 ? "vote" : "votes"}.
+            {`Switch to ${DECK_LABELS[pendingDeck]}? This clears ${voted} ${voted === 1 ? "vote" : "votes"}.`}
           </p>
           <div className="flex gap-space-2">
             <Button
@@ -174,7 +173,7 @@ export function VotingPanel({ room, self, reconnecting, send }: VotingPanelProps
                 setPendingDeck(null);
               }}
             >
-              Keep {DECK_LABELS[room.deck]}
+              {`Keep ${DECK_LABELS[room.deck]}`}
             </Button>
           </div>
         </fieldset>
@@ -184,7 +183,7 @@ export function VotingPanel({ room, self, reconnecting, send }: VotingPanelProps
         <fieldset className={CONFIRM_BOX}>
           <legend className="sr-only">Confirm flip</legend>
           <p id={questionId} className="text-sm text-ink">
-            Flip now? {stillThinking(othersThinking, youAreThinking)}
+            {`Flip now? ${stillThinking(othersThinking, youAreThinking)}`}
           </p>
           <div className="flex gap-space-2">
             <Button aria-describedby={questionId} aria-keyshortcuts="F" onClick={flip}>

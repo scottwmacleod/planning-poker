@@ -68,7 +68,7 @@ export default function CardDeck({
                   +
                 </span>
               )}
-              {card}
+              <span>{card}</span>
             </Toggle>
           );
         })}
@@ -78,7 +78,7 @@ export default function CardDeck({
           <span aria-hidden="true" className="text-signal-ink">
             +{" "}
           </span>
-          You voted {votedCard}. Tap it again to take it back.
+          <span>{`You voted ${votedCard}. Tap it again to take it back.`}</span>
         </p>
       )}
     </div>

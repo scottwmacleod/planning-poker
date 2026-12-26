@@ -241,7 +241,7 @@
       "count": 18
     },
     "require-unicode-regexp": {
-      "count": 2
+      "count": 1
     },
     "unicorn/consistent-function-scoping": {
       "count": 1
@@ -610,7 +610,7 @@
       "count": 2
     },
     "require-unicode-regexp": {
-      "count": 9
+      "count": 8
     },
     "typescript/consistent-type-imports": {
       "count": 1
