@@ -59,7 +59,7 @@ export default function ParticipantList({
 
   return (
     <div className="flex flex-col gap-space-2 w-full max-w-xs">
-      <h2 className="text-xs text-ink-muted">Participants ({list.length})</h2>
+      <h2 className="text-xs text-ink-muted">{`Participants (${list.length})`}</h2>
       <ul className="border border-line divide-y divide-line">
         {list.map((p) => {
           const status = statusOf(p, phase);
@@ -133,7 +133,7 @@ function StatusText({
         <span aria-hidden="true" className="font-semibold text-ink">
           {p.vote}
         </span>
-        <span className="sr-only">voted {p.vote}</span>
+        <span className="sr-only">{`voted ${p.vote}`}</span>
       </>
     );
   }

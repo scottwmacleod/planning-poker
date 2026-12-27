@@ -60,7 +60,7 @@ describe("CardDeck", () => {
 
     it("says which card you voted for below the deck", () => {
       render(<CardDeck {...defaultProps} selectedCard="8" votedCard="8" />);
-      expect(screen.getByText(/You voted 8/)).toHaveTextContent("+ You voted 8");
+      expect(screen.getByText(/You voted 8/u).closest("p")).toHaveTextContent("+ You voted 8");
     });
   });
 
